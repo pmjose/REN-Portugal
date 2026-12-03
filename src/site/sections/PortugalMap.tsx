@@ -131,90 +131,92 @@ export default function PortugalMap({ play }: { play: boolean }) {
   }, [edges, play, visible]);
 
   return (
-    <div className="map" ref={wrap} role="img" aria-label={hero.mapLabel}>
-      <svg className="map-svg" viewBox={`0 0 ${GEO.w} ${GEO.h}`} aria-hidden>
-        <defs>
-          <linearGradient id="pt-fill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="var(--map-fill-a)" />
-            <stop offset="1" stopColor="var(--map-fill-b)" />
-          </linearGradient>
-          <linearGradient id="pt-stroke" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#B7D43D" />
-            <stop offset="1" stopColor="#63C5F0" />
-          </linearGradient>
-          {/* Spain is context only: it fades out away from the border, so the map's clipped edges never show. */}
-          <radialGradient id="es-fade" cx="0.42" cy="0.5" r="0.62">
-            <stop offset="0.45" stopColor="#fff" stopOpacity="1" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-          <mask id="es-mask"><rect width={GEO.w} height={GEO.h} fill="url(#es-fade)" /></mask>
-        </defs>
-        <motion.path d={GEO.spain} className="map-spain" mask="url(#es-mask)" initial={{ opacity: 0 }} animate={play ? { opacity: 1 } : undefined} transition={{ duration: 1.4, delay: 0.2 }} />
-        <motion.path d={GEO.portugal} fill="url(#pt-fill)" initial={{ opacity: 0 }} animate={play ? { opacity: 1 } : undefined} transition={{ duration: 1.2, delay: 0.6 }} />
-        <motion.path
-          d={GEO.portugal}
-          fill="none"
-          stroke="url(#pt-stroke)"
-          strokeWidth={1.8}
-          strokeLinejoin="round"
-          initial={{ pathLength: 0, opacity: 0 }}
-          animate={play ? { pathLength: 1, opacity: 1 } : undefined}
-          transition={{ duration: 2, ease: EASE }}
-        />
-        {edges.map((e, i) => (
-          <motion.line
-            key={i}
-            x1={e.ax} y1={e.ay} x2={e.bx} y2={e.by}
-            className={e.kind === 0 ? 'map-power' : 'map-gas'}
-            initial={{ opacity: 0 }}
-            animate={play ? { opacity: 1 } : undefined}
-            transition={{ duration: 0.6, delay: 0.9 + (i % 14) * 0.05 }}
+    <div className="map" role="img" aria-label={hero.mapLabel}>
+      <div className="map-stage" ref={wrap}>
+        <svg className="map-svg" viewBox={`0 0 ${GEO.w} ${GEO.h}`} aria-hidden>
+          <defs>
+            <linearGradient id="pt-fill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="var(--map-fill-a)" />
+              <stop offset="1" stopColor="var(--map-fill-b)" />
+            </linearGradient>
+            <linearGradient id="pt-stroke" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#B7D43D" />
+              <stop offset="1" stopColor="#63C5F0" />
+            </linearGradient>
+            {/* Spain is context only: it fades out away from the border, so the map's clipped edges never show. */}
+            <radialGradient id="es-fade" cx="0.42" cy="0.5" r="0.62">
+              <stop offset="0.45" stopColor="#fff" stopOpacity="1" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </radialGradient>
+            <mask id="es-mask"><rect width={GEO.w} height={GEO.h} fill="url(#es-fade)" /></mask>
+          </defs>
+          <motion.path d={GEO.spain} className="map-spain" mask="url(#es-mask)" initial={{ opacity: 0 }} animate={play ? { opacity: 1 } : undefined} transition={{ duration: 1.4, delay: 0.2 }} />
+          <motion.path d={GEO.portugal} fill="url(#pt-fill)" initial={{ opacity: 0 }} animate={play ? { opacity: 1 } : undefined} transition={{ duration: 1.2, delay: 0.6 }} />
+          <motion.path
+            d={GEO.portugal}
+            fill="none"
+            stroke="url(#pt-stroke)"
+            strokeWidth={1.8}
+            strokeLinejoin="round"
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={play ? { pathLength: 1, opacity: 1 } : undefined}
+            transition={{ duration: 2, ease: EASE }}
           />
-        ))}
-        {Object.entries(GEO.nodes).map(([id, [x, y]], i) => {
-          const key = KEY_NODES.has(id);
-          const border = id.startsWith('x');
-          return (
-            <motion.circle
-              key={id}
-              cx={x} cy={y} r={key ? 5 : border ? 2.6 : 3.4}
-              className={`map-node${key ? ' is-key' : ''}${border ? ' is-border' : ''}`}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={play ? { opacity: 1, scale: 1 } : undefined}
-              transition={{ duration: 0.5, delay: 1.1 + i * 0.025, ease: EASE }}
+          {edges.map((e, i) => (
+            <motion.line
+              key={i}
+              x1={e.ax} y1={e.ay} x2={e.bx} y2={e.by}
+              className={e.kind === 0 ? 'map-power' : 'map-gas'}
+              initial={{ opacity: 0 }}
+              animate={play ? { opacity: 1 } : undefined}
+              transition={{ duration: 0.6, delay: 0.9 + (i % 14) * 0.05 }}
             />
-          );
-        })}
-        {LABELS.map(([id, label, dx, dy]) => (
-          <motion.text key={id} x={GEO.nodes[id][0] + dx} y={GEO.nodes[id][1] + dy} className="map-label"
-            initial={{ opacity: 0 }} animate={play ? { opacity: 1 } : undefined} transition={{ delay: 1.6, duration: 0.8 }}>
-            {label}
-          </motion.text>
-        ))}
-        {play && (
-          <g key={callout.node}>
-            <circle cx={activeNode[0]} cy={activeNode[1]} r={9} className="map-ring" />
-            <circle cx={activeNode[0]} cy={activeNode[1]} r={9} className="map-ring is-late" />
-          </g>
-        )}
-      </svg>
-      <canvas ref={canvas} className="map-canvas" aria-hidden />
+          ))}
+          {Object.entries(GEO.nodes).map(([id, [x, y]], i) => {
+            const key = KEY_NODES.has(id);
+            const border = id.startsWith('x');
+            return (
+              <motion.circle
+                key={id}
+                cx={x} cy={y} r={key ? 5 : border ? 2.6 : 3.4}
+                className={`map-node${key ? ' is-key' : ''}${border ? ' is-border' : ''}`}
+                initial={{ opacity: 0, scale: 0 }}
+                animate={play ? { opacity: 1, scale: 1 } : undefined}
+                transition={{ duration: 0.5, delay: 1.1 + i * 0.025, ease: EASE }}
+              />
+            );
+          })}
+          {LABELS.map(([id, label, dx, dy]) => (
+            <motion.text key={id} x={GEO.nodes[id][0] + dx} y={GEO.nodes[id][1] + dy} className="map-label"
+              initial={{ opacity: 0 }} animate={play ? { opacity: 1 } : undefined} transition={{ delay: 1.6, duration: 0.8 }}>
+              {label}
+            </motion.text>
+          ))}
+          {play && (
+            <g key={callout.node}>
+              <circle cx={activeNode[0]} cy={activeNode[1]} r={9} className="map-ring" />
+              <circle cx={activeNode[0]} cy={activeNode[1]} r={9} className="map-ring is-late" />
+            </g>
+          )}
+        </svg>
+        <canvas ref={canvas} className="map-canvas" aria-hidden />
 
-      <AnimatePresence mode="wait">
-        {play && (
-          <motion.div
-            key={callout.node}
-            className="map-tag glass"
-            style={{ left: `${(activeNode[0] / GEO.w) * 100}%`, top: `${(activeNode[1] / GEO.h) * 100}%` }}
-            initial={{ opacity: 0, scale: 0.9, x: 16 }}
-            animate={{ opacity: 1, scale: 1, x: 18 }}
-            exit={{ opacity: 0, scale: 0.94 }}
-            transition={{ duration: 0.5, ease: EASE }}
-          >
-            {callout.title}
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <AnimatePresence mode="wait">
+          {play && (
+            <motion.div
+              key={callout.node}
+              className="map-tag glass"
+              style={{ left: `${(activeNode[0] / GEO.w) * 100}%`, top: `${(activeNode[1] / GEO.h) * 100}%` }}
+              initial={{ opacity: 0, scale: 0.9, x: 16 }}
+              animate={{ opacity: 1, scale: 1, x: 18 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.5, ease: EASE }}
+            >
+              {callout.title}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       <motion.div className="map-card glass" initial={{ opacity: 0, y: 20 }} animate={play ? { opacity: 1, y: 0 } : undefined} transition={{ delay: 1.5, duration: 0.9, ease: EASE }}>
         <AnimatePresence mode="wait">

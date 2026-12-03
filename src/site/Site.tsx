@@ -4,6 +4,10 @@ import Hero from './sections/Hero';
 import Numbers from './sections/Numbers';
 import Platform from './sections/Platform';
 import Benefits from './sections/Benefits';
+import CoWork from './sections/CoWork';
+import Roadmap from './sections/Roadmap';
+import Why from './sections/Why';
+import Closing from './sections/Closing';
 import { closing } from './content';
 import RenLogo from './ui/RenLogo';
 import { applyTheme, initialTheme, type Theme } from '../lib/theme';
@@ -29,6 +33,10 @@ export default function Site({ play, onReplay }: Props) {
         <Numbers />
         <Platform />
         <Benefits />
+        <CoWork />
+        <Roadmap />
+        <Why />
+        <Closing />
       </main>
       <footer className="footer">
         <div className="container footer-inner">

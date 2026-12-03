@@ -134,7 +134,7 @@ const h2 = (base: number, amp: number, peakAt = -1, peak = 0) =>
   });
 
 export const cowork: {
-  eyebrow: string; title: string; lead: string; note: string; window: string; sourcesLabel: string; working: string; replay: string; tabs: ChatTab[];
+  eyebrow: string; title: string; lead: string; note: string; window: string; sourcesLabel: string; working: string; replay: string; placeholder: string; tabs: ChatTab[];
 } = {
   eyebrow: 'Snowflake CoWork',
   title: 'Perguntar à rede, como quem pergunta a um colega.',
@@ -144,6 +144,7 @@ export const cowork: {
   sourcesLabel: 'Fontes',
   working: 'A trabalhar',
   replay: 'Repetir pergunta',
+  placeholder: 'Pergunte qualquer coisa sobre a rede…',
   tabs: [
     {
       id: 'operacao',
@@ -159,7 +160,7 @@ export const cowork: {
       label: 'Gás',
       question: 'Quanto hidrogénio entrou na rede por ponto de injeção na última semana? Algum ponto esteve perto do limite?',
       steps: ['A consultar as medições de qualidade do gás', 'A agregar por hora e por ponto de injeção', 'A comparar com os limites de mistura configurados'],
-      answer: 'A média semanal foi de 1,8% de hidrogénio. O ponto P-2 chegou aos 4,6% na quinta-feira às 3h, perto do limite configurado de 5%. Os outros pontos ficaram abaixo dos 3%.',
+      answer: 'A média semanal foi de 1,5% de hidrogénio. O ponto P-2 chegou aos 4,6% na madrugada de quinta-feira, perto do limite configurado de 5%. Os outros pontos não passaram dos 2%.',
       chart: {
         kind: 'line', unit: '%', limit: 5, limitLabel: 'limite configurado',
         days: ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'],

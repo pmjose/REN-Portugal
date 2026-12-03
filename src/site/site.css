@@ -184,6 +184,19 @@
   transform-origin: 0 50%;
 }
 
+/* Over a dark section the bar becomes dark glass, whatever the theme. */
+.nav.is-on-dark .nav-bar {
+  background: rgba(12, 18, 44, 0.55);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 50px -24px rgba(0, 0, 0, 0.7);
+}
+
+.nav.is-on-dark .nav-links a { color: rgba(220, 227, 242, 0.72); }
+.nav.is-on-dark .nav-links a:hover,
+.nav.is-on-dark .nav-links a.is-current { color: #ffffff; }
+.nav.is-on-dark .nav-links a.is-current { background: rgba(183, 212, 61, 0.18); }
+.nav.is-on-dark .nav-theme { color: #ffffff; border-color: rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); }
+
 @media (max-width: 860px) {
   .nav-links { display: none; }
   .nav-theme { margin-left: auto; }
@@ -323,8 +336,9 @@ html[data-theme='dark'] {
 .map {
   position: relative;
   width: min(100%, calc(min(78vh, 760px) * 600 / 760));
-  aspect-ratio: 600 / 760;
 }
+
+.map-stage { position: relative; width: 100%; aspect-ratio: 600 / 760; }
 
 .map-svg, .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-canvas { pointer-events: none; }
@@ -399,9 +413,9 @@ html[data-theme='dark'] {
 
 @media (max-width: 560px) {
   .map { width: 100%; }
-  .map-card { position: relative; right: auto; bottom: auto; width: 100%; margin-top: 8px; }
-  .map-legend { position: relative; left: auto; margin-top: 12px; }
-  .hero-visual { flex-direction: column; }
+  .map-card { position: relative; right: auto; bottom: auto; width: 100%; margin-top: 4px; }
+  .map-legend { position: relative; left: auto; bottom: auto; margin-top: 14px; }
+  .eyebrow-pill { border-radius: 20px; font-size: 13px; }
 }
 
 /* ---------- Footer ---------- */
