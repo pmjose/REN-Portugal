@@ -45,6 +45,14 @@ export default function Gate({ leaving, onSubmit, engineRef }: Props) {
     return () => clearTimeout(id);
   }, [line, total, leaving]);
 
+  // With a mouse and keyboard, the field takes focus once it appears, so the code can simply be typed.
+  // Not on touch screens, where focus would pop up the keyboard over the opening.
+  useEffect(() => {
+    if (!matchMedia('(pointer: fine)').matches) return;
+    const id = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 1300);
+    return () => clearTimeout(id);
+  }, []);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (ok) return;

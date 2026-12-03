@@ -38,4 +38,7 @@ npm run lint
 npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural Earth (world-atlas)
 ```
 
+`public/og-teaser.jpg` (the neutral link-preview image) is a capture of the gate; `qa/` holds the local Playwright
+checks used to verify the gate, the reveal and the page (not committed).
+
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

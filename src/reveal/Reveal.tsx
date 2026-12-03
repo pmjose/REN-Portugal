@@ -93,9 +93,10 @@ export default function Reveal({ engine, paint, onIntro, onDone }: Props) {
       }
 
       // The page shows through two shafts of light that burst up and down from the meeting point. They start
-      // narrow and widen during the zoom until they match the triangles' 45-degree edges exactly, so when the
-      // triangles part like doors the page fills the screen.
-      const theta = THETA0 + (Math.PI / 4 - THETA0) * easeInOutCubic(zp);
+      // narrow and widen during the zoom until they match the triangles' 45-degree edges exactly (done at 75% of
+      // the zoom, before the doors move), so when the triangles part like doors the page fills the screen with no
+      // sliver of the dark gate along their edges.
+      const theta = THETA0 + (Math.PI / 4 - THETA0) * easeInOutCubic(clamp01(zp / 0.75));
       const L = k * Math.max(reach, A);
       const w = L * Math.tan(theta);
       cb.current.paint(`polygon(${[
