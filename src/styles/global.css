@@ -1,0 +1,167 @@
+/* REN brand tokens (from ren.pt: logo SVGs and site stylesheet) and the page's light/dark themes. */
+:root {
+  --ren-navy: #1f2c5c;
+  --ren-lime: #b7d43d;
+  --ren-lime-soft: #a5c756;
+  --ren-sky: #63c5f0;
+  --ren-sky-soft: #54abdc;
+  --ren-slate: #56616b;
+  --sf-blue: #29b5e8;
+
+  --font-display: 'Mulish Variable', 'Mulish', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Lato', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-xl: 36px;
+  --radius-lg: 30px;
+  --radius-md: 22px;
+  --radius-sm: 14px;
+  --nav-h: 64px;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-soft: #f4f6fa;
+  --bg-deep: #eef1f7;
+  --ink: #1f2c5c;
+  --text: #3d4752;
+  --muted: #56616b;
+  --faint: #7d8791;
+  --line: rgba(31, 44, 92, 0.1);
+  --line-strong: rgba(31, 44, 92, 0.18);
+  /* Lime and sky are too light for text on white: these darker shades keep 4.5:1. */
+  --lime-ink: #4f7a12;
+  --sky-ink: #1676ae;
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-bg-strong: rgba(255, 255, 255, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(31, 44, 92, 0.06), 0 24px 60px -24px rgba(31, 44, 92, 0.3);
+  --card-bg: #ffffff;
+  --card-shadow: 0 0 0 1px rgba(31, 44, 92, 0.07), 0 18px 50px -28px rgba(31, 44, 92, 0.35);
+  --grad-text: linear-gradient(92deg, #5a8c14 0%, #2f9871 48%, #1a7fbd 100%);
+  --aurora-lime: rgba(183, 212, 61, 0.42);
+  --aurora-sky: rgba(99, 197, 240, 0.4);
+  --aurora-navy: rgba(31, 44, 92, 0.1);
+  --btn-primary-bg: #1f2c5c;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: 0 16px 36px -14px rgba(31, 44, 92, 0.6);
+  --grid-line: rgba(31, 44, 92, 0.06);
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #060a18;
+  --bg-soft: #0a1026;
+  --bg-deep: #0d1430;
+  --ink: #f4f7fd;
+  --text: #c7cfdf;
+  --muted: #9aa5bd;
+  --faint: #727d96;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --lime-ink: #c5e05a;
+  --sky-ink: #7fd0f5;
+  --glass-bg: rgba(22, 30, 64, 0.5);
+  --glass-bg-strong: rgba(22, 30, 64, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -30px rgba(0, 0, 0, 0.75);
+  --card-bg: #0b1230;
+  --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px -30px rgba(0, 0, 0, 0.8);
+  --grad-text: linear-gradient(92deg, #b7d43d 0%, #8fd39b 48%, #63c5f0 100%);
+  --aurora-lime: rgba(183, 212, 61, 0.2);
+  --aurora-sky: rgba(99, 197, 240, 0.24);
+  --aurora-navy: rgba(70, 100, 220, 0.24);
+  --btn-primary-bg: #b7d43d;
+  --btn-primary-fg: #10182f;
+  --btn-primary-shadow: 0 16px 40px -14px rgba(183, 212, 61, 0.55);
+  --grid-line: rgba(255, 255, 255, 0.045);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+/* Dark until the gate has drawn, so there is no white flash; the page switches it once it is unlocked. */
+html { background: #03050b; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html[data-phase='site'] { background: var(--bg); }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+svg { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink); margin: 0; }
+p { margin: 0; }
+
+::selection { background: rgba(183, 212, 61, 0.45); color: #10182f; }
+
+:focus-visible { outline: 2px solid var(--sky-ink); outline-offset: 3px; border-radius: 6px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The page sits above the gate during the reveal and is clipped to the gap between the triangles. */
+.site-host {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.reveal-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.reveal-bloom {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(220, 240, 255, 0.35) 30%, rgba(160, 200, 255, 0) 68%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+/* Soft glow around the light shafts while they are narrow. */
+.reveal-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(235, 245, 255, 0.55) 50%, transparent);
+  filter: blur(14px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

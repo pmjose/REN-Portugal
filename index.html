@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-PT" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#03050b" />
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- Link previews stay neutral: nothing here may name the brand behind the gate. -->
+    <meta name="description" content="Os dados também são energia. Está na hora de os pôr a trabalhar." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:title" content="Acesso restrito · 2026" />
+    <meta property="og:description" content="Os dados também são energia. Está na hora de os pôr a trabalhar." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./favicon-gate.svg" />
+    <title>Acesso restrito · 2026</title>
+    <script>
+      // Before first paint: skip the dark gate background for a tab that is already unlocked, and apply the saved theme.
+      try { if (sessionStorage.getItem('ren-snow.unlocked') === '1') document.documentElement.dataset.phase = 'site'; } catch (e) {}
+      try { var t = localStorage.getItem('ren-snow.theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
