@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import Nav from './Nav';
 import Hero from './sections/Hero';
+import Numbers from './sections/Numbers';
+import Platform from './sections/Platform';
+import Benefits from './sections/Benefits';
 import { closing } from './content';
 import RenLogo from './ui/RenLogo';
 import { applyTheme, initialTheme, type Theme } from '../lib/theme';
 import './site.css';
+import './sections.css';
 
 type Props = {
   /** True when the page's own opening should play (after the reveal, or straight away on a reload). */
@@ -22,6 +26,9 @@ export default function Site({ play, onReplay }: Props) {
       <Nav play={play} theme={theme} onTheme={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} />
       <main>
         <Hero play={play} />
+        <Numbers />
+        <Platform />
+        <Benefits />
       </main>
       <footer className="footer">
         <div className="container footer-inner">

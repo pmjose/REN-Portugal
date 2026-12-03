@@ -76,7 +76,7 @@ export const platform = {
   outcomes: ['Centro de controlo', 'Gestão de ativos', 'Planeamento (PDIRT e PDIRGN)', 'Reporte regulatório (ERSE)', 'Data Hub e Marketplace', 'Snowflake CoWork'],
 };
 
-export type Benefit = { id: string; wide?: boolean; title: string; text: string; tech: string[]; viz?: 'forecast' | 'anomaly' | 'hex' | 'share' | 'lineage' };
+export type Benefit = { id: string; wide?: boolean; title: string; text: string; tech: string[]; viz?: 'forecast' | 'anomaly' | 'hex' | 'scenario' | 'blend' | 'share' | 'ask' | 'lineage' };
 
 export const benefits: { eyebrow: string; title: string; lead: string; items: Benefit[] } = {
   eyebrow: 'Benefícios',
@@ -86,10 +86,10 @@ export const benefits: { eyebrow: string; title: string; lead: string; items: Be
     { id: 'forecast', wide: true, viz: 'forecast', title: 'Prever o imprevisível', text: 'Previsões de consumo e de produção solar, eólica e hídrica, treinadas junto aos dados meteorológicos e de mercado, e atualizadas ao longo do dia.', tech: ['Snowflake ML', 'FORECAST', 'Notebooks'] },
     { id: 'assets', viz: 'anomaly', title: 'Ativos que avisam antes de falhar', text: 'Telemetria de transformadores, disjuntores e estações de compressão cruzada com ordens de trabalho e histórico de avarias, para intervir antes da falha.', tech: ['ANOMALY_DETECTION', 'Dynamic Tables', 'ASOF JOIN'] },
     { id: 'corridors', viz: 'hex', title: 'Corredores sob vigilância', text: 'Imagens de drones e LiDAR analisadas com IA multimodal e georreferenciadas em hexágonos H3, para priorizar a gestão de vegetação junto às linhas.', tech: ['Cortex AI', 'H3', 'Geoespacial'] },
-    { id: 'climate', title: 'Resiliência climática', text: 'Cenários de tempestade, incêndio e calor extremo sobrepostos à rede, para planear reforços e priorizar a reposição do serviço.', tech: ['Geoespacial', 'Snowpark', 'Marketplace'] },
-    { id: 'hydrogen', title: 'Hidrogénio com rigor', text: 'Qualidade do gás e percentagem de hidrogénio e biometano medidas em cada ponto da rede, com alertas quando um limite se aproxima.', tech: ['RESAMPLE', 'Dynamic Tables', 'Alertas'] },
+    { id: 'climate', viz: 'scenario', title: 'Resiliência climática', text: 'Cenários de tempestade, incêndio e calor extremo sobrepostos à rede, para planear reforços e priorizar a reposição do serviço.', tech: ['Geoespacial', 'Snowpark', 'Marketplace'] },
+    { id: 'hydrogen', viz: 'blend', title: 'Hidrogénio com rigor', text: 'Qualidade do gás e percentagem de hidrogénio e biometano medidas em cada ponto da rede, com alertas quando um limite se aproxima.', tech: ['RESAMPLE', 'Dynamic Tables', 'Alertas'] },
     { id: 'sharing', wide: true, viz: 'share', title: 'Partilhar sem copiar', text: 'Dados ao vivo partilhados com reguladores, operadores vizinhos, agentes de mercado e universidades, sem ficheiros nem extrações. E colaboração com privacidade em Data Clean Rooms, o tema distinguido no Prémio REN 2026.', tech: ['Secure Data Sharing', 'Data Clean Rooms', 'Marketplace'] },
-    { id: 'cowork', title: 'Pergunte à rede, em português', text: 'Com o Snowflake CoWork, engenheiros e gestores perguntam em linguagem natural sobre dados e documentos, e recebem gráficos, mapas e a fonte de cada resposta.', tech: ['Snowflake CoWork', 'Cortex Agents', 'Cortex Search'] },
+    { id: 'cowork', viz: 'ask', title: 'Pergunte à rede, em português', text: 'Com o Snowflake CoWork, engenheiros e gestores perguntam em linguagem natural sobre dados e documentos, e recebem gráficos, mapas e a fonte de cada resposta.', tech: ['Snowflake CoWork', 'Cortex Agents', 'Cortex Search'] },
     { id: 'trust', title: 'Confiança e conformidade', text: 'Dados em regiões da União Europeia, encriptação com chaves próprias, acessos por função, mascaramento dinâmico e linhagem: uma base sólida para responder à NIS2.', tech: ['Horizon Catalog', 'Tri-Secret Secure', 'Ligação privada'] },
     { id: 'esg', wide: true, viz: 'lineage', title: 'ESG com dados auditáveis', text: 'Emissões de metano, perdas e indicadores de sustentabilidade calculados a partir da mesma fonte de verdade, com rastreabilidade de ponta a ponta para auditoria e reporte.', tech: ['Linhagem', 'Streamlit', 'Partilha com auditores'] },
   ],
@@ -97,6 +97,27 @@ export const benefits: { eyebrow: string; title: string; lead: string; items: Be
 
 export const shareNodes = ['ERSE', 'DGEG', 'ENTSO-E', 'ENTSOG', 'Operadores vizinhos', 'Agentes de mercado', 'Universidades'];
 export const lineageSteps = ['Medições', 'Cálculo de emissões', 'Indicador ESG', 'Relatório auditado'];
+
+/** Labels inside the benefit tiles' small visuals (shapes only, no REN data). */
+export const vizText = {
+  forecast: { real: 'Consumo real', fc: 'Previsão', hours: ['00h', '06h', '12h', '18h', '24h'] },
+  anomaly: 'Anomalia · transformador T-3 · 03:40',
+  risk: ['Baixo', 'Médio', 'Elevado'],
+  scenarios: {
+    caption: 'Exposição relativa da rede, por cenário',
+    items: [['Calor extremo', 0.88], ['Tempestade', 0.66], ['Incêndio florestal', 0.44]] as [string, number][],
+  },
+  blend: {
+    caption: 'Composição do gás por ponto de injeção',
+    parts: ['Gás natural', 'Biometano', 'Hidrogénio'],
+    points: [['Ponto A', [0.9, 0.07, 0.03]], ['Ponto B', [0.83, 0.1, 0.07]], ['Ponto C', [0.95, 0.03, 0.02]]] as [string, number[]][],
+  },
+  ask: {
+    prompts: ['Que subestações tiveram mais alarmes esta semana?', 'Resume a norma interna de manutenção de disjuntores.', 'Mostra no mapa a carga das linhas de 400 kV.'],
+    cta: 'Ver o exemplo',
+  },
+  zeroCopies: '0 cópias',
+};
 
 export type ChatChart =
   | { kind: 'bars'; unit: string; limit: number; limitLabel: string; rows: [string, number][] }
