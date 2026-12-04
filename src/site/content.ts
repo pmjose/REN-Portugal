@@ -7,7 +7,7 @@ export const nav = {
     { id: 'plataforma', label: 'Plataforma' },
     { id: 'beneficios', label: 'Benefícios' },
     { id: 'cowork', label: 'CoWork' },
-    { id: 'roteiro', label: 'Roteiro' },
+    { id: 'plano', label: 'Plano' },
   ],
   toLight: 'Mudar para tema claro',
   toDark: 'Mudar para tema escuro',
@@ -69,7 +69,7 @@ export const platform = {
     { title: 'Ingestão contínua', tech: 'Openflow · Snowpipe Streaming' },
     { title: 'Lakehouse aberto', tech: 'Apache Iceberg · Horizon Catalog' },
     { title: 'Pipelines declarativos', tech: 'Dynamic Tables · Snowpark' },
-    { title: 'IA e machine learning', tech: 'Cortex AI · Snowflake ML' },
+    { title: 'IA e aprendizagem automática', tech: 'Cortex AI · Snowflake ML' },
     { title: 'Governação e segurança', tech: 'Horizon · acessos, mascaramento, linhagem' },
   ],
   outcomesTitle: 'Resultados',
@@ -83,12 +83,12 @@ export const benefits: { eyebrow: string; title: string; lead: string; items: Be
   title: 'O que muda para a REN.',
   lead: 'Nove ganhos concretos, do centro de controlo à comissão executiva.',
   items: [
-    { id: 'forecast', wide: true, viz: 'forecast', title: 'Prever o imprevisível', text: 'Previsões de consumo e de produção solar, eólica e hídrica, treinadas junto aos dados meteorológicos e de mercado, e atualizadas ao longo do dia.', tech: ['Snowflake ML', 'FORECAST', 'Notebooks'] },
+    { id: 'forecast', wide: true, viz: 'forecast', title: 'Prever o imprevisível', text: 'Previsões de consumo e de produção solar, eólica e hídrica, treinadas com os dados meteorológicos e de mercado, e atualizadas ao longo do dia.', tech: ['Snowflake ML', 'FORECAST', 'Notebooks'] },
     { id: 'assets', viz: 'anomaly', title: 'Ativos que avisam antes de falhar', text: 'Telemetria de transformadores, disjuntores e estações de compressão cruzada com ordens de trabalho e histórico de avarias, para intervir antes da falha.', tech: ['ANOMALY_DETECTION', 'Dynamic Tables', 'ASOF JOIN'] },
     { id: 'corridors', viz: 'hex', title: 'Corredores sob vigilância', text: 'Imagens de drones e LiDAR analisadas com IA multimodal e georreferenciadas em hexágonos H3, para priorizar a gestão de vegetação junto às linhas.', tech: ['Cortex AI', 'H3', 'Geoespacial'] },
     { id: 'climate', viz: 'scenario', title: 'Resiliência climática', text: 'Cenários de tempestade, incêndio e calor extremo sobrepostos à rede, para planear reforços e priorizar a reposição do serviço.', tech: ['Geoespacial', 'Snowpark', 'Marketplace'] },
     { id: 'hydrogen', viz: 'blend', title: 'Hidrogénio com rigor', text: 'Qualidade do gás e percentagem de hidrogénio e biometano medidas em cada ponto da rede, com alertas quando um limite se aproxima.', tech: ['RESAMPLE', 'Dynamic Tables', 'Alertas'] },
-    { id: 'sharing', wide: true, viz: 'share', title: 'Partilhar sem copiar', text: 'Dados ao vivo partilhados com reguladores, operadores vizinhos, agentes de mercado e universidades, sem ficheiros nem extrações. E colaboração com privacidade em Data Clean Rooms, o tema distinguido no Prémio REN 2026.', tech: ['Secure Data Sharing', 'Data Clean Rooms', 'Marketplace'] },
+    { id: 'sharing', wide: true, viz: 'share', title: 'Partilhar sem copiar', text: 'Dados em tempo real partilhados com reguladores, operadores vizinhos, agentes de mercado e universidades, sem ficheiros nem extrações. E colaboração com privacidade em Data Clean Rooms, o tema distinguido no Prémio REN 2026.', tech: ['Secure Data Sharing', 'Data Clean Rooms', 'Marketplace'] },
     { id: 'cowork', viz: 'ask', title: 'Pergunte à rede, em português', text: 'Com o Snowflake CoWork, engenheiros e gestores perguntam em linguagem natural sobre dados e documentos, e recebem gráficos, mapas e a fonte de cada resposta.', tech: ['Snowflake CoWork', 'Cortex Agents', 'Cortex Search'] },
     { id: 'trust', title: 'Confiança e conformidade', text: 'Dados em regiões da União Europeia, encriptação com chaves próprias, acessos por função, mascaramento dinâmico e linhagem: uma base sólida para responder à NIS2.', tech: ['Horizon Catalog', 'Tri-Secret Secure', 'Ligação privada'] },
     { id: 'esg', wide: true, viz: 'lineage', title: 'ESG com dados auditáveis', text: 'Emissões de metano, perdas e indicadores de sustentabilidade calculados a partir da mesma fonte de verdade, com rastreabilidade de ponta a ponta para auditoria e reporte.', tech: ['Linhagem', 'Streamlit', 'Partilha com auditores'] },
@@ -185,7 +185,7 @@ export const cowork: {
 };
 
 export const roadmap = {
-  eyebrow: 'Roteiro',
+  eyebrow: 'Plano de implementação',
   title: 'Do primeiro dado ao primeiro valor.',
   lead: 'Uma abordagem por fases, com resultados visíveis desde as primeiras semanas.',
   phases: [
@@ -214,7 +214,7 @@ export const closing = {
   line2: 'A próxima energia da REN está nos dados.',
   nextTitle: 'Próximo passo',
   nextText: 'Um workshop de descoberta de meio dia com as equipas de Operação, Ativos, Sistemas de Informação e Regulação.',
-  agenda: ['Mapear as fontes e os casos de uso prioritários', 'Demonstração ao vivo com dados de exemplo', 'Plano para uma prova de valor de seis semanas'],
+  agenda: ['Mapear as fontes e os casos de uso prioritários', 'Demonstração em direto com dados de exemplo', 'Plano para uma prova de valor de seis semanas'],
   prepared: 'Documento preparado pela Snowflake para a REN — Redes Energéticas Nacionais, SGPS, S.A. · Dezembro de 2026.',
   sources: 'Números da REN a partir de ren.pt. Os exemplos do Snowflake CoWork usam dados fictícios.',
   marks: 'REN e Snowflake são marcas dos respetivos titulares.',

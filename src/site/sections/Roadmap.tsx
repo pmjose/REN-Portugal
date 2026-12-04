@@ -11,7 +11,7 @@ export default function Roadmap() {
   const fill = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
-    <section className="section roadmap" id="roteiro">
+    <section className="section roadmap" id="plano">
       <div className="container">
         <SectionHead eyebrow={roadmap.eyebrow} title={roadmap.title} lead={roadmap.lead} />
         <div className="road" ref={ref}>
