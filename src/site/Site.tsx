@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Nav from './Nav';
 import Hero from './sections/Hero';
 import Numbers from './sections/Numbers';
@@ -10,7 +10,7 @@ import Why from './sections/Why';
 import Closing from './sections/Closing';
 import { closing } from './content';
 import RenLogo from './ui/RenLogo';
-import { applyTheme, initialTheme, type Theme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 import './site.css';
 import './sections.css';
 
@@ -22,12 +22,12 @@ type Props = {
 };
 
 export default function Site({ play, onReplay }: Props) {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
-  useEffect(() => { applyTheme(theme); }, [theme]);
+  const { theme } = useTheme();
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
 
   return (
     <div className="site">
-      <Nav play={play} theme={theme} onTheme={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} />
+      <Nav play={play} />
       <main>
         <Hero play={play} />
         <Numbers />

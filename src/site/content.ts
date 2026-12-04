@@ -12,6 +12,7 @@ export const nav = {
   toLight: 'Mudar para tema claro',
   toDark: 'Mudar para tema escuro',
   home: 'Voltar ao início',
+  portal: 'Portal',
 };
 
 export const hero = {
@@ -53,7 +54,7 @@ export const numbers = {
     { icon: 'sun', title: 'Mais renováveis, mais variabilidade', text: 'Com cada vez mais sol, vento e água na rede, equilibrar a procura e a oferta exige previsões mais finas e decisões mais rápidas.' },
     { icon: 'storm', title: 'Fenómenos extremos', text: 'A tempestade Kristin obrigou a intervenções prioritárias nas infraestruturas em 2026. Antecipar o risco climático passou a ser crítico.' },
     { icon: 'h2', title: 'Novos gases na rede', text: 'Hidrogénio e biometano vão partilhar os gasodutos: a REN aponta para 10 a 15% de hidrogénio em 2030. Cada ponto da rede tem de ser medido.' },
-    { icon: 'silos', title: 'Dados dispersos', text: 'Num operador de rede, os dados vivem em sistemas separados: SCADA, séries temporais, SAP, SIG, inspeções e mercado. Cruzá-los pode levar semanas.' },
+    { icon: 'silos', title: 'Dados dispersos', text: 'Num operador de rede, os dados vivem em sistemas separados: SCADA, séries temporais, ERP, SIG, inspeções e mercado. Cruzá-los pode levar semanas.' },
   ],
 };
 
@@ -62,7 +63,7 @@ export const platform = {
   title: 'Uma plataforma. Todos os dados. Nenhuma cópia.',
   lead: 'A Snowflake junta dados operacionais, de ativos, de mercado e documentos num único sítio governado, com a IA a trabalhar ao lado dos dados, e não o contrário.',
   sourcesTitle: 'Fontes',
-  sources: ['SCADA / EMS', 'Séries temporais da rede', 'SAP e gestão de ativos', 'SIG / GIS', 'Drones e LiDAR', 'Meteorologia', 'Mercado ibérico', 'Contadores e telemetria', 'Documentos e normas'],
+  sources: ['SCADA / EMS', 'Séries temporais da rede', 'ERP e gestão de ativos', 'SIG / GIS', 'Drones e LiDAR', 'Meteorologia', 'Mercado ibérico', 'Contadores e telemetria', 'Documentos e normas'],
   coreTitle: 'Snowflake AI Data Cloud',
   coreNote: 'Numa região da União Europeia',
   layers: [
@@ -189,7 +190,7 @@ export const roadmap = {
   title: 'Do primeiro dado ao primeiro valor.',
   lead: 'Uma abordagem por fases, com resultados visíveis desde as primeiras semanas.',
   phases: [
-    { when: 'Semanas 1 a 6', title: 'Fundação', text: 'Ligar as fontes prioritárias, por exemplo séries temporais da rede, SAP e meteorologia, com Openflow e Snowpipe Streaming. Definir o modelo de governação no Horizon.', deliver: ['Plataforma numa região da UE', 'Primeiras fontes ligadas', 'Modelo de acessos'] },
+    { when: 'Semanas 1 a 6', title: 'Fundação', text: 'Ligar as fontes prioritárias, por exemplo séries temporais da rede, ERP e meteorologia, com Openflow e Snowpipe Streaming. Definir o modelo de governação no Horizon.', deliver: ['Plataforma numa região da UE', 'Primeiras fontes ligadas', 'Modelo de acessos'] },
     { when: 'Semanas 6 a 12', title: 'Primeiros casos de uso', text: 'Previsão de consumo e de renováveis e manutenção preditiva num conjunto piloto de subestações, com indicadores de valor acordados com as equipas.', deliver: ['Dois casos de uso em produção', 'Indicadores de valor', 'Painéis para a Operação'] },
     { when: 'A partir do mês 4', title: 'Escala e IA', text: 'Snowflake CoWork para Operação e Ativos, partilha segura com reguladores e parceiros e publicação de dados do Data Hub no Marketplace.', deliver: ['CoWork em português', 'Partilha com parceiros', 'Data Hub no Marketplace'] },
   ],
@@ -202,7 +203,7 @@ export const why = {
   items: [
     { icon: 'managed', title: 'Totalmente gerida', text: 'Sem servidores, sem atualizações, sem afinação manual. As equipas focam-se nos dados, não na infraestrutura.' },
     { icon: 'open', title: 'Aberta por natureza', text: 'Tabelas Apache Iceberg e Horizon Catalog: os dados ficam em formato aberto e acessíveis a outros motores.' },
-    { icon: 'eu', title: 'Na União Europeia', text: 'Contas em regiões europeias da AWS, da Microsoft Azure ou da Google Cloud, à escolha da REN.' },
+    { icon: 'eu', title: 'Na União Europeia', text: 'Contas em regiões europeias das três principais clouds públicas, à escolha da REN.' },
     { icon: 'elastic', title: 'Paga o que usa', text: 'Capacidade que escala em segundos e se suspende sozinha, com orçamentos e alertas por equipa.' },
     { icon: 'ai', title: 'IA onde estão os dados', text: 'Os modelos de IA correm dentro do perímetro de segurança da Snowflake, com as mesmas regras de acesso que os dados.' },
     { icon: 'one', title: 'Uma só plataforma', text: 'Engenharia de dados, análise, ML, IA, aplicações e partilha no mesmo sítio: menos integrações, menos cópias.' },
@@ -220,4 +221,6 @@ export const closing = {
   marks: 'REN e Snowflake são marcas dos respetivos titulares.',
   replay: 'Rever a abertura',
   top: 'Voltar ao topo',
+  portal: 'Entrar no REN Insights',
+  portalNote: 'O portal de dados e inteligência, com todas as áreas do Grupo REN.',
 };

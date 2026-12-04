@@ -1,6 +1,7 @@
-import { ArrowUp, CalendarCheck } from 'lucide-react';
+import { ArrowRight, ArrowUp, CalendarCheck } from 'lucide-react';
 import { InView } from '../ui/motion';
 import { closing } from '../content';
+import { portalHref } from '../../lib/route';
 
 /** The closing statement on a deep navy stage, with the next step. */
 export default function Closing() {
@@ -33,6 +34,11 @@ export default function Closing() {
               {closing.agenda.map((a, i) => <li key={a}><span>{String(i + 1).padStart(2, '0')}</span>{a}</li>)}
             </ol>
           </div>
+        </InView>
+
+        <InView delay={0.25} className="closing-portal">
+          <a className="btn btn-lime" href={portalHref()}>{closing.portal}<ArrowRight size={18} /></a>
+          <p>{closing.portalNote}</p>
         </InView>
 
         <a className="closing-top" href="#topo"><ArrowUp size={16} />{closing.top}</a>

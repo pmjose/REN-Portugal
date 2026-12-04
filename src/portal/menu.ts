@@ -1,0 +1,305 @@
+// The REN Insights menu: groups, areas and tabs, in European Portuguese, using REN's own vocabulary (Data Hub
+// sections, REN group companies, PDIRT/PDIRGN, ERSE). The sidebar, search, breadcrumbs and home directory are all
+// built from this one file.
+
+export type IconName =
+  | 'House' | 'LayoutDashboard' | 'BellRing' | 'Activity' | 'UtilityPole' | 'ArrowLeftRight' | 'Waypoints' | 'Ship'
+  | 'Cylinder' | 'Flame' | 'Atom' | 'Wrench' | 'HardHat' | 'Trees' | 'RadioTower' | 'Globe' | 'BadgeCheck' | 'Euro'
+  | 'Scale' | 'Leaf' | 'Users' | 'Handshake';
+
+/** Where an area's figures will come from in the content phase. */
+export type Source = 'datahub' | 'renpt' | 'exemplo';
+
+export type Tab = { id: string; label: string; text: string };
+export type Area = { id: string; name: string; short: string; icon: IconName; owner: string; text: string; sources: Source[]; tabs: Tab[] };
+export type Group = { id: string; label: string; areas: Area[] };
+
+export const portal = {
+  brand: 'REN Insights',
+  tagline: 'Dados e inteligência do Grupo REN',
+  home: 'Início',
+  homeText: 'Todas as áreas do portal, num só lugar.',
+  greeting: { morning: 'Bom dia', afternoon: 'Boa tarde', evening: 'Boa noite' },
+  homeLead: (areas: number, views: number) => `${areas} áreas e ${views} vistas de análise, da operação das redes à gestão da empresa, sobre a mesma plataforma de dados.`,
+  searchHint: 'Procurar no portal',
+  searchPlaceholder: 'Procurar áreas e vistas…',
+  searchEmpty: (q: string) => `Sem resultados para «${q}».`,
+  searchHelp: 'Use ↑ ↓ para escolher e Enter para abrir.',
+  dataChip: 'Dados no Snowflake · região UE',
+  owner: 'Responsável',
+  sourcesLabel: 'Fonte dos dados',
+  prepBadge: 'Em preparação',
+  prepNote: (notes: string) => `Esta vista vai ser preenchida na próxima fase, com ${notes}.`,
+  views: (n: number) => (n === 1 ? '1 vista' : `${n} vistas`),
+  session: 'Sessão de demonstração',
+  back: 'Voltar à apresentação',
+  lock: 'Bloquear',
+  poweredBy: 'Powered by',
+  openMenu: 'Abrir menu',
+  closeMenu: 'Fechar menu',
+  toggleGroup: (label: string) => `Mostrar ou ocultar ${label}`,
+  menuLabel: 'Áreas do portal',
+  tabsLabel: 'Vistas',
+  crumbsLabel: 'Localização',
+  toLight: 'Mudar para tema claro',
+  toDark: 'Mudar para tema escuro',
+};
+
+export const SOURCES: Record<Source, { label: string; note: string }> = {
+  datahub: { label: 'Data Hub REN', note: 'dados públicos do Data Hub da REN' },
+  renpt: { label: 'Publicações da REN', note: 'números publicados pela REN' },
+  exemplo: { label: 'Exemplo ilustrativo', note: 'dados ilustrativos, até à ligação aos sistemas da REN' },
+};
+
+const REN_ELETRICA = 'REN — Rede Elétrica Nacional';
+const GRUPO = 'Grupo REN';
+
+export const groups: Group[] = [
+  {
+    id: 'visao-geral',
+    label: 'Visão geral',
+    areas: [
+      {
+        id: 'cockpit', name: 'Cockpit executivo', short: 'Cockpit executivo', icon: 'LayoutDashboard', owner: GRUPO, sources: ['datahub', 'renpt'],
+        text: 'Os indicadores que a comissão executiva acompanha, numa única vista.',
+        tabs: [
+          { id: 'hoje', label: 'Hoje', text: 'O estado das redes elétrica e de gás neste momento.' },
+          { id: 'mes', label: 'Mês', text: 'O balanço do mês, comparado com o mesmo mês do ano anterior.' },
+          { id: 'ano', label: 'Ano', text: 'O acumulado do ano face às metas e ao ano anterior.' },
+        ],
+      },
+      {
+        id: 'alertas', name: 'Alertas e decisões', short: 'Alertas e decisões', icon: 'BellRing', owner: GRUPO, sources: ['exemplo'],
+        text: 'Os sinais que pedem uma decisão, com o contexto necessário para a tomar.',
+        tabs: [
+          { id: 'abertos', label: 'Em aberto', text: 'Alertas por analisar, ordenados por criticidade.' },
+          { id: 'historico', label: 'Histórico', text: 'Decisões tomadas e o seu efeito.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'eletricidade',
+    label: 'Eletricidade',
+    areas: [
+      {
+        id: 'operacao-eletrica', name: 'Operação do sistema elétrico', short: 'Operação do sistema', icon: 'Activity', owner: REN_ELETRICA, sources: ['datahub'],
+        text: 'A gestão técnica global do Sistema Elétrico Nacional: produção, consumo e equilíbrio a cada momento.',
+        tabs: [
+          { id: 'balanco-diario', label: 'Balanço diário', text: 'Produção por fonte, consumo e saldo de trocas de cada dia.' },
+          { id: 'balanco-mensal', label: 'Balanço mensal', text: 'O mês em produção, consumo e trocas com Espanha.' },
+          { id: 'consumo', label: 'Evolução do consumo', text: 'O consumo elétrico ao longo do tempo, corrigido do efeito de temperatura e dias úteis.' },
+          { id: 'regimes', label: 'Regimes de produção', text: 'Potência instalada e produção por tecnologia.' },
+        ],
+      },
+      {
+        id: 'rede-transporte', name: 'Rede de transporte (RNT)', short: 'Rede de transporte', icon: 'UtilityPole', owner: REN_ELETRICA, sources: ['renpt', 'exemplo'],
+        text: 'A Rede Nacional de Transporte de Eletricidade, que liga os centros produtores aos de consumo e à rede espanhola.',
+        tabs: [
+          { id: 'ativos', label: 'Linhas e subestações', text: 'O inventário da rede, por nível de tensão e por região.' },
+          { id: 'qualidade', label: 'Qualidade de serviço', text: 'Indicadores de continuidade de serviço e de qualidade da onda de tensão.' },
+          { id: 'incidentes', label: 'Incidentes', text: 'Defeitos e interrupções, com a causa e o tempo de reposição.' },
+          { id: 'capacidade', label: 'Capacidade de receção', text: 'A capacidade disponível para ligar nova produção renovável, por zona de rede.' },
+        ],
+      },
+      {
+        id: 'mercado-eletrico', name: 'Mercado e interligações', short: 'Mercado e interligações', icon: 'ArrowLeftRight', owner: REN_ELETRICA, sources: ['datahub', 'exemplo'],
+        text: 'O sistema português no mercado ibérico: preços, trocas com Espanha e serviços de sistema.',
+        tabs: [
+          { id: 'precos', label: 'Preços de mercado', text: 'Preços diários e mensais do mercado ibérico de eletricidade.' },
+          { id: 'interligacoes', label: 'Interligações com Espanha', text: 'Fluxos e capacidade de interligação, nos dois sentidos.' },
+          { id: 'servicos-sistema', label: 'Serviços de sistema', text: 'Reservas e energia de regulação para manter o equilíbrio do sistema.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gas',
+    label: 'Gás',
+    areas: [
+      {
+        id: 'sistema-gas', name: 'Gestão do sistema de gás (RNTG)', short: 'Sistema de gás', icon: 'Waypoints', owner: 'REN Gasodutos', sources: ['datahub'],
+        text: 'A Rede Nacional de Transporte de Gás: entradas, saídas e equilíbrio do sistema, todos os dias.',
+        tabs: [
+          { id: 'balanco-diario', label: 'Balanço diário', text: 'Entradas por Sines, pelo armazenamento e pelas interligações, e saídas por segmento.' },
+          { id: 'balanco-mensal', label: 'Balanço mensal', text: 'O mês do sistema de gás, comparado com o ano anterior.' },
+          { id: 'consumo', label: 'Evolução do consumo', text: 'O consumo de gás nos segmentos de produção de eletricidade e convencional.' },
+          { id: 'mercado', label: 'Mercado', text: 'Preços do mercado ibérico de gás.' },
+        ],
+      },
+      {
+        id: 'terminal-gnl', name: 'Terminal de GNL de Sines', short: 'Terminal de GNL', icon: 'Ship', owner: 'REN Atlântico', sources: ['datahub'],
+        text: 'Receção, armazenamento e regaseificação de gás natural liquefeito em Sines.',
+        tabs: [
+          { id: 'navios', label: 'Navios e descargas', text: 'Navios metaneiros, descargas e origem do GNL.' },
+          { id: 'existencias', label: 'Existências e regaseificação', text: 'O nível dos tanques e a emissão para a rede de transporte.' },
+          { id: 'cisternas', label: 'Expedição por cisterna', text: 'O carregamento de camiões-cisterna para clientes fora da rede.' },
+        ],
+      },
+      {
+        id: 'armazenamento', name: 'Armazenamento subterrâneo', short: 'Armazenamento', icon: 'Cylinder', owner: 'REN Armazenagem', sources: ['datahub'],
+        text: 'As reservas de gás natural nas cavidades salinas do Carriço.',
+        tabs: [
+          { id: 'existencias', label: 'Existências', text: 'O gás armazenado e a taxa de enchimento.' },
+          { id: 'injecao-extracao', label: 'Injeção e extração', text: 'Os movimentos diários de entrada e de saída do armazenamento.' },
+          { id: 'cavidades', label: 'Cavidades do Carriço', text: 'O estado e a capacidade de cada cavidade.' },
+        ],
+      },
+      {
+        id: 'distribuicao', name: 'Distribuição · REN Portgás', short: 'Distribuição', icon: 'Flame', owner: 'REN Portgás', sources: ['exemplo'],
+        text: 'A rede de distribuição de gás em 29 concelhos do litoral norte.',
+        tabs: [
+          { id: 'clientes', label: 'Clientes e consumo', text: 'Pontos de abastecimento e consumo, por concelho e por segmento.' },
+          { id: 'rede', label: 'Rede e ligações', text: 'A extensão da rede, as novas ligações e a expansão prevista.' },
+          { id: 'contadores', label: 'Contadores e leituras', text: 'Leituras, telecontagem e qualidade dos dados de consumo.' },
+          { id: 'emergencia', label: 'Emergência e assistência', text: 'Ocorrências, tempos de chegada e reparações.' },
+        ],
+      },
+      {
+        id: 'gases-renovaveis', name: 'Gases renováveis', short: 'Gases renováveis', icon: 'Atom', owner: 'REN Gasodutos', sources: ['exemplo'],
+        text: 'A integração de hidrogénio e de biometano nas redes de gás.',
+        tabs: [
+          { id: 'hidrogenio', label: 'Hidrogénio', text: 'A mistura de hidrogénio por ponto de injeção e os limites técnicos.' },
+          { id: 'biometano', label: 'Biometano', text: 'Produtores ligados, volumes injetados e pedidos de ligação.' },
+          { id: 'qualidade', label: 'Qualidade do gás', text: 'Poder calorífico, índice de Wobbe e composição medidos na rede.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ativos-territorio',
+    label: 'Ativos e território',
+    areas: [
+      {
+        id: 'ativos', name: 'Gestão de ativos', short: 'Gestão de ativos', icon: 'Wrench', owner: GRUPO, sources: ['exemplo'],
+        text: 'O estado de linhas, subestações, gasodutos e estações, e o plano para os manter.',
+        tabs: [
+          { id: 'condicao', label: 'Condição e risco', text: 'O índice de condição e o risco de falha de cada ativo.' },
+          { id: 'manutencao', label: 'Manutenção', text: 'Ordens de trabalho preventivas e corretivas, e o cumprimento do plano.' },
+          { id: 'inspecoes', label: 'Inspeções e vegetação', text: 'Inspeções por drone e LiDAR e gestão da vegetação nos corredores.' },
+        ],
+      },
+      {
+        id: 'investimento', name: 'Investimento e projetos', short: 'Investimento e projetos', icon: 'HardHat', owner: GRUPO, sources: ['renpt', 'exemplo'],
+        text: 'Os planos de desenvolvimento das redes e a execução dos projetos.',
+        tabs: [
+          { id: 'pdirt', label: 'PDIRT · eletricidade', text: 'Os projetos do Plano de Desenvolvimento e Investimento da Rede de Transporte de Eletricidade.' },
+          { id: 'pdirgn', label: 'PDIRGN · gás', text: 'Os projetos do Plano de Desenvolvimento e Investimento da Rede de Gás Natural.' },
+          { id: 'execucao', label: 'Execução do CAPEX', text: 'O investimento realizado face ao orçamentado, por projeto.' },
+          { id: 'licenciamento', label: 'Licenciamento', text: 'Projetos em licenciamento, a aguardar Declaração de Impacte Ambiental, em curso e concluídos.' },
+        ],
+      },
+      {
+        id: 'territorio', name: 'Território e resiliência', short: 'Território e resiliência', icon: 'Trees', owner: GRUPO, sources: ['datahub', 'exemplo'],
+        text: 'As redes no território: uso do solo, faixas de proteção e riscos climáticos.',
+        tabs: [
+          { id: 'uso-solo', label: 'Uso e ocupação do solo', text: 'O que existe sob as linhas e junto aos gasodutos.' },
+          { id: 'redes-defesa', label: 'Redes de defesa da floresta', text: 'Faixas de gestão de combustível e prevenção de incêndios.' },
+          { id: 'clima', label: 'Riscos climáticos', text: 'A exposição da rede a tempestades, incêndios e calor extremo.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'negocios',
+    label: 'Negócios',
+    areas: [
+      {
+        id: 'telecom', name: 'Telecomunicações · RENTELECOM', short: 'Telecomunicações', icon: 'RadioTower', owner: 'RENTELECOM', sources: ['exemplo'],
+        text: 'Serviços de telecomunicações para utilities e operadores, sobre a infraestrutura da REN.',
+        tabs: [
+          { id: 'rede', label: 'Rede de fibra', text: 'A fibra ótica instalada nas redes de energia e a capacidade disponível.' },
+          { id: 'clientes', label: 'Clientes e serviços', text: 'Contratos, serviços ativos e receita por segmento.' },
+          { id: 'disponibilidade', label: 'Disponibilidade', text: 'A disponibilidade dos serviços e o cumprimento dos níveis acordados.' },
+        ],
+      },
+      {
+        id: 'internacional', name: 'Internacional', short: 'Internacional', icon: 'Globe', owner: GRUPO, sources: ['renpt'],
+        text: 'As participações da REN no Chile e em Moçambique.',
+        tabs: [
+          { id: 'transemel', label: 'Transemel · Chile', text: 'Transporte de eletricidade no norte do Chile: 423 km de linhas e cinco subestações.' },
+          { id: 'electrogas', label: 'Electrogas · Chile', text: 'Transporte de gás no Chile: 165,6 km de gasodutos reversíveis.' },
+          { id: 'cahora-bassa', label: 'Cahora Bassa · Moçambique', text: 'A participação na Hidroeléctrica de Cahora Bassa.' },
+        ],
+      },
+      {
+        id: 'garantias-origem', name: 'Garantias de Origem', short: 'Garantias de Origem', icon: 'BadgeCheck', owner: GRUPO, sources: ['exemplo'],
+        text: 'A emissão das garantias que certificam a origem renovável da energia produzida em Portugal.',
+        tabs: [
+          { id: 'emissao', label: 'Emissão', text: 'Garantias emitidas, por tecnologia e por mês.' },
+          { id: 'transferencias', label: 'Transferências', text: 'Transferências entre contas e com outros registos europeus.' },
+          { id: 'cancelamentos', label: 'Cancelamentos', text: 'Garantias usadas para provar a origem da energia fornecida.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'empresa',
+    label: 'Empresa',
+    areas: [
+      {
+        id: 'financas', name: 'Finanças', short: 'Finanças', icon: 'Euro', owner: GRUPO, sources: ['renpt'],
+        text: 'Os resultados, a base de ativos e o financiamento do Grupo REN.',
+        tabs: [
+          { id: 'resultados', label: 'Resultados', text: 'EBITDA, resultado líquido e CAPEX, por trimestre.' },
+          { id: 'base-ativos', label: 'Base de ativos regulada', text: 'A evolução da base de ativos e da sua remuneração.' },
+          { id: 'divida', label: 'Dívida e financiamento', text: 'Dívida líquida, custo médio e maturidades.' },
+        ],
+      },
+      {
+        id: 'regulacao', name: 'Regulação', short: 'Regulação', icon: 'Scale', owner: GRUPO, sources: ['exemplo'],
+        text: 'A relação com a ERSE: proveitos, tarifas e obrigações de reporte.',
+        tabs: [
+          { id: 'proveitos', label: 'Proveitos permitidos', text: 'Os proveitos aceites pelo regulador, por atividade.' },
+          { id: 'tarifas', label: 'Tarifas', text: 'As tarifas de uso das redes de transporte e a sua evolução.' },
+          { id: 'reporte', label: 'Reporte à ERSE', text: 'O calendário e o estado das obrigações de informação.' },
+        ],
+      },
+      {
+        id: 'sustentabilidade', name: 'Sustentabilidade', short: 'Sustentabilidade', icon: 'Leaf', owner: GRUPO, sources: ['renpt', 'exemplo'],
+        text: 'O caminho para a neutralidade carbónica em 2040 e os restantes compromissos ESG.',
+        tabs: [
+          { id: 'emissoes', label: 'Emissões', text: 'Emissões de âmbito 1, 2 e 3 face à trajetória para 2040.' },
+          { id: 'metano', label: 'Metano', text: 'As emissões de metano nas redes de gás, segundo a metodologia OGMP 2.0.' },
+          { id: 'biodiversidade', label: 'Biodiversidade', text: 'Medidas de proteção de habitats e espécies nos corredores das redes.' },
+          { id: 'indicadores', label: 'Indicadores ESG', text: 'Os indicadores do relatório de sustentabilidade.' },
+        ],
+      },
+      {
+        id: 'pessoas', name: 'Pessoas e segurança', short: 'Pessoas e segurança', icon: 'Users', owner: GRUPO, sources: ['renpt', 'exemplo'],
+        text: 'As pessoas da REN: equipas, formação e segurança no trabalho.',
+        tabs: [
+          { id: 'colaboradores', label: 'Colaboradores', text: 'Efetivos por empresa, por função e por idade.' },
+          { id: 'formacao', label: 'Formação e talento', text: 'Horas de formação, programas de trainees e mobilidade interna.' },
+          { id: 'seguranca', label: 'Segurança no trabalho', text: 'Acidentes, frequência e gravidade, de colaboradores e de prestadores de serviços.' },
+        ],
+      },
+      {
+        id: 'compras', name: 'Compras e fornecedores', short: 'Compras e fornecedores', icon: 'Handshake', owner: GRUPO, sources: ['exemplo'],
+        text: 'A despesa com fornecedores, o seu desempenho e os contratos em vigor.',
+        tabs: [
+          { id: 'despesa', label: 'Despesa', text: 'A despesa por categoria, por empresa do grupo e por fornecedor.' },
+          { id: 'fornecedores', label: 'Fornecedores', text: 'A avaliação de desempenho e a qualificação de fornecedores.' },
+          { id: 'contratos', label: 'Contratos', text: 'Os contratos em vigor e os que terminam nos próximos meses.' },
+        ],
+      },
+    ],
+  },
+];
+
+export const areas = groups.flatMap(g => g.areas.map(a => ({ ...a, group: g })));
+export type AreaInGroup = (typeof areas)[number];
+
+export const findArea = (id?: string) => (id ? areas.find(a => a.id === id) : undefined);
+export const viewCount = areas.reduce((n, a) => n + a.tabs.length, 0);
+
+// Fail at load, not mid-demo: area ids and tab ids must be unique and every area needs at least one tab.
+(() => {
+  const seen = new Set<string>();
+  for (const a of areas) {
+    if (seen.has(a.id)) throw new Error(`Duplicate portal area id: ${a.id}`);
+    seen.add(a.id);
+    if (!a.tabs.length) throw new Error(`Portal area without tabs: ${a.id}`);
+    if (new Set(a.tabs.map(t => t.id)).size !== a.tabs.length) throw new Error(`Duplicate tab id in area: ${a.id}`);
+  }
+})();

@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react';
+
 export type Theme = 'light' | 'dark';
 
 const KEY = 'ren-snow.theme';
@@ -16,3 +18,8 @@ export function applyTheme(theme: Theme): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#060A18' : '#FFFFFF');
   try { localStorage.setItem(KEY, theme); } catch { /* storage blocked */ }
 }
+
+/** One theme for the story page and the portal (see ThemeProvider). */
+export const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: 'light', toggle: () => {} });
+
+export const useTheme = () => useContext(ThemeContext);

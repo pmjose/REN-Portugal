@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
-import { Moon, Sun } from 'lucide-react';
+import { ArrowUpRight, Moon, Sun } from 'lucide-react';
 import RenLogo from './ui/RenLogo';
 import { nav } from './content';
 import { EASE } from '../lib/ease';
-import type { Theme } from '../lib/theme';
-
-type Props = { play: boolean; theme: Theme; onTheme: () => void };
+import { useTheme } from '../lib/theme';
+import { portalHref } from '../lib/route';
 
 /** Floating glass bar: the REN logo assembles when the page opens; a lime-to-sky line tracks reading progress.
  *  Like Liquid Glass, it turns dark (with the white logo) while it floats over a dark section. */
-export default function Nav({ play, theme, onTheme }: Props) {
+export default function Nav({ play }: { play: boolean }) {
+  const { theme, toggle } = useTheme();
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
   const [current, setCurrent] = useState('');
@@ -56,7 +56,8 @@ export default function Nav({ play, theme, onTheme }: Props) {
             <a key={l.id} href={`#${l.id}`} className={current === l.id ? 'is-current' : undefined}>{l.label}</a>
           ))}
         </nav>
-        <button className="nav-theme" type="button" onClick={onTheme} aria-label={theme === 'dark' ? nav.toLight : nav.toDark} title={theme === 'dark' ? nav.toLight : nav.toDark}>
+        <a className="nav-portal" href={portalHref()}>{nav.portal}<ArrowUpRight size={16} /></a>
+        <button className="nav-theme" type="button" onClick={toggle} aria-label={theme === 'dark' ? nav.toLight : nav.toDark} title={theme === 'dark' ? nav.toLight : nav.toDark}>
           <motion.span key={theme} initial={{ rotate: -90, opacity: 0, scale: 0.6 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: EASE }} style={{ display: 'grid' }}>
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </motion.span>
