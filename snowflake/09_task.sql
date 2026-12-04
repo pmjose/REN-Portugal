@@ -8,10 +8,10 @@ use database REN_INSIGHTS;
 use schema AI;
 use warehouse REN_WH;
 
--- Read-only access to this one public repository: no credentials.
+-- Read-only access to the public repository: no credentials, so only public repositories are reachable.
 create or replace api integration REN_GITHUB_API
   api_provider = git_https_api
-  api_allowed_prefixes = ('https://github.com/pmjose/REN-Portugal')
+  api_allowed_prefixes = ('https://github.com/pmjose/')
   enabled = true
   comment = 'REN Insights: read the pipeline scripts from the public GitHub repository';
 
