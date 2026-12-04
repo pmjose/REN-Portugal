@@ -109,6 +109,7 @@ const lint = (where, txt) => {
   check(!br.length, `${where}: Brazilian-Portuguese word(s) ${br.join(', ')}`);
   check(!old.length, `${where}: pre-1990 spelling ${old.join(', ')}`);
   check(!v.length, `${where}: vendor name(s) ${v.join(', ')}`);
+  check(!/\bEUR\b/.test(txt), `${where}: writes EUR instead of €`);
 };
 
 for (const scope of ['hoje', 'mes', 'ano']) {

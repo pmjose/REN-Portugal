@@ -24,8 +24,9 @@ const rowsOf = file => {
 
 const asJson = v => (typeof v === 'string' ? JSON.parse(v) : v);
 
-// Numbers as written in Portugal: "1.568 GWh" (a thousands dot) becomes "1 568 GWh"; decimals keep their comma.
-const ptNumbers = s => s.replace(/(?<![\d,])(\d{1,3})\.(\d{3})(?![\d,]|\.\d)/g, '$1 $2');
+// Numbers and units as the portal writes them: "1.568 GWh" (a thousands dot) becomes "1 568 GWh", decimals keep
+// their comma, and "EUR/MWh" becomes "€/MWh".
+const ptNumbers = s => s.replace(/(?<![\d,])(\d{1,3})\.(\d{3})(?![\d,]|\.\d)/g, '$1 $2').replace(/\bEUR\/MWh\b/g, '€/MWh');
 
 // A Cortex Agent response (DATA_AGENT_RUN, non-streaming) as the panel shows it: the final answer (the text after the
 // last tool result, so working notes between tool calls are dropped), the SQL it ran, its result tables, the steps
@@ -50,7 +51,7 @@ function parseAgent(r) {
       const rs = c.table?.result_set;
       if (rs) out.tables.push({ title: c.table.title ?? '', cols: rs.resultSetMetaData.rowType.map(x => x.name), rows: rs.data.slice(0, 12) });
     }
-    if (c.type === 'suggested_queries') out.suggestions = (c.suggested_queries ?? []).map(s => s.query);
+    if (c.type === 'suggested_queries') out.suggestions = (c.suggested_queries ?? []).map(s => ptNumbers(s.query));
   });
   out.text = ptNumbers(out.text.trim());
   out.status = r?.status ?? null;

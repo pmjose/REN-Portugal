@@ -322,7 +322,7 @@ create or replace semantic view REN_INSIGHTS_SV
   tables (
     elec as REN_V_ELEC_DIARIO primary key (DIA) comment = 'Balanço diário de eletricidade em Portugal continental, dados do Data Hub REN, GWh por dia, desde 2023',
     mensal as REN_V_ELEC_MENSAL primary key (MES) comment = 'Balanço mensal de eletricidade, evolução do consumo publicada pela REN e preços médios mensais',
-    precos as REN_V_PRECOS primary key (DIA) comment = 'Preços do mercado diário (mercado ibérico) por dia, Portugal e Espanha, EUR/MWh; inclui o dia seguinte',
+    precos as REN_V_PRECOS primary key (DIA) comment = 'Preços do mercado diário (mercado ibérico) por dia, Portugal e Espanha, €/MWh; inclui o dia seguinte',
     gas as REN_V_GAS_DIARIO primary key (DIA) comment = 'Gás por dia: consumo por segmento, terminal de GNL de Sines, armazenamento do Carriço e interligações com Espanha, GWh',
     gasm as REN_V_GAS_MENSAL primary key (MES) comment = 'Consumo mensal de gás e evolução homóloga publicada pela REN',
     potencia as REN_V_POTENCIA primary key (MES, TECNOLOGIA) comment = 'Potência instalada por tecnologia no fim de cada mês, MW. TECNOLOGIA: HIDRICA, EOLICA, SOLAR, BIOMASSA, GAS_NATURAL, BOMBAGEM, OUTRA_TERMICA, PRODUCAO_TOTAL',
@@ -355,7 +355,7 @@ create or replace semantic view REN_INSIGHTS_SV
     mensal.var_corrigida as CONSUMO_VAR_CORRIGIDA_PCT comment = 'Variação do consumo corrigida de temperatura e dias úteis, %, publicada pela REN',
     mensal.var_acumulada as CONSUMO_VAR_ACUMULADA_PCT comment = 'Variação do consumo acumulado desde janeiro face ao mesmo período do ano anterior, %',
     mensal.separacao_mensal as SEPARACAO_MERCADO_PCT comment = 'Percentagem do tempo com preços diferentes em Portugal e Espanha no mês',
-    mensal.preco_mensal as PRECO_MEDIO_PT comment = 'Preço médio mensal do mercado diário em Portugal, EUR/MWh',
+    mensal.preco_mensal as PRECO_MEDIO_PT comment = 'Preço médio mensal do mercado diário em Portugal, €/MWh',
     precos.dia_preco as DIA comment = 'Dia de entrega do mercado diário',
     gas.dia_gas as DIA comment = 'Dia de gás',
     gasm.mes_gas as MES comment = 'Primeiro dia do mês',
@@ -400,9 +400,9 @@ create or replace semantic view REN_INSIGHTS_SV
     mensal.biomassa_mensal as sum(mensal.m_biomassa_f) comment = 'Produção a biomassa, GWh',
     mensal.gas_natural_mensal as sum(mensal.m_gas_natural_f) comment = 'Produção a gás natural, GWh',
     mensal.saldo_mensal as sum(mensal.m_saldo_f) comment = 'Saldo importador, GWh',
-    precos.preco_medio as avg(precos.preco_pt_f) comment = 'Preço médio do mercado diário em Portugal, EUR/MWh (média dos dias)',
-    precos.preco_maximo as max(precos.preco_max_f) comment = 'Preço máximo de um quarto de hora em Portugal, EUR/MWh',
-    precos.preco_espanha as avg(precos.preco_es_f) comment = 'Preço médio do mercado diário em Espanha, EUR/MWh',
+    precos.preco_medio as avg(precos.preco_pt_f) comment = 'Preço médio do mercado diário em Portugal, €/MWh (média dos dias)',
+    precos.preco_maximo as max(precos.preco_max_f) comment = 'Preço máximo de um quarto de hora em Portugal, €/MWh',
+    precos.preco_espanha as avg(precos.preco_es_f) comment = 'Preço médio do mercado diário em Espanha, €/MWh',
     precos.separacao_media as avg(precos.separacao_f) comment = 'Percentagem média dos quartos de hora com separação de mercado',
     gas.gas_consumo_total as sum(gas.gas_consumo_f) comment = 'Consumo de gás, GWh',
     gas.gas_eletrico_total as sum(gas.gas_eletrico_f) comment = 'Gás para produção de eletricidade, GWh',
@@ -433,7 +433,7 @@ create or replace agent REN_INSIGHTS_AGENT
   models:
     orchestration: auto
   instructions:
-    response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, EUR/MWh, MW) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia. Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
+    response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia. Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
     orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
