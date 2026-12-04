@@ -60,7 +60,7 @@ export const groups: Group[] = [
     label: 'Visão geral',
     areas: [
       {
-        id: 'cockpit', name: 'Cockpit executivo', short: 'Cockpit executivo', icon: 'LayoutDashboard', owner: GRUPO, sources: ['datahub', 'renpt'],
+        id: 'cockpit', name: 'Cockpit executivo', short: 'Cockpit executivo', icon: 'LayoutDashboard', owner: GRUPO, sources: ['datahub'],
         text: 'Os indicadores que a comissão executiva acompanha, numa única vista.',
         tabs: [
           { id: 'hoje', label: 'Hoje', text: 'O estado das redes elétrica e de gás neste momento.' },
@@ -69,8 +69,8 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'alertas', name: 'Alertas e decisões', short: 'Alertas e decisões', icon: 'BellRing', owner: GRUPO, sources: ['exemplo'],
-        text: 'Os sinais que pedem uma decisão, com o contexto necessário para a tomar.',
+        id: 'alertas', name: 'Alertas e decisões', short: 'Alertas e decisões', icon: 'BellRing', owner: GRUPO, sources: ['datahub'],
+        text: 'Os sinais que os agentes encontram nos dados, com o contexto e a ação recomendada para decidir.',
         tabs: [
           { id: 'abertos', label: 'Em aberto', text: 'Alertas por analisar, ordenados por criticidade.' },
           { id: 'historico', label: 'Histórico', text: 'Decisões tomadas e o seu efeito.' },

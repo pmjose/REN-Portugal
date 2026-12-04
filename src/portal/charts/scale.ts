@@ -1,0 +1,50 @@
+// Chart helpers that are not components: palette, labels, scales and series utilities.
+
+// Colours per source, chosen to read on both themes. Lines that should follow the theme's ink use the
+// .p-ink-stroke / .p-ink-fill classes instead (styled in views.css).
+export const C = {
+  hidrica: '#2F7FD3',
+  eolica: '#63C5F0',
+  solar: '#F2C94C',
+  biomassa: '#86A93A',
+  gas: '#F2994A',
+  outra: '#A3ABB6',
+  baterias: '#B7D43D',
+  importacao: '#8E7CE6',
+  pt: '#2F7FD3',
+  es: '#E9A23B',
+  prev: '#7FA324',
+  band: '#B7D43D',
+  backtest: '#3FA9DB',
+  alerta: '#EB5757',
+  media: '#94A0AE',
+  gnl: '#63C5F0',
+  descarga: '#A5C756',
+  atual: '#A5C756',
+  anterior: '#B9C1CC',
+} as const;
+
+export const SOURCE_LABEL: Record<string, string> = {
+  hidrica: 'Hídrica', eolica: 'Eólica', solar: 'Solar', biomassa: 'Biomassa', gas: 'Gás natural',
+  outra: 'Outra térmica', baterias: 'Baterias', importacao: 'Importação', saldo: 'Saldo importador',
+};
+
+/** Domain and ticks from one 1/2/5 x 10^n step, rounded outward, so the top tick sits on the edge. */
+export function niceScale(lo: number, hi: number, maxTicks = 5, includeZero = true) {
+  if (includeZero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
+  if (!(hi > lo)) hi = lo + 1;
+  const raw = (hi - lo) / maxTicks;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) ?? 10 * mag;
+  const start = Math.floor(lo / step) * step;
+  const end = Math.ceil(hi / step) * step;
+  const ticks: number[] = [];
+  for (let v = start; v <= end + step / 2; v += step) ticks.push(Number(v.toFixed(10)));
+  return { domain: [start, end] as [number, number], ticks };
+}
+
+export const finite = (xs: (number | null | undefined)[]) => xs.filter((x): x is number => typeof x === 'number' && Number.isFinite(x));
+
+export const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export const axisProps = { tickLine: false, axisLine: false, tick: { fontSize: 12 }, tickMargin: 8 } as const;

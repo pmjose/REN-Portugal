@@ -521,6 +521,47 @@ html[data-theme='dark'] .p-top { background: color-mix(in srgb, var(--bg) 70%, t
 .p-palette-foot { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }
 
 /* ---------- Phones and tablets: the sidebar becomes a drawer ---------- */
+.p-badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 850;
+  color: #10182f;
+  background: var(--ren-lime);
+}
+
+/* Início: the brief's headline and the alerts waiting for a decision */
+.p-today { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; margin-top: 18px; }
+.p-today-brief, .p-today-alerts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  text-decoration: none;
+  transition: transform 0.3s var(--ease);
+}
+.p-today-brief:hover, .p-today-alerts:hover { transform: translateY(-2px); }
+.p-today-icon { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #10182f; background: linear-gradient(135deg, var(--ren-lime), var(--ren-sky)); }
+.p-today-icon.is-alert { color: #fff; background: linear-gradient(135deg, #f2994a, #eb5757); }
+.p-today-text { display: grid; gap: 2px; min-width: 0; }
+.p-today-text small { font-size: 12px; color: var(--faint); }
+.p-today-text b { font-family: var(--font-display); font-size: 15.5px; font-weight: 850; line-height: 1.3; color: var(--ink); }
+.p-today-go { color: var(--faint); }
+.p-today-fresh { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.p-card-live { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; color: var(--lime-ink); }
+
+@media (max-width: 900px) { .p-today { grid-template-columns: minmax(0, 1fr); } }
+
 .p-backdrop { display: none; }
 
 @media (max-width: 1023px) {

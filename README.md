@@ -34,15 +34,55 @@ ERSE). Each area names the REN company that owns it and where its figures will c
 REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, or an **illustrative example** where the data
 sits in REN's internal systems.
 
-This first phase is the shell and the menu: every view is marked *Em preparação* and shows the layout it will take,
-with no figures. The Data Hub API does not send CORS headers, so the content phase will fetch it on a schedule into
-static JSON rather than call it from the browser.
+**Visão geral** runs on real data (below). Every other view is marked *Em preparação* and shows the layout it will
+take, with no figures.
+
+## Visão geral: real data, Snowflake ML, Cortex AI and agents
+
+The *Cockpit executivo* (Hoje, Mês, Ano) and *Alertas e decisões* (Em aberto, Histórico) views show REN's own public
+figures, processed on Snowflake (`snowflake/`, run in order) and exported to two static files the portal reads:
+
+1. **Load** (`01_setup.sql`, `02_load.sql`): Python procedures fetch the REN Data Hub API (19 daily, monthly and yearly
+   endpoints, back to January 2023) and Open-Meteo temperatures for Lisbon and Porto, through an external access
+   integration that allows only those hosts. The API sends no CORS headers, so the browser never calls it.
+2. **Core** (`03_core.sql`): typed daily, quarter-hourly and monthly tables. Shares of supply follow REN's method
+   (each source over renewables, non-renewables and net imports). `REN_CHECKS` compares 16 figures with REN's
+   statistics of 2 December 2026 (for example 66 / 12 / 22% for November) and the Mês view shows the result.
+3. **Snowflake ML** (`04_ml.sql`): FORECAST models for electricity and conventional gas demand, with temperature
+   (degree-days), holidays, the festive season and the day of the week as inputs; a 14-day backtest; ANOMALY_DETECTION
+   on consumption; the 2026 year-end projection. Error and interval coverage come from 4-split evaluation.
+4. **Agents** (`05_alerts.sql`): five agents, each with a calibrated autonomy (automatic, needs approval, advisory) and
+   a guardrail, apply rules to the daily data. Every episode becomes an alert with its evidence, recommended action
+   and an Observe → Reason → Decide → Act → Verify trace; episodes that ended record how they closed.
+5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
+   from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
+   The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 20 questions, phrased with the data's own dates,
+   which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
+7. **Export** (`08_export.sql`): one JSON document for the views and one for CoWork.
+
+`scripts/export.mjs` writes `public/data/visao-geral.json` and `public/data/cowork.json`, then `scripts/check-data.mjs`
+checks them: the figures against REN's, shares and totals adding up, alerts and their traces complete, every answer
+present and free of English working notes. Decisions on alerts are simulated in the page and kept for the session.
+
+```bash
+npm run refresh                  # load the last 10 days, rebuild everything on Snowflake, export and check
+SKIP_ML=1 npm run refresh        # keep the trained models (retraining takes about 15 minutes)
+EXPORT_ONLY=1 npm run refresh    # only export and check what is already in Snowflake
+npm run check-data               # check the two JSON files
+```
+
+`snowflake/09_task.sql` runs the same refresh as a task graph every day at 07:00 Lisbon time, reading the scripts
+from this repository's `main` branch through a Snowflake Git repository, and logs each run in `AI.REN_REFRESH_LOG`.
+Publishing the new JSON is then `EXPORT_ONLY=1 npm run refresh` and a push. The refresh scripts use the Snowflake CLI
+connection `SFSEEUROPE-PJOSE_AWS3`; pass another name as the first argument of `scripts/refresh.sh`.
 
 ## Content and sources
 
-All text and figures live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos; 9M2026 results,
-11 Nov 2026; consumption statistics, 3 Dec 2026; energy transition) and are cited on the page. The CoWork examples
-are illustrative and use made-up data, which the page says. The map links are illustrative, not REN's real network.
+All text and figures of the story page live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos;
+9M2026 results, 11 Nov 2026; consumption statistics, 3 Dec 2026; energy transition) and are cited on the page. The
+story page's CoWork examples are illustrative and use made-up data, which the page says; the portal's CoWork panel
+replays real answers from the Cortex Agent. The map links are illustrative, not REN's real network.
 
 Logos: `public/brand/ren-logo.svg`, `ren-logo-white.svg` and `ren-mark.svg` are the official files from ren.pt;
 `snowflake-logo.svg` and `snowflake-mark.svg` are the official Snowflake logo and mark. Both are trademarks of their
@@ -60,6 +100,7 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 
 `public/og-teaser.jpg` (the neutral link-preview image) is a capture of the gate; `qa/` holds the local Playwright
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
-area and view of the portal.
+area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
+KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

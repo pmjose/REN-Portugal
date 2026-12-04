@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BellRing, Sparkles } from 'lucide-react';
 import { ICONS } from '../icons';
 import { SOURCES, areas, groups, portal, viewCount, type Area } from '../menu';
 import { portalHref } from '../../lib/route';
 import { EASE } from '../../lib/ease';
+import { useDoc } from '../data/store';
+import { useDecisions } from '../state';
+import { diaHora, diaSemana } from '../data/fmt';
+import { hasAnyView } from '../views/registry';
 
 function greeting(d: Date) {
   const h = d.getHours();
@@ -18,7 +22,7 @@ function AreaCard({ a }: { a: Area }) {
     <article className="p-card">
       <div className="p-card-top">
         <span className="p-card-icon"><Icon size={20} /></span>
-        <span className="p-card-count">{portal.views(a.tabs.length)}</span>
+        <span className="p-card-count">{hasAnyView(a.id) && <span className="p-card-live"><i aria-hidden />Dados reais</span>}{portal.views(a.tabs.length)}</span>
       </div>
       <h3 className="p-card-title"><a href={portalHref(a.id)} className="p-stretch">{a.name}</a></h3>
       <div className="p-card-owner">{a.owner}</div>
@@ -31,6 +35,37 @@ function AreaCard({ a }: { a: Area }) {
         <ArrowRight size={16} className="p-card-go" aria-hidden />
       </div>
     </article>
+  );
+}
+
+/** The brief's headline and the alerts waiting for a decision: two ways into the Visão geral. */
+function TodayStrip() {
+  const s = useDoc();
+  const { decisions } = useDecisions();
+  if (s.status !== 'ready') return null;
+  const doc = s.data;
+  const pending = doc.alertas.filter(a => a.aberto && !decisions[a.id]);
+  const high = pending.filter(a => a.severidade === 'alta').length;
+  return (
+    <section className="p-today">
+      <a className="p-today-brief" href={portalHref('cockpit', 'hoje')}>
+        <span className="p-today-icon"><Sparkles size={18} aria-hidden /></span>
+        <span className="p-today-text">
+          <small>Briefing de {diaSemana(doc.meta.dia)} · Agente de Reporte</small>
+          <b>{doc.hoje.briefing.texto.titulo}</b>
+        </span>
+        <ArrowRight size={18} className="p-today-go" aria-hidden />
+      </a>
+      <a className="p-today-alerts" href={portalHref('alertas', 'abertos')}>
+        <span className="p-today-icon is-alert"><BellRing size={18} aria-hidden /></span>
+        <span className="p-today-text">
+          <small>Alertas e decisões</small>
+          <b>{pending.length ? `${pending.length} à espera de decisão${high ? `, ${high} de severidade alta` : ''}` : 'Nada à espera de decisão'}</b>
+        </span>
+        <ArrowRight size={18} className="p-today-go" aria-hidden />
+      </a>
+      <p className="p-today-fresh"><i aria-hidden />Dados reais do Data Hub REN no Snowflake · atualizado a {diaHora(doc.meta.gerado_em)}</p>
+    </section>
   );
 }
 
@@ -53,6 +88,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <TodayStrip />
 
       {groups.map((g, gi) => (
         <motion.section

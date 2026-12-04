@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import Search from './Search';
+import PortalProviders from './PortalProviders';
+import CoworkPanel from './cowork/CoworkPanel';
 import Home from './pages/Home';
 import AreaPage from './pages/AreaPage';
 import { findArea, portal } from './menu';
@@ -51,24 +53,31 @@ export default function Portal({ route, play, onReplay }: Props) {
     return () => removeEventListener('keydown', onKey);
   }, []);
 
+  // CoWork's question set follows the page: «cockpit/hoje», «alertas/abertos», or «inicio» everywhere else.
+  const coworkKey = area && tab ? `${area.id}/${tab.id}` : 'inicio';
+  const pageLabel = area && tab ? `${area.short} · ${tab.label}` : portal.home;
+
   return (
-    <div className={`portal${menuOpen ? ' is-menu-open' : ''}`}>
-      <Sidebar activeArea={area?.id} play={play} onReplay={onReplay} />
-      {menuOpen && <button type="button" className="p-backdrop" aria-label={portal.closeMenu} onClick={() => setMenuOpen(false)} />}
-      <div className="p-main">
-        <Topbar area={area} tab={tab} menuOpen={menuOpen} onMenu={() => setMenuOpen(o => !o)} onSearch={() => setSearchOpen(true)} />
-        <main className="p-content">
-          <motion.div
-            key={area?.id ?? 'home'}
-            initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.45, ease: EASE }}
-          >
-            {area && tab ? <AreaPage area={area} tab={tab} /> : <Home />}
-          </motion.div>
-        </main>
+    <PortalProviders>
+      <div className={`portal${menuOpen ? ' is-menu-open' : ''}`}>
+        <Sidebar activeArea={area?.id} play={play} onReplay={onReplay} />
+        {menuOpen && <button type="button" className="p-backdrop" aria-label={portal.closeMenu} onClick={() => setMenuOpen(false)} />}
+        <div className="p-main">
+          <Topbar area={area} tab={tab} menuOpen={menuOpen} onMenu={() => setMenuOpen(o => !o)} onSearch={() => setSearchOpen(true)} />
+          <main className="p-content">
+            <motion.div
+              key={area?.id ?? 'home'}
+              initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.45, ease: EASE }}
+            >
+              {area && tab ? <AreaPage area={area} tab={tab} /> : <Home />}
+            </motion.div>
+          </main>
+        </div>
+        <Search open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <CoworkPanel routeKey={coworkKey} pageLabel={pageLabel} />
       </div>
-      <Search open={searchOpen} onClose={() => setSearchOpen(false)} />
-    </div>
+    </PortalProviders>
   );
 }

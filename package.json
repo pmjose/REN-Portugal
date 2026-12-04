@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "portugal": "node scripts/build-portugal.mjs"
+    "portugal": "node scripts/build-portugal.mjs",
+    "check-data": "node scripts/check-data.mjs",
+    "refresh": "bash scripts/refresh.sh"
   },
   "dependencies": {
     "@fontsource-variable/mulish": "^5.2.8",
@@ -16,7 +18,8 @@
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.75.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

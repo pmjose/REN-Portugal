@@ -6,6 +6,8 @@ import { ICONS } from './icons';
 import { groups, portal } from './menu';
 import { portalHref } from '../lib/route';
 import { EASE } from '../lib/ease';
+import { useDoc } from './data/store';
+import { useDecisions } from './state';
 
 const KEY = 'ren-insights.closed-groups';
 
@@ -36,6 +38,11 @@ export default function Sidebar({ activeArea, play, onReplay }: { activeArea?: s
   }, [activeArea]);
 
   const toggle = (id: string) => setClosed(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
+
+  // Alerts still waiting for a decision in this session: the same count as the queue in Alertas e decisões.
+  const doc = useDoc();
+  const { decisions } = useDecisions();
+  const pending = doc.status === 'ready' ? doc.data.alertas.filter(a => a.aberto && !decisions[a.id]).length : 0;
 
   return (
     <aside className="p-side" aria-label={portal.menuLabel} ref={side}>
@@ -72,6 +79,7 @@ export default function Sidebar({ activeArea, play, onReplay }: { activeArea?: s
                       return (
                         <a key={a.id} className={`p-link${on ? ' is-active' : ''}`} href={portalHref(a.id)} aria-current={on ? 'page' : undefined}>
                           <Icon size={18} /><span>{a.short}</span>
+                          {a.id === 'alertas' && pending > 0 && <span className="p-badge" aria-label={`${pending} por decidir`}>{pending}</span>}
                         </a>
                       );
                     })}

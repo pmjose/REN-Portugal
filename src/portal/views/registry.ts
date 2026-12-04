@@ -1,0 +1,14 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+
+// Views with real content, by «area/tab». Each is its own chunk, so the shell and the charts load separately.
+const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
+  'cockpit/hoje': lazy(() => import('./cockpit/Hoje')),
+  'cockpit/mes': lazy(() => import('./cockpit/Mes')),
+  'cockpit/ano': lazy(() => import('./cockpit/Ano')),
+  'alertas/abertos': lazy(() => import('./alertas/EmAberto')),
+  'alertas/historico': lazy(() => import('./alertas/Historico')),
+};
+
+export const viewFor = (area: string, tab: string) => VIEWS[`${area}/${tab}`];
+export const hasView = (area: string, tab: string) => `${area}/${tab}` in VIEWS;
+export const hasAnyView = (area: string) => Object.keys(VIEWS).some(k => k.startsWith(`${area}/`));
