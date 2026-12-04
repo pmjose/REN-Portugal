@@ -156,6 +156,77 @@
 .v-prov code, .v-alert-foot code, .v-brief code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; padding: 1px 6px; border-radius: 6px; background: var(--bg-soft); color: var(--text); }
 .v-section-title { margin-top: 6px; font-family: var(--font-display); font-size: 13px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime-ink); }
 
+/* ---------- Eletricidade: the page reading, period stepper, published-data badge, sources, related alerts ---------- */
+.v-reading { position: relative; padding: 18px 22px 16px; border-radius: 22px; background: var(--card-bg); box-shadow: var(--card-shadow); border-left: 4px solid var(--ren-lime); }
+.v-reading-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.v-reading-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: #10182f; background: linear-gradient(135deg, var(--ren-lime), var(--ren-sky)); }
+.v-reading-label { font-family: var(--font-display); font-size: 12px; font-weight: 850; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lime-ink); }
+.v-reading-meta { font-size: 12px; color: var(--faint); }
+.v-reading-title { margin-top: 10px; font-size: clamp(18px, 1.8vw, 22px); font-weight: 850; line-height: 1.3; letter-spacing: -0.015em; color: var(--ink); }
+.v-reading-points { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.v-reading-points li { position: relative; padding-left: 18px; font-size: 14.5px; line-height: 1.55; color: var(--text); }
+.v-reading-points li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 2px; background: linear-gradient(135deg, var(--ren-lime), var(--ren-sky)); }
+.v-reading-facts-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg-soft); color: var(--text); font-family: var(--font-display); font-size: 12px; font-weight: 800; cursor: pointer; }
+.v-reading-facts-btn svg.is-open { transform: rotate(180deg); }
+.v-reading-facts { overflow: hidden; }
+.v-reading-facts p { margin-top: 10px; font-size: 12px; color: var(--faint); }
+.v-reading-facts dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 18px; margin: 8px 0 0; }
+.v-reading-facts dl div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.v-reading-facts dt { color: var(--muted); }
+.v-reading-facts dd { margin: 0; font-family: ui-monospace, 'SF Mono', Menlo, monospace; color: var(--ink); text-align: right; }
+
+.v-live.is-published { color: var(--sky-ink); background: color-mix(in srgb, var(--ren-sky) 16%, transparent); }
+.v-live.is-published i { background: var(--ren-sky); animation: none; }
+
+.v-stepper { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); }
+.v-stepper button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.v-stepper button:hover:not(:disabled) { background: var(--bg-soft); }
+.v-stepper button:disabled { opacity: 0.35; cursor: default; }
+.v-stepper select { height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--bg-soft); color: var(--ink); font-family: var(--font-display); font-size: 13.5px; font-weight: 800; cursor: pointer; }
+
+.v-prov-docs { flex-wrap: wrap; }
+.v-prov-docs a { display: inline-flex; align-items: center; gap: 4px; color: var(--sky-ink); text-decoration: none; }
+.v-prov-docs a:hover { text-decoration: underline; }
+
+.v-area-alerts { display: grid; gap: 8px; }
+.v-area-alerts-head { font-family: var(--font-display); font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+.v-area-alert { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); text-decoration: none; color: var(--faint); }
+.v-area-alert:hover { transform: translateY(-1px); }
+.v-area-alert-title { font-weight: 700; font-size: 14px; color: var(--ink); }
+.v-area-alert-agent { font-size: 12.5px; }
+
+/* Wide balance tables (REN's own layout) */
+.v-balance td:first-child { white-space: nowrap; }
+.v-balance tr.is-l0 td { font-weight: 800; color: var(--ink); background: color-mix(in srgb, var(--bg-soft) 70%, transparent); }
+.v-balance tr.is-l1 td:first-child { padding-left: 22px; font-weight: 700; color: var(--ink); }
+.v-balance tr.is-l2 td:first-child { padding-left: 36px; }
+.v-balance tr.is-l3 td:first-child { padding-left: 50px; color: var(--muted); }
+.v-balance td.is-num, .v-balance th.is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-balance td.is-up { color: var(--lime-ink); }
+.v-balance td.is-down { color: var(--red); }
+.v-balance td small { margin-left: 4px; color: var(--faint); font-size: 11px; }
+.v-note { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.v-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px; font-family: var(--font-display); font-size: 11.5px; font-weight: 800; color: var(--text); background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--line); }
+.v-pill.is-good { color: var(--lime-ink); background: color-mix(in srgb, var(--ren-lime) 14%, transparent); box-shadow: none; }
+.v-pill.is-warn { color: var(--amber-ink); background: color-mix(in srgb, var(--amber) 14%, transparent); box-shadow: none; }
+
+/* Area pages: four indicators, the period picker beside CoWork, and the note when an earlier period is shown */
+.v-kpis.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .v-kpis.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.v-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.v-reading-off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-radius: 18px; background: var(--card-bg); box-shadow: var(--card-shadow); border-left: 4px solid var(--line); }
+.v-reading-off button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg-soft); color: var(--ink); font-family: var(--font-display); font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.v-balance thead tr:first-child th { border-bottom: 0; padding-bottom: 0; }
+.v-balance th.is-group { text-align: center; color: var(--muted); border-bottom: 1px solid var(--line); }
+.v-balance td.is-dim { color: var(--faint); }
+.v-records td:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-records th:nth-child(n + 2) { text-align: right; }
+.v-records td b { color: var(--ink); }
+.v-records .v-pill { margin-left: 6px; white-space: nowrap; }
+.v-records td:first-child { white-space: nowrap; }
+.v-bar-cell { position: relative; display: inline-block; width: 72px; height: 6px; margin-left: 8px; border-radius: 99px; background: var(--bg-soft); vertical-align: middle; overflow: hidden; }
+.v-bar-cell i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--ren-sky); }
+
 /* ---------- Agents: five in a row where they fit, otherwise as many as fit ---------- */
 .v-agents { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1400px) { .v-agents { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } }
@@ -262,6 +333,12 @@
 }
 @media (max-width: 640px) {
   .v-brief { padding: 20px 18px 16px; }
+  .v-area-alert { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .v-area-alert-agent { grid-column: 2; grid-row: 2; }
+  .v-area-alert > svg { grid-column: 3; grid-row: 1 / span 2; }
+  .v-balance td:first-child, .v-balance th:first-child { position: sticky; left: 0; z-index: 1; background: var(--card-bg); }
+  .v-balance tr.is-l0 td:first-child { background: color-mix(in srgb, var(--bg-soft) 70%, var(--card-bg)); }
+  .v-records td:first-child { white-space: normal; }
   .v-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .v-kpi { padding: 14px; }
   .v-kpi-value { font-size: 24px; }

@@ -148,3 +148,168 @@ from REN_AGENT_QA;
 
 select array_size(DOC:hoje:mix) MIX_POINTS, array_size(DOC:hoje:precos) PRICE_POINTS, array_size(DOC:hoje:previsao) FC_POINTS, array_size(DOC:alertas) ALERTS, length(to_varchar(DOC)) BYTES
 from REN_EXPORT_DOC;
+
+-- ---------- Eletricidade: one document per area (operacao, mercado, rede), written to public/data/<NAME>.json ----------
+create or replace view REN_EXPORT_PAGES as
+with p as (select * from REN_PERIODS),
+-- A reading that still has a number outside its facts after the rewrite is withheld: the page shows no reading.
+pg as (
+  select f.ROUTE, split_part(f.ROUTE, '/', 2) TAB, split_part(f.ROUTE, '/', 1) AREA, f.FACTS, f.SOURCES,
+    iff(array_size(c.BAD) = 0, r.READING, null) READING, iff(array_size(c.BAD) = 0, r.GENERATED_AT, null) GENERATED_AT
+  from REN_PAGE_FACTS f left join REN_PAGE_READINGS r on r.ROUTE = f.ROUTE left join REN_PAGE_READINGS_CHECK c on c.ROUTE = f.ROUTE
+),
+pages as (
+  select AREA, object_agg(TAB, object_construct_keep_null('factos', FACTS, 'fontes', SOURCES, 'leitura', READING,
+    'gerado_em', to_varchar(GENERATED_AT, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'))) PAGINAS
+  from pg group by AREA
+),
+meta as (
+  select object_construct_keep_null(
+    'gerado_em', to_varchar(current_timestamp(), 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'),
+    'dia', (select DIA from p), 'mes', (select MES from p), 'ano', (select ANO from p),
+    'base_de_dados', 'REN_INSIGHTS', 'armazem', 'REN_WH', 'agente', 'REN_INSIGHTS.AI.REN_INSIGHTS_AGENT', 'vista_semantica', 'REN_INSIGHTS.AI.REN_INSIGHTS_SV',
+    'modelos_treinados_em', (select to_varchar(max(TRAINED_AT), 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM') from ML.REN_MODELS)
+  ) M
+),
+-- Operação do sistema
+rows_ as (select array_agg(object_construct_keep_null('tipo', TYPE, 'rotulo', LABEL, 'nivel', LEVEL, 'grupo', KIND, 'ponta', QH_SERIES is not null)) within group (order by ORD) R from CORE.REN_BALANCE_ROWS),
+bd as (
+  select DAY, object_agg(TYPE, object_construct_keep_null('g', GWH, 'p', PEAK_MW, 'h', PEAK_AT, 'e', EQ_DAY_GWH, 'a', MTD_GWH, 'a1', MTD_PREV_GWH)) L
+  from CORE.REN_ELEC_BALANCE_DAILY where DAY > dateadd(day, -31, (select DIA from p)) group by DAY
+),
+fx as (
+  select DAY, array_agg(HHMM) within group (order by IDX) T, array_agg(round(CONSUMO)) within group (order by IDX) C,
+    array_agg(round(HIDRICA)) within group (order by IDX) H, array_agg(round(BOMBAGEM)) within group (order by IDX) B,
+    array_agg(round(SOLAR)) within group (order by IDX) S, array_agg(round(INJECAO_BATERIAS)) within group (order by IDX) BI,
+    array_agg(round(CARGA_BATERIAS)) within group (order by IDX) BC
+  from CORE.REN_ELEC_FLEX_QH where DAY > dateadd(day, -31, (select DIA from p)) group by DAY
+),
+pk as (
+  select d.DAY, r.PEAK_MW REAL, r.PEAK_AT HORA, b.FORECAST BT, f.FORECAST PREV, f.LOWER_BOUND LO, f.UPPER_BOUND HI
+  from (select DAY from CORE.REN_ELEC_PEAK_DAILY where DAY > dateadd(day, -60, (select DIA from p)) union select DAY from ML.REN_PEAK_FC) d
+  left join CORE.REN_ELEC_PEAK_DAILY r on r.DAY = d.DAY
+  left join ML.REN_PEAK_BT b on b.DAY = d.DAY
+  left join ML.REN_PEAK_FC f on f.DAY = d.DAY
+),
+bm as (
+  select MONTH, object_agg(TYPE, object_construct_keep_null('g', GWH, 'p', PEAK_MW, 'q', PEAK_AT, 'y', YTD_GWH, 'a', PREV_GWH, 'ay', PREV_YTD_GWH)) L
+  from CORE.REN_ELEC_BALANCE_MONTHLY where MONTH > dateadd(month, -24, (select MES from p)) group by MONTH
+),
+hist as (
+  select MONTH,
+    max(iff(TYPE = 'HIDRICA', GWH, null)) HIDRICA, max(iff(TYPE = 'EOLICA', GWH, null)) EOLICA, max(iff(TYPE = 'SOLAR', GWH, null)) SOLAR,
+    max(iff(TYPE = 'BIOMASSA', GWH, null)) BIOMASSA, max(iff(TYPE = 'GAS_NATURAL', GWH, null)) GAS, max(iff(TYPE = 'CARVAO', GWH, null)) CARVAO,
+    max(iff(TYPE = 'OUTRA_TERMICA', GWH, null)) OUTRA, max(iff(TYPE = 'SALDO_IMPORTADOR', GWH, null)) SALDO, max(iff(TYPE = 'CONSUMO', GWH, null)) CONSUMO,
+    max(iff(TYPE = 'CONSUMO_BOMBAGEM', GWH, null)) BOMBAGEM, max(iff(TYPE = 'PRODUCAO_BOMBAGEM', GWH, null)) TURB_BOMBAGEM,
+    max(iff(TYPE = 'INJECAO_BATERIAS', GWH, null)) BAT_INJ, max(iff(TYPE = 'CONSUMO_BATERIAS', GWH, null)) BAT_CARGA
+  from CORE.REN_ELEC_BALANCE_MONTHLY group by MONTH
+),
+cap as (
+  select MONTH,
+    max(iff(TECH = 'HIDRICA', MW, null)) HIDRICA, max(iff(TECH = 'EOLICA', MW, null)) EOLICA, max(iff(TECH = 'SOLAR', MW, null)) SOLAR,
+    max(iff(TECH = 'BIOMASSA', MW, null)) BIOMASSA, max(iff(TECH = 'GAS_NATURAL', MW, null)) GAS, max(iff(TECH = 'CARVAO', MW, null)) CARVAO,
+    max(iff(TECH = 'OUTRA_TERMICA', MW, null)) OUTRA, max(iff(TECH = 'BOMBAGEM', MW, null)) BOMBAGEM, max(iff(TECH = 'PRODUCAO_TOTAL', MW, null)) TOTAL
+  from CORE.REN_CAPACITY_MONTHLY group by MONTH
+),
+util as (
+  select MONTH, max(iff(TYPE = 'EOLICA', UTIL_PCT, null)) EOLICA, max(iff(TYPE = 'SOLAR', UTIL_PCT, null)) SOLAR, max(iff(TYPE = 'HIDRICA', UTIL_PCT, null)) HIDRICA,
+    max(iff(TYPE = 'GAS_NATURAL', UTIL_PCT, null)) GAS, max(iff(TYPE = 'BIOMASSA', UTIL_PCT, null)) BIOMASSA, max(iff(TYPE = 'CARVAO', UTIL_PCT, null)) CARVAO
+  from CORE.REN_ELEC_UTILISATION group by MONTH
+),
+-- Each record beside the power installed now (pumping records beside pumping capacity).
+recs as (
+  select r.TYPE, b.LABEL, r.RECORD_MW, r.RECORD_DAY, r.RECORD_AT, c.MW CAP_MW
+  from CORE.REN_ELEC_RECORDS r join CORE.REN_BALANCE_ROWS b on b.TYPE = r.TYPE cross join p
+  left join CORE.REN_CAPACITY_MONTHLY c on c.MONTH = p.MES and c.TECH = iff(r.TYPE = 'CONSUMO_BOMBAGEM', 'BOMBAGEM', r.TYPE)
+  where r.TYPE in ('PRODUCAO_TOTAL', 'HIDRICA', 'EOLICA', 'SOLAR', 'BIOMASSA', 'GAS_NATURAL', 'CONSUMO_BOMBAGEM', 'INJECAO_BATERIAS', 'CONSUMO', 'SALDO_IMPORTADOR')
+),
+ann as (select year(MONTH) Y, sum(CONSUMO_GWH) G, count(*) N from CORE.REN_ELEC_MONTHLY group by 1),
+-- Mercado e interligações
+pmon as (
+  select m.MONTH, m.PT_AVG, m.ES_AVG, m.PT_VAZIO, m.PT_FORA_VAZIO, m.SPLIT_PCT, m.CAP_IMPORT_MW, m.CAP_EXPORT_MW,
+    s.PT_WEIGHTED, s.HOURS_ZERO_OR_LESS, s.HOURS_NEGATIVE, s.HOURS_200_PLUS, s.PT_MIN, s.PT_MAX
+  from CORE.REN_PRICE_MONTHLY m left join CORE.REN_PRICE_MONTHLY_STATS s on s.MONTH = m.MONTH
+),
+-- The variable part of the upward mFRR reserve (MPGGS art. 70): 2% of consumption + 10% of wind + 5% of solar, applied to
+-- each quarter-hour as it happened (the forecasts REN uses are not public), for the last 31 days.
+res as (
+  select DAY, round(max(0.02 * CONSUMO + 0.10 * EOLICA + 0.05 * SOLAR)) MAX_MW, round(min(0.02 * CONSUMO + 0.10 * EOLICA + 0.05 * SOLAR)) MIN_MW,
+    round(avg(0.02 * CONSUMO + 0.10 * EOLICA + 0.05 * SOLAR)) AVG_MW
+  from CORE.REN_ELEC_QH_WIDE where DAY > dateadd(day, -31, (select DIA from p)) group by DAY
+),
+resq as (
+  select IDX, HHMM, round(0.02 * CONSUMO) C, round(0.10 * EOLICA) E, round(0.05 * SOLAR) S from CORE.REN_ELEC_QH_WIDE where DAY = (select DIA from p)
+)
+select 'operacao' NAME, object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'operacao-eletrica'),
+  'linhas', (select R from rows_),
+  'dias', (select array_agg(object_construct_keep_null('d', DAY, 'l', L)) within group (order by DAY) from bd),
+  'flex', (select array_agg(object_construct_keep_null('d', DAY, 't', T, 'consumo', C, 'hidrica', H, 'bombagem', B, 'solar', S, 'baterias_injecao', BI, 'baterias_carga', BC)) within group (order by DAY) from fx),
+  'pontas', (select array_agg(object_construct_keep_null('d', DAY, 'real', REAL, 'hora', HORA, 'backtest', BT, 'prev', PREV, 'min', LO, 'max', HI)) within group (order by DAY) from pk),
+  'modelo_ponta', (select object_construct_keep_null('modelo', MODEL, 'algoritmo', ALGORITHM, 'dias_treino', TRAIN_DAYS, 'treino_desde', TRAIN_FROM, 'treino_ate', TRAIN_TO,
+      'mape_pct', MAPE_PCT, 'cobertura_pct', COVERAGE_PCT, 'variaveis', FEATURES) from ML.REN_MODELS where MODEL = 'REN_PEAK_FORECAST'),
+  'meses', (select array_agg(object_construct_keep_null('m', MONTH, 'l', L)) within group (order by MONTH) from bm),
+  'historico', (select array_agg(object_construct_keep_null('m', MONTH, 'hidrica', HIDRICA, 'eolica', EOLICA, 'solar', SOLAR, 'biomassa', BIOMASSA, 'gas', GAS,
+      'carvao', CARVAO, 'outra', OUTRA, 'saldo', SALDO, 'consumo', CONSUMO, 'bombagem', BOMBAGEM, 'turbinagem_bombagem', TURB_BOMBAGEM,
+      'baterias_injecao', BAT_INJ, 'baterias_carga', BAT_CARGA)) within group (order by MONTH) from hist),
+  'evolucao', (select array_agg(object_construct_keep_null('m', MONTH, 'consumo', CONSUMO_GWH, 'var_mes', VAR_MES_PCT, 'var_mes_corrigida', VAR_MES_CTWD_PCT,
+      'var_12m', VAR_12M_PCT, 'var_12m_corrigida', VAR_12M_CTWD_PCT)) within group (order by MONTH) from CORE.REN_ELEC_CONSUMO_MENSAL where MONTH <= (select MES from p)),
+  'anual', (select array_agg(object_construct_keep_null('ano', Y, 'gwh', G, 'meses', N)) within group (order by Y) from ann),
+  'sensibilidade', (select array_agg(object_construct_keep_null('ano', YEAR, 'gwh_por_grau_dia', GWH_PER_HDD, 'r2', R2_HDD, 'gwh_por_grau_dia_arrefecimento', GWH_PER_CDD, 'dias', DAYS)) within group (order by YEAR) from CORE.REN_ELEC_TEMP_SENSITIVITY),
+  'dias_temperatura', (select array_agg(object_construct_keep_null('d', DAY, 'consumo', CONSUMO_GWH, 't', TMEAN)) within group (order by DAY) from CORE.REN_ELEC_TEMP_DAYS),
+  'perfil', (select array_agg(object_construct_keep_null('ano', YEAR, 'hora', HORA, 'consumo', CONSUMO_MW, 'solar', SOLAR_MW)) within group (order by YEAR, HORA) from CORE.REN_ELEC_PROFILE_HOURLY),
+  'potencia', (select array_agg(object_construct_keep_null('m', MONTH, 'hidrica', HIDRICA, 'eolica', EOLICA, 'solar', SOLAR, 'biomassa', BIOMASSA, 'gas', GAS,
+      'carvao', CARVAO, 'outra', OUTRA, 'bombagem', BOMBAGEM, 'total', TOTAL)) within group (order by MONTH) from cap),
+  'utilizacao', (select array_agg(object_construct_keep_null('m', MONTH, 'eolica', EOLICA, 'solar', SOLAR, 'hidrica', HIDRICA, 'gas', GAS, 'biomassa', BIOMASSA, 'carvao', CARVAO)) within group (order by MONTH) from util),
+  'recordes', (select array_agg(object_construct_keep_null('tipo', TYPE, 'rotulo', LABEL, 'mw', RECORD_MW, 'dia', RECORD_DAY, 'hora', RECORD_AT, 'potencia_mw', CAP_MW)) within group (order by RECORD_MW desc) from recs),
+  -- The market checks are shown on Mercado e interligações.
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'fonte', SOURCE))
+      from CORE.REN_ELEC_CHECKS where not (CHECK_NAME ilike any ('%preço%', '%separação%', '%saldo importador de 2025%')))
+) DOC
+union all
+select 'mercado', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'mercado-eletrico'),
+  'precos', (select array_agg(object_construct_keep_null('m', MONTH, 'pt', PT_AVG, 'es', ES_AVG, 'vazio', PT_VAZIO, 'fora_vazio', PT_FORA_VAZIO, 'ponderado', PT_WEIGHTED,
+      'horas_nulo', HOURS_ZERO_OR_LESS, 'horas_negativo', HOURS_NEGATIVE, 'horas_200', HOURS_200_PLUS, 'minimo', PT_MIN, 'maximo', PT_MAX,
+      'separacao', SPLIT_PCT, 'cap_importacao', CAP_IMPORT_MW, 'cap_exportacao', CAP_EXPORT_MW)) within group (order by MONTH) from pmon),
+  'perfil_precos', (select array_agg(object_construct_keep_null('ano', YEAR, 'hora', HORA, 'pt', PT_AVG, 'pct_nulo', PCT_ZERO_OR_LESS)) within group (order by YEAR, HORA) from CORE.REN_PRICE_HOURLY_PROFILE),
+  'precos_drivers', (select array_agg(object_construct_keep_null('d', DAY, 'pt', PT_AVG, 'renovavel_pct', RENOVAVEL_PCT, 'gas', GAS_EUR_MWH)) within group (order by DAY) from CORE.REN_PRICE_DRIVERS_DAILY),
+  'perfil_trocas', (select array_agg(object_construct_keep_null('ano', YEAR, 'hora', HORA, 'importacao', IMPORT_MW, 'exportacao', EXPORT_MW, 'pct_exportador', PCT_EXPORTING)) within group (order by YEAR, HORA) from CORE.REN_EXCHANGE_HOURLY_PROFILE),
+  'trocas', (select array_agg(object_construct_keep_null('d', DAY, 'importacao', IMPORT_GWH, 'exportacao', EXPORT_GWH, 'pct_exportador', PCT_QH_EXPORTING, 'separacao', SPLIT_PCT)) within group (order by DAY)
+      from CORE.REN_EXCHANGE_DAILY where DAY > dateadd(day, -365, (select DIA from p))),
+  'linhas', (select array_agg(object_construct_keep_null('linha', LINHA, 'kv', KV, 'zona', ZONA, 'em_servico', EM_SERVICO, 'url', URL)) from CORE.REN_INTERCONNECTION_LINES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL)) from CORE.REN_INTERCONNECTION_FACTS),
+  'regulacao', (select array_agg(object_construct_keep_null('produto', PRODUTO, 'ano', YEAR, 'subir_gwh', SUBIR_GWH, 'descer_gwh', DESCER_GWH, 'preco_subir', PRECO_SUBIR, 'preco_descer', PRECO_DESCER,
+      'ativacoes_pt_subir_gwh', ATIVACOES_PT_SUBIR_GWH, 'ativacoes_pt_descer_gwh', ATIVACOES_PT_DESCER_GWH, 'interligacao_subir_gwh', INTERLIGACAO_SUBIR_GWH,
+      'interligacao_descer_gwh', INTERLIGACAO_DESCER_GWH, 'url', URL)) from CORE.REN_SYSTEM_SERVICES_BALANCING),
+  'servicos_factos', (select array_agg(object_construct_keep_null('nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL)) from CORE.REN_SYSTEM_SERVICES_FACTS),
+  'plataformas', (select array_agg(object_construct_keep_null('plataforma', PLATAFORMA, 'produto', PRODUTO, 'ligada_em', LIGADA_EM, 'terminada_em', TERMINADA_EM, 'estado', ESTADO, 'url', URL)) within group (order by LIGADA_EM nulls last) from CORE.REN_BALANCING_PLATFORMS),
+  'reserva_mfrr', (select array_agg(object_construct_keep_null('d', DAY, 'max', MAX_MW, 'min', MIN_MW, 'media', AVG_MW)) within group (order by DAY) from res),
+  'reserva_mfrr_dia', (select array_agg(object_construct_keep_null('t', HHMM, 'consumo', C, 'eolica', E, 'solar', S)) within group (order by IDX) from resq),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_RNT_SOURCES where ID in ('CI25', 'EM25', 'EM24', 'MPGGS', 'INAUG', 'RI25')),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'fonte', SOURCE)) from CORE.REN_ELEC_CHECKS where CHECK_NAME ilike any ('%preço%', '%separação%', '%saldo importador de 2025%'))
+)
+union all
+select 'rede', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'rede-transporte'),
+  'inventario', (select array_agg(object_construct_keep_null('ano', YEAR, 'km', KM_TOTAL, 'km_400', KM_400, 'km_220', KM_220, 'km_150', KM_150, 'mva', MVA, 'subestacoes', SUBESTACOES, 'postos', POSTOS, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_INVENTORY),
+  'subestacoes', (select array_agg(object_construct_keep_null('nome', NOME, 'sigla', SIGLA, 'ano', ANO_ENTRADA, 'concelho', CONCELHO, 'tensoes', TENSOES, 'tipo', TIPO,
+      'paineis', PAINEIS_400 + PAINEIS_220 + PAINEIS_150 + PAINEIS_60, 'transformacao_mva', TRANSFORMACAO_MVA, 'autotransformacao_mva', AUTOTRANSFORMACAO_MVA,
+      'condensadores_mvar', CONDENSADORES_MVAR, 'reatancias_mvar', REATANCIAS_MVAR)) within group (order by NOME) from CORE.REN_RNT_SUBSTATIONS),
+  'linhas', (select array_agg(object_construct_keep_null('inicial', INICIAL, 'final', FINAL, 'condutor', CONDUTOR, 'km', KM, 'kv', KV, 'mva_inverno', MVA_INVERNO, 'mva_verao', MVA_VERAO)) within group (order by KV desc, KM desc) from CORE.REN_RNT_LINES),
+  'qualidade', (select array_agg(object_construct_keep_null('ano', YEAR, 'enf_mwh', ENF_MWH, 'tie_min', TIE_MIN, 'saifi', SAIFI, 'saidi_min', SAIDI_MIN, 'sari_min', SARI_MIN, 'maifi', MAIFI, 'tcd_pct', TCD_PCT, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_QOS),
+  'qualidade_causas', (select array_agg(object_construct_keep_null('ano', YEAR, 'indicador', INDICADOR, 'proprias', PROPRIAS, 'excecionais', EXCECIONAIS)) within group (order by INDICADOR, YEAR) from CORE.REN_RNT_QOS_SPLIT),
+  'disponibilidade', (select array_agg(object_construct_keep_null('ano', YEAR, 'linhas', LINHAS_PCT, 'transformadores', TRANSFORMADORES_PCT, 'combinada', COMBINADA_PCT)) within group (order by YEAR) from CORE.REN_RNT_AVAILABILITY),
+  'incidentes', (select array_agg(object_construct_keep_null('ano', YEAR, 'total', TOTAL, 'origem_mat', ORIGEM_MAT, 'origem_at', ORIGEM_AT_RNT, 'externas', REDES_EXTERNAS, 'defeitos_100km', DEFEITOS_100KM, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_INCIDENTS),
+  'causas', (select array_agg(object_construct_keep_null('ano', YEAR, 'causa', CAUSA, 'pct', PCT, 'n', N, 'citacao', QUOTE, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_INCIDENT_CAUSES),
+  'apagao', (select array_agg(object_construct_keep_null('t', to_varchar(AT_LISBOA, 'YYYY-MM-DD"T"HH24:MI'), 'fonte', FONTE, 'evento', EVENTO, 'url', URL)) within group (order by AT_LISBOA) from CORE.REN_RNT_BLACKOUT),
+  'apagao_factos', (select array_agg(object_construct_keep_null('nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL)) from CORE.REN_RNT_BLACKOUT_FACTS),
+  'capacidade_atribuivel', (select array_agg(object_construct_keep_null('ordem', ORD, 'descricao', DESCRICAO, 'mva', MVA, 'horizonte', HORIZONTE)) within group (order by ORD) from CORE.REN_RNT_CAPACITY_ATTRIBUTABLE),
+  'capacidade_comprometida', (select array_agg(object_construct_keep_null('instalacao', INSTALACAO, 'mva', ATRIBUIDA_MVA, 'upp_upac_mva', UPP_UPAC_MVA, 'nota', NOTA)) within group (order by ATRIBUIDA_MVA desc) from CORE.REN_RNT_CAPACITY_COMMITTED),
+  'leiloes', (select array_agg(object_construct_keep_null('procedimento', PROCEDIMENTO, 'lote', LOTE, 'mva', MVA, 'url', URL)) from CORE.REN_RNT_AUCTION_LOTS),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_RNT_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_RNT_DISCREPANCIES),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS)) from CORE.REN_RNT_CHECKS)
+);
+
+select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

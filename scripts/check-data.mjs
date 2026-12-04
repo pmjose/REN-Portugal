@@ -113,8 +113,9 @@ const lint = (where, txt) => {
 };
 
 for (const scope of ['hoje', 'mes', 'ano']) {
-  const b = doc[scope].briefing.texto;
-  check(b && b.titulo && Array.isArray(b.pontos) && b.pontos.length === 3 && b.a_acompanhar, `${scope}: brief is incomplete`);
+  const b = doc[scope].briefing?.texto;
+  check(b && b.titulo && Array.isArray(b.pontos) && b.pontos.length === 3 && b.a_acompanhar, `${scope}: brief is missing or incomplete`);
+  if (!b?.titulo) continue;
   const txt = [b.titulo, ...b.pontos, b.a_acompanhar].join(' ');
   const bad = ungrounded(txt, doc[scope].factos);
   check(!bad.length, `${scope}: brief numbers not in its facts: ${bad.join(', ')}`);
@@ -148,6 +149,77 @@ for (const x of open) {
   }
 }
 
+// ---------- Eletricidade: one file per area, each page with its facts, reading and recorded questions ----------
+const AREAS = {
+  operacao: ['operacao-eletrica', ['balanco-diario', 'balanco-mensal', 'consumo', 'regimes']],
+  mercado: ['mercado-eletrico', ['precos', 'interligacoes', 'servicos-sistema']],
+  rede: ['rede-transporte', ['ativos', 'qualidade', 'incidentes', 'capacidade']],
+};
+const area = {};
+let readings = 0;
+for (const [name, [route, tabs]] of Object.entries(AREAS)) {
+  const d = (area[name] = JSON.parse(readFileSync(`public/data/${name}.json`, 'utf8')));
+  check(d.meta?.dia === doc.meta.dia, `${name}: day ${d.meta?.dia} differs from the Visão geral day ${doc.meta.dia}`);
+  for (const v of d.verificacao ?? []) check(v.ok, `${name}: check failed: ${v.nome} published ${v.publicado}, computed ${v.calculado}`);
+  for (const t of tabs) {
+    const p = d.paginas?.[t];
+    check(p, `${route}/${t}: page missing`);
+    if (!p) continue;
+    const r = p.leitura;
+    check(r?.titulo && Array.isArray(r.pontos) && r.pontos.length >= 1 && r.pontos.length <= 3, `${route}/${t}: reading missing (withheld or not written)`);
+    if (r?.titulo) {
+      readings += 1;
+      const txt = [r.titulo, ...r.pontos].join(' ');
+      const bad = ungrounded(txt, p.factos);
+      check(!bad.length, `${route}/${t}: reading numbers not in its facts: ${bad.join(', ')}`);
+      lint(`${route}/${t} reading`, txt);
+    }
+    check(cowork.routes[`${route}/${t}`]?.length >= 2, `no question set for ${route}/${t}`);
+  }
+}
+
+// Operação: every KPI lands on the chart or table beside it.
+{
+  const o = area.operacao, P = o.paginas;
+  const day = o.dias[o.dias.length - 1], dl = day.l, df = P['balanco-diario'].factos;
+  check(day.d === o.meta.dia, `Balanço diário: table ends on ${day.d}, meta says ${o.meta.dia}`);
+  check(dl.CONSUMO.p === df.consumo_ponta_mw && dl.CONSUMO.h === df.consumo_ponta_hora && dl.CONSUMO.g === df.consumo_gwh, 'Balanço diário: consumption peak or energy differs between the table and the facts');
+  check(dl.CONSUMO.a === df.consumo_acumulado_mes_gwh, 'Balanço diário: month-to-date consumption differs between the table and the facts');
+  const fx = o.flex.find(f => f.d === day.d);
+  check(fx && fx.t.length >= 92 && fx.t.length <= 100, `Balanço diário: ${fx?.t.length} quarter-hours in the flexibility chart`);
+  if (fx) check(Math.abs(sum(fx.consumo) / 4 / 1000 / dl.CONSUMO.g - 1) < 0.02, `Balanço diário: quarter-hours sum to ${(sum(fx.consumo) / 4000).toFixed(1)} GWh, the table says ${dl.CONSUMO.g}`);
+  if (fx) check(Math.max(...fx.bombagem) === Math.round(dl.CONSUMO_BOMBAGEM.p), 'Balanço diário: pumping peak in the chart differs from the table');
+  const lastPeak = [...o.pontas].reverse().find(x => x.real != null);
+  check(lastPeak?.d === day.d && lastPeak.real === dl.CONSUMO.p, `Balanço diário: peak chart ends on ${lastPeak?.d}=${lastPeak?.real}, the table says ${dl.CONSUMO.p}`);
+  const fc = o.pontas.filter(x => x.prev != null);
+  check(fc.length === 14 && fc[0].d > day.d, `Balanço diário: ${fc.length} forecast days, first ${fc[0]?.d}`);
+  check(Math.max(...fc.map(x => x.prev)) === df.ponta_prevista_14d_mw, 'Balanço diário: highest forecast peak differs from the fact');
+  check(fc.every(x => x.min <= x.prev && x.prev <= x.max), 'Balanço diário: a forecast lies outside its own interval');
+
+  const mon = o.meses[o.meses.length - 1], ml = mon.l, mf = P['balanco-mensal'].factos;
+  check(mon.m === o.meta.mes, `Balanço mensal: table ends on ${mon.m}, meta says ${o.meta.mes}`);
+  check(ml.CONSUMO.g === mf.consumo_gwh && ml.PRODUCAO_RENOVAVEL.g === mf.producao_renovavel_gwh && ml.CONSUMO.p === mf.consumo_ponta_mw, 'Balanço mensal: table and facts differ');
+  const h = o.historico[o.historico.length - 1];
+  check(h.m === mon.m && h.consumo === ml.CONSUMO.g && h.eolica === ml.EOLICA.g, 'Balanço mensal: the history since 2011 and the month table differ');
+  check(o.historico[0].m === '2011-01-01' && o.historico.length === (+mon.m.slice(0, 4) - 2011) * 12 + +mon.m.slice(5, 7), `Balanço mensal: history has ${o.historico.length} months from ${o.historico[0].m}`);
+
+  const ev = o.evolucao[o.evolucao.length - 1], cf = P.consumo.factos;
+  check(ev.m === o.meta.mes, `Evolução do consumo: series ends on ${ev.m}, an unfinished month`);
+  check(ev.var_12m === cf.consumo_var_12_meses_pct && ev.var_12m_corrigida === cf.consumo_var_12_meses_corrigida_pct, 'Evolução do consumo: 12-month variation differs from the facts');
+  const sLast = o.sensibilidade[o.sensibilidade.length - 1];
+  check(sLast.gwh_por_grau_dia === cf.gwh_por_grau_dia_aquecimento_ano, 'Evolução do consumo: sensitivity differs from the facts');
+  const yMax = Math.max(...o.perfil.map(x => x.ano));
+  check(o.perfil.find(x => x.ano === yMax && x.hora === 21)?.consumo === cf.consumo_medio_21h_primavera_ano_mw, 'Evolução do consumo: spring profile at 21h differs from the facts');
+
+  const cap = o.potencia[o.potencia.length - 1], rf = P.regimes.factos;
+  check(cap.m === o.meta.mes && cap.total === rf.potencia_total_mw && cap.solar === rf.potencia_solar_instalada_mw && cap.eolica === rf.potencia_eolica_instalada_mw, 'Regimes: capacity chart and facts differ');
+  const listed = ['carvao', 'gas', 'outra', 'hidrica', 'eolica', 'solar', 'biomassa'].reduce((s2, k) => s2 + (cap[k] ?? 0), 0);
+  check(cap.total - listed >= 0 && cap.total - listed < 1000, `Regimes: total minus listed technologies is ${cap.total - listed} MW (batteries)`);
+  const u = o.utilizacao[o.utilizacao.length - 1];
+  check(u.eolica === rf.utilizacao_eolica_mes_pct && u.solar === rf.utilizacao_solar_mes_pct, 'Regimes: utilisation chart and facts differ');
+  check(o.recordes.find(x => x.tipo === 'EOLICA')?.mw === rf.ponta_historica_eolica_mw && o.recordes.find(x => x.tipo === 'SOLAR')?.mw === rf.ponta_historica_solar_mw, 'Regimes: records table and facts differ');
+}
+
 // ---------- Recorded agent answers ----------
 const ENGLISH = /\b(the|using|queries|values|table|separate|monthly|published|let me|I will|based on)\b/i;
 const answers = Object.values(cowork.routes).flat();
@@ -165,4 +237,5 @@ if (fails.length) {
   console.error(`check-data: ${fails.length} problem(s)\n - ${fails.join('\n - ')}`);
   process.exit(1);
 }
-console.log(`check-data: all checks passed (${doc.mes.verificacao.length} REN figures, ${doc.alertas.length} alerts, ${answers.length} agent answers)`);
+const areaChecks = Object.values(area).reduce((n, d) => n + (d.verificacao?.length ?? 0), 0);
+console.log(`check-data: all checks passed (${doc.mes.verificacao.length + areaChecks} published figures, ${doc.alertas.length} alerts, ${readings} page readings, ${answers.length} agent answers)`);

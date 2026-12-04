@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, Code2, Database, Loader2, MessageSquareText, Search, Sparkles, X } from 'lucide-react';
 import { useCoworkData } from '../data/store';
-import { diaAno, hora, num } from '../data/fmt';
+import { diaAno, hora, num, typeset } from '../data/fmt';
 import type { CoworkAnswer } from '../data/types';
 import { useCowork } from '../state';
 import { EASE } from '../../lib/ease';
@@ -28,7 +28,7 @@ function Prose({ text }: { text: string }) {
   return (
     <>
       {text.split(/\n{2,}/).map((p, i) => (
-        <p key={i}>{p.split(/(\*\*[^*]+\*\*)/g).map((s, j) => (s.startsWith('**') ? <strong key={j}>{s.slice(2, -2)}</strong> : <span key={j}>{s}</span>))}</p>
+        <p key={i}>{p.split(/(\*\*[^*]+\*\*)/g).map((s, j) => (s.startsWith('**') ? <strong key={j}>{typeset(s.slice(2, -2))}</strong> : <span key={j}>{typeset(s)}</span>))}</p>
       ))}
     </>
   );

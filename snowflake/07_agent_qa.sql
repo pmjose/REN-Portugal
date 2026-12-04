@@ -13,7 +13,8 @@ d as (
   select REN_DIA((select DIA from p)) DIA, REN_DIA((select DIA_PRECOS from p)) DIA_PRECOS,
     REN_DIA(dateadd(day, 1, (select DIA from p))) D1, REN_DIA(dateadd(day, 7, (select DIA from p))) D7,
     get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month((select MES from p)) - 1)::string MES,
-    year((select MES from p)) ANO, year((select MES from p)) - 1 ANO1
+    year((select MES from p)) ANO, year((select MES from p)) - 1 ANO1,
+    REN_MES_TEXTO((select MES from p)) MES_TEXTO, REN_MES_TEXTO(dateadd(year, -1, (select MES from p))) MES1_TEXTO
 )
 select ROUTE, ORD, CHART, QUESTION from (
   select 'inicio' ROUTE, 1 ORD, null::string CHART, 'Resume o estado do sistema elétrico e do gás a ' || DIA || ' em quatro números.' QUESTION from d
@@ -36,6 +37,37 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'alertas/historico', 1, null, 'Quantos alertas foram encerrados nos últimos 90 dias, por agente?' from d
   union all select 'alertas/historico', 2, null, 'Como foram encerrados os alertas de cobertura de GNL em Sines?' from d
   union all select 'alertas/historico', 3, null, 'Qual foi o episódio de preço elevado mais longo dos últimos 90 dias?' from d
+  -- Eletricidade · Operação do sistema
+  union all select 'operacao-eletrica/balanco-diario', 1, 'balanco-dia', 'Qual foi a ponta de consumo a ' || DIA || ', a que horas, e quanto pesou a bombagem nesse dia?' from d
+  union all select 'operacao-eletrica/balanco-diario', 2, 'flexibilidade', 'A que horas bombearam as centrais hidroelétricas a ' || DIA || ' e quanto produziram por bombagem?' from d
+  union all select 'operacao-eletrica/balanco-diario', 3, 'ponta-prevista', 'Qual é a maior ponta de consumo prevista para os próximos 14 dias e como compara com a ponta histórica?' from d
+  union all select 'operacao-eletrica/balanco-mensal', 1, 'balanco-mes', 'Qual foi a ponta de consumo em ' || MES_TEXTO || ' e como variou a produção renovável face a ' || MES1_TEXTO || '?' from d
+  union all select 'operacao-eletrica/balanco-mensal', 2, 'historico', 'Em que mês a produção a carvão foi a maior desde 2011 e quando terminou?' from d
+  union all select 'operacao-eletrica/balanco-mensal', 3, 'armazenamento', 'Quanta energia consumiu a bombagem em ' || MES_TEXTO || ' e quanto devolveu à rede?' from d
+  union all select 'operacao-eletrica/consumo', 1, 'evolucao', 'Qual é a variação do consumo nos últimos 12 meses até ' || MES_TEXTO || ', em bruto e corrigida de temperatura e dias úteis?' from d
+  union all select 'operacao-eletrica/consumo', 2, 'temperatura', 'Quanto aumenta o consumo de um dia útil por cada grau-dia de aquecimento em ' || ANO || ' e em 2023?' from d
+  union all select 'operacao-eletrica/consumo', 3, 'perfil', 'Como mudou o consumo das 13h00 e das 21h00 nos dias úteis de primavera entre 2023 e ' || ANO || '?' from d
+  union all select 'operacao-eletrica/regimes', 1, 'potencia-historico', 'Quanta potência solar e eólica estava instalada em janeiro de 2011 e em ' || MES_TEXTO || '?' from d
+  union all select 'operacao-eletrica/regimes', 2, 'utilizacao', 'Qual foi a utilização da potência eólica e solar em ' || MES_TEXTO || ' e no melhor mês de ' || ANO || '?' from d
+  union all select 'operacao-eletrica/regimes', 3, null, 'Quais são as pontas históricas de produção solar e eólica e em que dias aconteceram?' from d
+  -- Eletricidade · Mercado e interligações
+  union all select 'mercado-eletrico/precos', 1, 'precos-historico', 'Qual foi o preço médio do mercado diário em ' || MES_TEXTO || ' e quanto foi ponderado pelo consumo?' from d
+  union all select 'mercado-eletrico/precos', 2, 'precos-nulos', 'Quantas horas de preço nulo ou negativo houve em ' || ANO || ' até ' || MES_TEXTO || ', face ao mesmo período de ' || ANO1 || '?' from d
+  union all select 'mercado-eletrico/precos', 3, 'perfil-precos', 'A que hora do dia foi a eletricidade mais barata e mais cara em ' || ANO || '?' from d
+  union all select 'mercado-eletrico/interligacoes', 1, 'capacidade', 'Qual foi a capacidade comercial de importação em ' || MES_TEXTO || ' e qual foi o mês com menos capacidade desde 2023?' from d
+  union all select 'mercado-eletrico/interligacoes', 2, 'perfil-trocas', 'A que horas Portugal importa mais e a que horas exporta, em média, em ' || ANO || '?' from d
+  union all select 'mercado-eletrico/interligacoes', 3, null, 'Quantas linhas de interligação ligam Portugal a Espanha e qual foi a última a entrar em serviço?' from d
+  union all select 'mercado-eletrico/servicos-sistema', 1, 'regulacao', 'Quanta energia de regulação mFRR foi ativada em 2025, a subir e a descer, e a que preço médio?' from d
+  union all select 'mercado-eletrico/servicos-sistema', 2, null, 'Como variou o custo dos serviços de sistema entre 2024 e 2025?' from d
+  -- Eletricidade · Rede de transporte
+  union all select 'rede-transporte/ativos', 1, 'inventario', 'Quantos km de linhas e quantas subestações tinha a RNT no fim de 2025 e quanto cresceu desde 2021?' from d
+  union all select 'rede-transporte/ativos', 2, 'subestacoes', 'Qual é a subestação da RNT com mais potência de transformação e qual é a mais antiga?' from d
+  union all select 'rede-transporte/qualidade', 1, 'tie', 'Qual foi o TIE da RNT em 2025 e quanto dele foi causado pela própria REN?' from d
+  union all select 'rede-transporte/qualidade', 2, 'disponibilidade', 'Como evoluiu a taxa combinada de disponibilidade da RNT entre 2021 e 2025, face à referência de 97,5%?' from d
+  union all select 'rede-transporte/incidentes', 1, 'incidentes', 'Quantos incidentes com impacto na RNT houve em 2025 e qual foi a principal origem?' from d
+  union all select 'rede-transporte/incidentes', 2, 'apagao', 'Como decorreu a reposição do sistema português depois do apagão de 28 de abril de 2025?' from d
+  union all select 'rede-transporte/capacidade', 1, 'atribuivel', 'Quanta capacidade de injeção na RNT ainda pode ser atribuída e de onde vem?' from d
+  union all select 'rede-transporte/capacidade', 2, 'comprometida', 'Que subestações têm mais capacidade comprometida com nova produção que ainda não está ligada?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

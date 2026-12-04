@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Cowork, Doc } from './types';
+import type { Cowork, Doc, Mercado, Operacao, Rede } from './types';
 
 // One fetch per file per page load, shared by every component that needs it. Components read a snapshot and show
 // their placeholder until it is ready, so the shell never waits for data.
@@ -39,6 +39,12 @@ function createStore<T>(url: string) {
 
 export const docStore = createStore<Doc>('data/visao-geral.json');
 export const coworkStore = createStore<Cowork>('data/cowork.json');
+const operacaoStore = createStore<Operacao>('data/operacao.json');
+const mercadoStore = createStore<Mercado>('data/mercado.json');
+const redeStore = createStore<Rede>('data/rede.json');
 
 export const useDoc = () => useSyncExternalStore(docStore.subscribe, docStore.get, docStore.get);
 export const useCoworkData = () => useSyncExternalStore(coworkStore.subscribe, coworkStore.get, coworkStore.get);
+export const useOperacao = () => useSyncExternalStore(operacaoStore.subscribe, operacaoStore.get, operacaoStore.get);
+export const useMercado = () => useSyncExternalStore(mercadoStore.subscribe, mercadoStore.get, mercadoStore.get);
+export const useRede = () => useSyncExternalStore(redeStore.subscribe, redeStore.get, redeStore.get);

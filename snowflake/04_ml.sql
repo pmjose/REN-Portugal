@@ -2,6 +2,7 @@
 --   REN_DEMAND_FORECAST   electricity consumption, D+1..D+28, with temperature, holidays and day of week as inputs
 --   REN_DEMAND_BACKTEST   the same model trained up to D-14, scored on the last 14 days with observed temperature
 --   REN_GAS_FORECAST      conventional gas consumption (distribution and industry), D+1..D+14
+--   REN_PEAK_FORECAST     the daily consumption peak (MW), D+1..D+14, with a 14-day backtest
 --   REN_DEMAND_ANOMALY    unsupervised anomaly detection on electricity consumption, last 60 days
 -- D is the last day REN has published. Days beyond the 16-day weather forecast use the 2023-2025 normal for that date.
 -- The models and their inputs are fully qualified: EXECUTE IMMEDIATE FROM (the daily task) resolves them before the
@@ -97,6 +98,41 @@ from table(REN_INSIGHTS.ML.REN_GAS_FORECAST!FORECAST(INPUT_DATA => TABLE(REN_INS
 
 create or replace table REN_GAS_METRICS as select * from table(REN_INSIGHTS.ML.REN_GAS_FORECAST!SHOW_EVALUATION_METRICS());
 
+-- ---------- Daily consumption peak (MW), D+1..D+14: what the Centro de Despacho plans reserves against ----------
+create or replace table REN_PEAK_TRAIN as
+select f.TS, p.PEAK_MW Y, f.TMEAN, f.HDD, f.CDD, f.HOLIDAY, f.FESTIVE, f.DOW
+from CORE.REN_ELEC_PEAK_DAILY p join REN_FEATURES f on f.DAY = p.DAY
+where p.DAY <= (select D from REN_ASOF);
+
+create or replace SNOWFLAKE.ML.FORECAST REN_INSIGHTS.ML.REN_PEAK_FORECAST(
+  INPUT_DATA => TABLE(REN_INSIGHTS.ML.REN_PEAK_TRAIN), TIMESTAMP_COLNAME => 'TS', TARGET_COLNAME => 'Y',
+  CONFIG_OBJECT => {'evaluate': true, 'evaluation_config': {'n_splits': 4, 'prediction_interval': 0.8}});
+
+create or replace table REN_PEAK_FUTURE as
+select * from REN_DEMAND_FUTURE where TS::date <= dateadd(day, 14, (select D from REN_ASOF)) order by TS;
+
+create or replace table REN_PEAK_FC as
+select TS::date DAY, round(FORECAST) FORECAST, round(LOWER_BOUND) LOWER_BOUND, round(UPPER_BOUND) UPPER_BOUND, current_timestamp() SCORED_AT
+from table(REN_INSIGHTS.ML.REN_PEAK_FORECAST!FORECAST(INPUT_DATA => TABLE(REN_INSIGHTS.ML.REN_PEAK_FUTURE), TIMESTAMP_COLNAME => 'TS', CONFIG_OBJECT => {'prediction_interval': 0.8}));
+
+create or replace table REN_PEAK_METRICS as select * from table(REN_INSIGHTS.ML.REN_PEAK_FORECAST!SHOW_EVALUATION_METRICS());
+
+-- Backtest: the last 14 published days, from a model trained only on what came before them.
+create or replace table REN_PEAK_BT_TRAIN as
+select * from REN_PEAK_TRAIN where TS::date <= dateadd(day, -14, (select D from REN_ASOF));
+create or replace table REN_PEAK_BT_FUTURE as
+select f.TS, f.TMEAN, f.HDD, f.CDD, f.HOLIDAY, f.FESTIVE, f.DOW from REN_FEATURES f
+where f.DAY > dateadd(day, -14, (select D from REN_ASOF)) and f.DAY <= (select D from REN_ASOF) order by f.TS;
+
+create or replace SNOWFLAKE.ML.FORECAST REN_INSIGHTS.ML.REN_PEAK_BACKTEST(
+  INPUT_DATA => TABLE(REN_INSIGHTS.ML.REN_PEAK_BT_TRAIN), TIMESTAMP_COLNAME => 'TS', TARGET_COLNAME => 'Y');
+
+create or replace table REN_PEAK_BT as
+select b.TS::date DAY, round(b.FORECAST) FORECAST, round(b.LOWER_BOUND) LOWER_BOUND, round(b.UPPER_BOUND) UPPER_BOUND, p.PEAK_MW ACTUAL,
+  round(100 * abs(p.PEAK_MW - b.FORECAST) / p.PEAK_MW, 2) APE
+from table(REN_INSIGHTS.ML.REN_PEAK_BACKTEST!FORECAST(INPUT_DATA => TABLE(REN_INSIGHTS.ML.REN_PEAK_BT_FUTURE), TIMESTAMP_COLNAME => 'TS', CONFIG_OBJECT => {'prediction_interval': 0.8})) b
+join CORE.REN_ELEC_PEAK_DAILY p on p.DAY = b.TS::date;
+
 -- ---------- Anomalies in electricity consumption, last 60 days, given temperature and calendar ----------
 create or replace table REN_ANOM_TRAIN as
 select * from REN_DEMAND_TRAIN where TS::date <= dateadd(day, -60, (select D from REN_ASOF));
@@ -141,6 +177,13 @@ select 'REN_GAS_FORECAST', 'Consumo de gás no segmento convencional, D+1 a D+14
   'Temperatura (graus-dia), feriados, época festiva, dia da semana',
   (select round(avg(METRIC_VALUE) * 100, 2) from REN_GAS_METRICS where ERROR_METRIC = 'MAPE'),
   (select round(avg(METRIC_VALUE) * 100, 1) from REN_GAS_METRICS where ERROR_METRIC = 'COVERAGE_INTERVAL=0.8'),
+  current_timestamp()
+union all
+select 'REN_PEAK_FORECAST', 'Ponta diária do consumo de eletricidade, D+1 a D+14', 'Snowflake ML FORECAST',
+  'Gestão do Sistema', (select count(*) from REN_PEAK_TRAIN), (select min(TS)::date from REN_PEAK_TRAIN), (select max(TS)::date from REN_PEAK_TRAIN),
+  'Temperatura (graus-dia), feriados, época festiva, dia da semana',
+  (select round(avg(METRIC_VALUE) * 100, 2) from REN_PEAK_METRICS where ERROR_METRIC = 'MAPE'),
+  (select round(avg(METRIC_VALUE) * 100, 1) from REN_PEAK_METRICS where ERROR_METRIC = 'COVERAGE_INTERVAL=0.8'),
   current_timestamp()
 union all
 select 'REN_DEMAND_ANOMALY', 'Anomalias no consumo de eletricidade, últimos 60 dias', 'Snowflake ML ANOMALY_DETECTION',

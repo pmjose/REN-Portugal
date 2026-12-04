@@ -5,14 +5,17 @@ use database REN_INSIGHTS;
 use schema RAW;
 use warehouse REN_WH;
 
-create or replace procedure REN_LOAD_DATAHUB(START_DATE date, END_DATE date)
+-- SCOPE 'all' (the daily task) loads every endpoint; 'electricity-history' loads only the monthly and yearly electricity
+-- endpoints, which REN serves back to 2011 (run once: call REN_LOAD_DATAHUB('2011-01-01', '2022-12-31', 'electricity-history')).
+drop procedure if exists REN_LOAD_DATAHUB(date, date);
+create or replace procedure REN_LOAD_DATAHUB(START_DATE date, END_DATE date, SCOPE string default 'all')
 returns string
 language python
 runtime_version = '3.11'
 packages = ('snowflake-snowpark-python', 'requests')
 handler = 'run'
 external_access_integrations = (REN_DATAHUB_EAI)
-comment = 'Loads REN Data Hub payloads for a date range: daily endpoints per day, monthly per month, yearly per year, plus the next day''s day-ahead prices'
+comment = 'Loads REN Data Hub payloads for a date range: daily endpoints per day, monthly per month, yearly per year, plus the next day''s day-ahead prices; SCOPE electricity-history loads only the monthly and yearly electricity endpoints'
 as
 $$
 import datetime as dt
@@ -48,7 +51,11 @@ MONTHLY = [
 YEARLY = ['electricity/ElectricityConsumptionVariationYearly', 'gas/GasConsumptionVariationYearly']
 
 
-def run(session, start_date, end_date):
+def run(session, start_date, end_date, scope):
+    history = scope == 'electricity-history'
+    daily = [] if history else DAILY
+    monthly = [e for e in MONTHLY if e.startswith('electricity/')] if history else MONTHLY
+    yearly = [e for e in YEARLY if e.startswith('electricity/')] if history else YEARLY
     http = requests.Session()
     http.mount('https://', HTTPAdapter(pool_maxsize=16, max_retries=Retry(total=4, backoff_factor=0.8, status_forcelist=[429, 500, 502, 503, 504])))
     http.headers['User-Agent'] = 'REN-Insights-demo/1.0 (Snowflake)'
@@ -56,17 +63,18 @@ def run(session, start_date, end_date):
     jobs = []
     days = [start_date + dt.timedelta(days=i) for i in range((end_date - start_date).days + 1)]
     for d in days:
-        for ep in DAILY:
+        for ep in daily:
             jobs.append((ep, d.isoformat(), {'culture': 'pt-PT', 'date': d.isoformat()}))
     # Day-ahead prices are published the day before delivery.
-    nxt = end_date + dt.timedelta(days=1)
-    jobs.append(('electricity/ElectricityMarketPricesDaily', nxt.isoformat(), {'culture': 'pt-PT', 'date': nxt.isoformat()}))
+    if not history:
+        nxt = end_date + dt.timedelta(days=1)
+        jobs.append(('electricity/ElectricityMarketPricesDaily', nxt.isoformat(), {'culture': 'pt-PT', 'date': nxt.isoformat()}))
     months = sorted({(d.year, d.month) for d in days})
     for y, m in months:
-        for ep in MONTHLY:
+        for ep in monthly:
             jobs.append((ep, f'{y}-{m:02d}', {'culture': 'pt-PT', 'year': y, 'month': f'{m:02d}'}))
     for y in sorted({y for y, _ in months}):
-        for ep in YEARLY:
+        for ep in yearly:
             jobs.append((ep, str(y), {'culture': 'pt-PT', 'year': y}))
 
     def fetch(job):

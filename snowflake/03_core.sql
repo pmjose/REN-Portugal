@@ -52,12 +52,22 @@ select to_date(r.PERIOD) DAY, d.index::int IDX, r.PAYLOAD:xAxis:categories[d.ind
 from RAW.REN_DATAHUB r, lateral flatten(r.PAYLOAD:series) s, lateral flatten(s.value:data) d
 where r.ENDPOINT = 'electricity/ElectricityProductionBreakdownDaily';
 
--- ---------- Electricity: quarter-hourly day-ahead prices (EUR/MWh) ----------
+-- ---------- Electricity: day-ahead prices (EUR/MWh), one row per market period ----------
+-- Until 30 September 2025 the market was hourly and the API sends each day's hours twice (the two halves are identical),
+-- so only the first half is kept. Those hours are market hours (CET); since 1 October 2025 the 15-minute periods are in
+-- Portugal time. HORA is the Lisbon hour of day the period starts in, for hour-of-day profiles across both regimes.
 create or replace table REN_PRICE_QH as
-select to_date(r.PERIOD) DAY, d.index::int IDX, r.PAYLOAD:xAxis:categories[d.index]::string HHMM,
-  s.value:name::string ZONE, d.value::float EUR_MWH
-from RAW.REN_DATAHUB r, lateral flatten(r.PAYLOAD:series) s, lateral flatten(s.value:data) d
-where r.ENDPOINT = 'electricity/ElectricityMarketPricesDaily';
+with p as (
+  select to_date(r.PERIOD) DAY, d.index::int IDX, r.PAYLOAD:xAxis:categories[d.index]::string HHMM,
+    s.value:name::string ZONE, d.value::float EUR_MWH, array_size(s.value:data) N
+  from RAW.REN_DATAHUB r, lateral flatten(r.PAYLOAD:series) s, lateral flatten(s.value:data) d
+  where r.ENDPOINT = 'electricity/ElectricityMarketPricesDaily'
+)
+select DAY, IDX, HHMM, ZONE, EUR_MWH,
+  iff(DAY < '2025-10-01', 60, 15) PERIOD_MIN,
+  iff(DAY < '2025-10-01', mod(IDX + 23, 24), to_number(left(HHMM, 2))) HORA
+from p
+where DAY >= '2025-10-01' or IDX < N / 2;
 
 create or replace table REN_PRICE_DAILY as
 select DAY,

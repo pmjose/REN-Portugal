@@ -34,8 +34,8 @@ ERSE). Each area names the REN company that owns it and where its figures will c
 REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, or an **illustrative example** where the data
 sits in REN's internal systems.
 
-**Visão geral** runs on real data (below). Every other view is marked *Em preparação* and shows the layout it will
-take, with no figures.
+**Visão geral** and **Eletricidade · Operação do sistema** run on real data (below). Every other view is marked
+*Em preparação* and shows the layout it will take, with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -43,7 +43,8 @@ The *Cockpit executivo* (Hoje, Mês, Ano) and *Alertas e decisões* (Em aberto, 
 figures, processed on Snowflake (`snowflake/`, run in order) and exported to two static files the portal reads:
 
 1. **Load** (`01_setup.sql`, `02_load.sql`): Python procedures fetch the REN Data Hub API (19 daily, monthly and yearly
-   endpoints, back to January 2023) and Open-Meteo temperatures for Lisbon and Porto, through an external access
+   endpoints, back to January 2023, and the electricity monthly and yearly ones back to 2011 with the
+   `electricity-history` scope) and Open-Meteo temperatures for Lisbon and Porto, through an external access
    integration that allows only those hosts. The API sends no CORS headers, so the browser never calls it.
 2. **Core** (`03_core.sql`): typed daily, quarter-hourly and monthly tables. Shares of supply follow REN's method
    (each source over renewables, non-renewables and net imports). `REN_CHECKS` compares 16 figures with REN's
@@ -57,13 +58,16 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
    from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
    The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
-6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 20 questions, phrased with the data's own dates,
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 48 questions, phrased with the data's own dates,
    which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
-7. **Export** (`08_export.sql`): one JSON document for the views and one for CoWork.
+7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade area and one for
+   CoWork.
 
-`scripts/export.mjs` writes `public/data/visao-geral.json` and `public/data/cowork.json`, then `scripts/check-data.mjs`
-checks them: the figures against REN's, shares and totals adding up, alerts and their traces complete, every answer
-present and free of English working notes. Decisions on alerts are simulated in the page and kept for the session.
+`scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json` and
+`cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
+KPI landing on the chart beside it, alerts and their traces complete, every AI text grounded in its facts and written
+in European Portuguese, every answer present and free of English working notes. Decisions on alerts are simulated in
+the page and kept for the session.
 
 ```bash
 npm run refresh                  # load the last 10 days, rebuild everything on Snowflake, export and check
@@ -76,6 +80,28 @@ npm run check-data               # check the two JSON files
 from this repository's `main` branch through a Snowflake Git repository, and logs each run in `AI.REN_REFRESH_LOG`.
 Publishing the new JSON is then `EXPORT_ONLY=1 npm run refresh` and a push. The refresh scripts use the Snowflake CLI
 connection `SFSEEUROPE-PJOSE_AWS3`; pass another name as the first argument of `scripts/refresh.sh`.
+
+## Eletricidade · Operação do sistema
+
+Four views, each with a Cortex AI reading written from the page's facts (`REN_PAGE_FACTS`, checked like the briefs and
+withheld from the export if a number still is not in the facts), recorded CoWork questions and *Explicar* on the charts:
+
+- **Balanço diário**: REN's daily balance, line by line, for any of the last 31 days, computed from the quarter-hourly
+  data (`10_eletricidade.sql`): energy, peak and its time, the equivalent day 364 days earlier and the month to date;
+  pumped storage, hydro and solar through the day; the daily peak with a Snowflake ML forecast for the next 14 days.
+  The *PONTA_PREVISTA* rule opens an alert when the highest forecast peak passes the 95th percentile of the last year.
+- **Balanço mensal**: REN's monthly balance for the last 24 months, production by source year by year since 2011,
+  pumping and batteries month by month, and each month's peaks.
+- **Evolução do consumo**: REN's 12-month variation since 2011, raw and corrected for temperature and working days;
+  working-day consumption against temperature, with the GWh per degree-day of each year; the spring working-day profile
+  of 2023 against the latest year.
+- **Regimes de produção**: installed power by technology since 2011 (batteries as the published total minus the listed
+  technologies), REN's utilisation (production ÷ power × hours), and the peak of each balance line beside its power.
+
+`REN_ELEC_CHECKS` compares 25 figures with REN's balance and market pages on every refresh (peaks within 10 MW,
+energies exact); the views show the comparison. `10_eletricidade.sql` and `11_rede.sql` (the transmission grid, from
+REN, ERSE, DGEG and ENTSO-E publications) run after `03_core.sql`; the views for *Mercado e interligações* and *Rede de
+transporte* are next.
 
 ## Content and sources
 
@@ -101,6 +127,8 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 `public/og-teaser.jpg` (the neutral link-preview image) is a capture of the gate; `qa/` holds the local Playwright
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
 area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
-KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone.
+KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone; `qa/eletricidade.mjs` does the same for the
+Eletricidade views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart title
+repeats one shown on the Cockpit or on another page.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

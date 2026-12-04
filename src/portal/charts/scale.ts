@@ -22,11 +22,14 @@ export const C = {
   descarga: '#A5C756',
   atual: '#A5C756',
   anterior: '#B9C1CC',
+  carvao: '#5B6472',
+  bombagem: '#5468D4',
+  ano2023: '#94A0AE',
 } as const;
 
 export const SOURCE_LABEL: Record<string, string> = {
   hidrica: 'Hídrica', eolica: 'Eólica', solar: 'Solar', biomassa: 'Biomassa', gas: 'Gás natural',
-  outra: 'Outra térmica', baterias: 'Baterias', importacao: 'Importação', saldo: 'Saldo importador',
+  outra: 'Outra térmica', baterias: 'Baterias', importacao: 'Importação', saldo: 'Saldo importador', carvao: 'Carvão', bombagem: 'Bombagem',
 };
 
 /** Domain and ticks from one 1/2/5 x 10^n step, rounded outward, so the top tick sits on the edge. */

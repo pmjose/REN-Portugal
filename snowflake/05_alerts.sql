@@ -17,6 +17,9 @@ $$;
 create or replace function REN_DIA(D date) returns string as
 $$ day(D) || ' de ' || get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month(D) - 1)::string $$;
 
+create or replace function REN_MES_TEXTO(D date) returns string as
+$$ get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month(D) - 1)::string || ' de ' || year(D) $$;
+
 create or replace function REN_DIA_SEMANA(D date) returns string as
 $$ get(['segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado','domingo'], dayofweekiso(D) - 1)::string $$;
 
@@ -27,8 +30,8 @@ from values
   ('EQUILIBRIO', 'Agente de Equilíbrio do Sistema', 'Eletricidade', 'aconselhamento',
    'Não emite ordens de despacho nem altera programas: a decisão operacional é do Centro de Despacho, que responde por ela.',
    'Plano de operação D+1',
-   '["Eólica abaixo de metade do normal durante cinco dias ou mais", "Peso do saldo importador no abastecimento", "Anomalias de consumo (Snowflake ML)"]',
-   '["CORE.REN_ELEC_DAILY", "ML.REN_DEMAND_ANOMALIES"]'),
+   '["Eólica abaixo de metade do normal durante cinco dias ou mais", "Peso do saldo importador no abastecimento", "Anomalias de consumo (Snowflake ML)", "Ponta prevista acima do percentil 95 do último ano (Snowflake ML)"]',
+   '["CORE.REN_ELEC_DAILY", "ML.REN_DEMAND_ANOMALIES", "ML.REN_PEAK_FC"]'),
   ('MERCADO', 'Agente de Mercado', 'Mercado', 'aprovação',
    'Não comunica para fora da REN: uma comunicação pública ou a agentes de mercado exige sempre aprovação humana.',
    'Notas internas de mercado',
@@ -209,6 +212,31 @@ anom as (
   from ML.REN_DEMAND_ANOMALIES a join CORE.REN_CALENDAR c on c.DAY = a.DAY
   where a.IS_ANOMALY
 ),
+peak as (
+  -- The highest forecast peak of the next 14 days against the 95th percentile of the daily peaks of the last 365 days.
+  with ref as (
+    select percentile_cont(0.95) within group (order by PEAK_MW) P95, max(PEAK_MW) MAX_MW, max_by(DAY, PEAK_MW) MAX_DAY
+    from CORE.REN_ELEC_PEAK_DAILY where DAY > dateadd(day, -365, (select max(DAY) from CORE.REN_ELEC_PEAK_DAILY))
+  ), top as (
+    select max_by(DAY, FORECAST) DAY, max(FORECAST) FORECAST, max_by(UPPER_BOUND, FORECAST) UPPER_BOUND, count_if(FORECAST >= (select P95 from ref)) DAYS_OVER,
+      min(SCORED_AT)::date SCORED_ON
+    from ML.REN_PEAK_FC
+  )
+  select 'PONTA_PREVISTA-' || to_char(t.DAY, 'YYYYMMDD') ALERT_ID, 'PONTA_PREVISTA' RULE_ID, t.DAY START_DAY, t.DAY END_DAY, t.DAYS_OVER DAYS, t.SCORED_ON OPENED_ON,
+    null::date CLOSED_ON, true IS_OPEN, 'EQUILIBRIO' AGENT_ID, iff(t.FORECAST >= r.MAX_MW, 'alta', 'média') SEVERITY,
+    'Ponta de consumo prevista de ' || REN_FMT(t.FORECAST, 0) || ' MW para ' || REN_DIA(t.DAY) TITLE,
+    'A previsão Snowflake ML para ' || REN_DIA(t.DAY) || ' é de ' || REN_FMT(t.FORECAST, 0) || ' MW (até ' || REN_FMT(t.UPPER_BOUND, 0)
+      || ' MW no intervalo de 80%), acima do percentil 95 das pontas dos últimos 365 dias, ' || REN_FMT(r.P95, 0) || ' MW. A ponta do último ano foi de '
+      || REN_FMT(r.MAX_MW, 0) || ' MW, a ' || REN_DIA(r.MAX_DAY) || '.' SUMMARY,
+    'Recomendar ao Centro de Despacho que confirme a reserva de regulação e a disponibilidade das centrais para a ponta prevista.' ACTION,
+    'aconselhamento' AUTONOMY, 'Plano de operação D+1' SYSTEM,
+    'Reavaliado na próxima atualização, às 07:00, com a nova previsão. Fecha quando nenhuma ponta prevista passar de ' || REN_FMT(r.P95, 0) || ' MW.' VERIFY,
+    object_construct('dia', t.DAY, 'ponta_prevista_mw', t.FORECAST, 'limite_superior_mw', t.UPPER_BOUND, 'percentil_95_mw', round(r.P95), 'dias_acima', t.DAYS_OVER,
+      'ponta_ultimo_ano_mw', r.MAX_MW, 'dia_ponta_ultimo_ano', r.MAX_DAY) EVIDENCE,
+    array_construct('ML.REN_PEAK_FC', 'CORE.REN_ELEC_PEAK_DAILY') SOURCES
+  from top t cross join ref r
+  where t.FORECAST >= r.P95
+),
 calib as (
   select 'CALIBRACAO_MODELO-' || MODEL ALERT_ID, 'CALIBRACAO_MODELO' RULE_ID, TRAINED_AT::date START_DAY, TRAINED_AT::date END_DAY, 1 DAYS, TRAINED_AT::date OPENED_ON,
     null::date CLOSED_ON, true IS_OPEN, 'PREVISAO' AGENT_ID, 'média' SEVERITY,
@@ -224,6 +252,7 @@ calib as (
 )
 select *, current_timestamp() EVALUATED_AT from rules
 union all select *, current_timestamp() from anom
+union all select *, current_timestamp() from peak
 union all select *, current_timestamp() from calib;
 
 -- ---------- The agent's reasoning trace for each alert: observe, reason, decide, act, verify ----------
@@ -238,7 +267,8 @@ select ALERT_ID, array_construct(
       when 'CARRICO_CHEIO' then 'Verifica as existências do armazenamento face à capacidade.'
       when 'SEPARACAO_MERCADO' then 'Compara, quarto de hora a quarto de hora, os preços de Portugal e de Espanha.'
       when 'ANOMALIA_CONSUMO' then 'O modelo de anomalias compara o consumo com o esperado para a temperatura e o calendário; o agente cruza com os feriados.'
-      when 'CALIBRACAO_MODELO' then 'Lê as métricas do backtest do modelo e compara a cobertura do intervalo com o valor nominal.' end,
+      when 'CALIBRACAO_MODELO' then 'Lê as métricas do backtest do modelo e compara a cobertura do intervalo com o valor nominal.'
+      when 'PONTA_PREVISTA' then 'Compara a maior ponta prevista para os próximos 14 dias com o percentil 95 das pontas diárias dos últimos 365 dias.' end,
     'ferramenta', case RULE_ID
       when 'PRECO_ELEVADO' then 'percentile_cont(0.95) sobre CORE.REN_PRICE_DAILY, 365 dias'
       when 'EOLICA_FRACA' then 'median(EOLICA_GWH) por mês, 2023 a 2025'
@@ -246,7 +276,8 @@ select ALERT_ID, array_construct(
       when 'CARRICO_CHEIO' then 'ARM_EXISTENCIAS_PCT >= 100'
       when 'SEPARACAO_MERCADO' then 'count_if(PT <> ES) / quartos de hora'
       when 'ANOMALIA_CONSUMO' then 'ML.REN_DEMAND_ANOMALY!DETECT_ANOMALIES(intervalo de 99%)'
-      when 'CALIBRACAO_MODELO' then 'ML.REN_GAS_FORECAST!SHOW_EVALUATION_METRICS()' end),
+      when 'CALIBRACAO_MODELO' then 'ML.REN_GAS_FORECAST!SHOW_EVALUATION_METRICS()'
+      when 'PONTA_PREVISTA' then 'ML.REN_PEAK_FORECAST!FORECAST(D+1 a D+14) vs percentile_cont(0.95)' end),
   object_construct('fase', 'Decidir', 'texto', 'Regra ' || RULE_ID || ' verificada · severidade ' || SEVERITY || ' · autonomia: ' || AUTONOMY || '.',
     'ferramenta', 'regras.avaliar(''' || RULE_ID || ''')'),
   object_construct('fase', 'Agir', 'texto', case AUTONOMY

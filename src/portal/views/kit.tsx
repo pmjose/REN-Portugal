@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpenCheck, Bot, ChevronDown, Cpu, Database, Hand, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import type { Agent, Alert, Autonomy, Briefing, Doc, Facts, Severity } from '../data/types';
 import type { Loaded } from '../data/store';
-import { diaHora, diaSemana, hora } from '../data/fmt';
+import { diaHora, diaSemana, hora, typeset } from '../data/fmt';
 import { useCowork, useOpenAlerts } from '../state';
 import { portalHref } from '../../lib/route';
 import { EASE } from '../../lib/ease';
@@ -75,9 +75,9 @@ export function BriefCard({ label, briefing, facts }: { label: string; briefing:
           <div className="v-brief-meta">Agente de Reporte · Snowflake Cortex AI · escrito às {hora(briefing.gerado_em)}</div>
         </div>
       </header>
-      <h2 className="v-brief-title">{b.titulo}</h2>
-      <ul className="v-brief-points">{b.pontos.map(p => <li key={p}>{p}</li>)}</ul>
-      <p className="v-brief-watch"><strong>A acompanhar.</strong> {b.a_acompanhar}</p>
+      <h2 className="v-brief-title">{typeset(b.titulo)}</h2>
+      <ul className="v-brief-points">{b.pontos.map(p => <li key={p}>{typeset(p)}</li>)}</ul>
+      <p className="v-brief-watch"><strong>A acompanhar.</strong> {typeset(b.a_acompanhar)}</p>
       <button type="button" className="v-brief-facts-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <BookOpenCheck size={15} aria-hidden />
         {open ? 'Ocultar os factos' : `Ver os ${keys.length} factos que o modelo recebeu`}

@@ -7,7 +7,7 @@ import { portalHref } from '../../lib/route';
 import { EASE } from '../../lib/ease';
 import { useDoc } from '../data/store';
 import { useDecisions } from '../state';
-import { diaHora, diaSemana } from '../data/fmt';
+import { diaHora, diaSemana, typeset } from '../data/fmt';
 import { hasAnyView } from '../views/registry';
 
 function greeting(d: Date) {
@@ -52,7 +52,7 @@ function TodayStrip() {
         <span className="p-today-icon"><Sparkles size={18} aria-hidden /></span>
         <span className="p-today-text">
           <small>Briefing de {diaSemana(doc.meta.dia)} · Agente de Reporte</small>
-          <b>{doc.hoje.briefing.texto.titulo}</b>
+          <b>{typeset(doc.hoje.briefing.texto.titulo)}</b>
         </span>
         <ArrowRight size={18} className="p-today-go" aria-hidden />
       </a>

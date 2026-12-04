@@ -213,7 +213,7 @@ select SCOPE, FACTS, SOURCES,
   'Regras, sem exceção:\n' ||
   '- Português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, elétrico, ação, objetivo; nunca electricidade, eléctrico, acção).\n' ||
   '- Cada número que escreveres tem de ser igual a um valor dos factos, com a mesma precisão. Não calcules diferenças, rácios nem percentagens novas (nada de "X% acima da média").\n' ||
-  '- Escreve os números como em Portugal: vírgula decimal e espaço nos milhares (54 364; 239,46). Unidades: GWh, MW, €/MWh, %. Não acrescentes zeros à direita (58,4 e não 58,40).\n' ||
+  '- Escreve os números como em Portugal: vírgula decimal e espaço nos milhares (54 364; 239,46). Unidades: GWh, MW, €/MWh, %. Não acrescentes zeros à direita (58,4 e não 58,40). Horas como 19:45, sem «h» a seguir.\n' ||
   '- As percentagens terminadas em _pct_abastecimento são partes do abastecimento (renováveis + não renováveis + saldo importador): escreve "do abastecimento", nunca "do consumo".\n' ||
   '- O gás exportado para Espanha não é consumo nacional. As variações de gás são do consumo de gás, não da produção.\n' ||
   '- Um valor em falta (null) não é zero: se faltar, não o menciones. Não atribuas a um facto a qualificação de outro e não inventes causas.\n' ||
@@ -230,6 +230,14 @@ select SCOPE, FACTS, SOURCES, PROMPT,
     response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING), a_acompanhar STRING)) BRIEF,
   0 RETRIES, 'claude-sonnet-4-5' MODEL, current_timestamp() GENERATED_AT
 from REN_BRIEF_PROMPTS;
+
+-- The service can return nothing for one row of a batch without raising an error: ask again, twice at most.
+update REN_BRIEFS set BRIEF = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT,
+    response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING), a_acompanhar STRING)), GENERATED_AT = current_timestamp()
+where BRIEF:titulo is null;
+update REN_BRIEFS set BRIEF = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT,
+    response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING), a_acompanhar STRING)), GENERATED_AT = current_timestamp()
+where BRIEF:titulo is null;
 
 create or replace view REN_BRIEFS_CHECK as
 select SCOPE, REN_UNGROUNDED(BRIEF:titulo::string || ' ' || array_to_string(BRIEF:pontos, ' ') || ' ' || BRIEF:a_acompanhar::string, FACTS) BAD
@@ -255,6 +263,11 @@ select ALERT_ID, object_construct('titulo', TITLE, 'resumo', SUMMARY, 'acao', AC
   0 RETRIES, current_timestamp() GENERATED_AT
 from REN_ALERTS where IS_OPEN;
 
+update REN_ALERT_AI set R = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(porque_importa STRING)), GENERATED_AT = current_timestamp()
+where R:porque_importa is null;
+update REN_ALERT_AI set R = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(porque_importa STRING)), GENERATED_AT = current_timestamp()
+where R:porque_importa is null;
+
 update REN_ALERT_AI a set
   R = AI_COMPLETE(model => 'claude-sonnet-4-5',
     prompt => a.PROMPT || '\nNa versão anterior escreveste números que não estão no alerta: ' || array_to_string(REN_UNGROUNDED(a.R:porque_importa::string, a.FACTS), '; ')
@@ -262,6 +275,287 @@ update REN_ALERT_AI a set
     response_format => TYPE OBJECT(porque_importa STRING)),
   RETRIES = 1, GENERATED_AT = current_timestamp()
 where array_size(REN_UNGROUNDED(a.R:porque_importa::string, a.FACTS)) > 0;
+
+-- ---------- Eletricidade: the facts of each page and a short Cortex AI reading, checked the same way ----------
+-- One row per portal page («area/tab»). The readings follow the brief rules: every number must be in the page's facts.
+create or replace table REN_PAGE_FACTS (ROUTE string, FACTS variant, SOURCES array);
+
+-- Operação do sistema · Balanço diário: the last published day
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+d as (select * from CORE.REN_ELEC_BALANCE_DAILY where DAY = (select DIA from p)),
+ref as (
+  select percentile_cont(0.95) within group (order by PEAK_MW) P95, max(PEAK_MW) MAX_MW, max_by(DAY, PEAK_MW) MAX_DAY
+  from CORE.REN_ELEC_PEAK_DAILY where DAY > dateadd(day, -365, (select DIA from p))
+),
+pk as (select DAY, FORECAST, UPPER_BOUND from ML.REN_PEAK_FC order by FORECAST desc limit 1),
+rec as (select RECORD_MW, RECORD_DAY, RECORD_AT from CORE.REN_ELEC_RECORDS where TYPE = 'CONSUMO'),
+m as (select MAPE_PCT, COVERAGE_PCT from ML.REN_MODELS where MODEL = 'REN_PEAK_FORECAST')
+select 'operacao-eletrica/balanco-diario', object_construct(
+  'dia_texto', REN_DIA_SEMANA((select DIA from p)) || ', ' || REN_DIA((select DIA from p)), 'ano', (select ANO from p),
+  'consumo_gwh', (select GWH from d where TYPE = 'CONSUMO'),
+  'consumo_ponta_mw', (select PEAK_MW from d where TYPE = 'CONSUMO'), 'consumo_ponta_hora', (select PEAK_AT from d where TYPE = 'CONSUMO'),
+  'consumo_dia_equivalente_ano_anterior_gwh', (select EQ_DAY_GWH from d where TYPE = 'CONSUMO'),
+  'consumo_acumulado_mes_gwh', (select MTD_GWH from d where TYPE = 'CONSUMO'),
+  'consumo_acumulado_mes_var_pct', (select round(100 * (MTD_GWH / nullif(MTD_PREV_GWH, 0) - 1), 1) from d where TYPE = 'CONSUMO'),
+  'producao_total_ponta_propria_mw', (select PEAK_MW from d where TYPE = 'PRODUCAO_TOTAL'),
+  'producao_renovavel_ponta_propria_mw', (select PEAK_MW from d where TYPE = 'PRODUCAO_RENOVAVEL'), 'producao_renovavel_ponta_propria_hora', (select PEAK_AT from d where TYPE = 'PRODUCAO_RENOVAVEL'),
+  'hidrica_gwh', (select GWH from d where TYPE = 'HIDRICA'), 'hidrica_ponta_propria_mw', (select PEAK_MW from d where TYPE = 'HIDRICA'),
+  'bombagem_consumo_gwh', (select GWH from d where TYPE = 'CONSUMO_BOMBAGEM'), 'bombagem_ponta_mw', (select PEAK_MW from d where TYPE = 'CONSUMO_BOMBAGEM'),
+  'bombagem_ponta_hora', (select PEAK_AT from d where TYPE = 'CONSUMO_BOMBAGEM'),
+  'producao_bombagem_gwh', (select GWH from d where TYPE = 'PRODUCAO_BOMBAGEM'),
+  'baterias_injecao_ponta_mw', (select PEAK_MW from d where TYPE = 'INJECAO_BATERIAS'),
+  'saldo_importador_gwh', (select GWH from d where TYPE = 'SALDO_IMPORTADOR'), 'saldo_importador_ponta_mw', (select PEAK_MW from d where TYPE = 'SALDO_IMPORTADOR'),
+  'ponta_prevista_14d_mw', (select FORECAST from pk), 'ponta_prevista_14d_dia_texto', REN_DIA_SEMANA((select DAY from pk)) || ', ' || REN_DIA((select DAY from pk)),
+  'ponta_percentil_95_365d_mw', round((select P95 from ref)),
+  -- The 365-day maximum only when it is not the all-time record (otherwise the two facts say the same thing).
+  'ponta_maxima_365d_mw', iff((select MAX_MW from ref) = (select RECORD_MW from rec), null, (select MAX_MW from ref)),
+  'ponta_maxima_365d_dia_texto', iff((select MAX_MW from ref) = (select RECORD_MW from rec), null, REN_DIA((select MAX_DAY from ref)) || ' de ' || year((select MAX_DAY from ref))),
+  'ponta_historica_mw', (select RECORD_MW from rec), 'ponta_historica_dia_texto', REN_DIA((select RECORD_DAY from rec)) || ' de ' || year((select RECORD_DAY from rec)), 'ponta_historica_hora', (select RECORD_AT from rec),
+  'modelo_ponta_erro_mape_pct', (select MAPE_PCT from m), 'modelo_ponta_cobertura_80_pct', (select COVERAGE_PCT from m)
+), array_construct('CORE.REN_ELEC_BALANCE_DAILY', 'CORE.REN_ELEC_PEAK_DAILY', 'CORE.REN_ELEC_RECORDS', 'ML.REN_PEAK_FC', 'ML.REN_MODELS');
+
+-- Operação do sistema · Balanço mensal: the last complete month, against the same month and year to date of the year before
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+m as (select * from CORE.REN_ELEC_BALANCE_MONTHLY where MONTH = (select MES from p)),
+coal as (select max(MONTH) LAST_M from CORE.REN_ELEC_BALANCE_MONTHLY where TYPE = 'CARVAO' and GWH > 0)
+select 'operacao-eletrica/balanco-mensal', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'mes_ano_anterior_texto', REN_MES_TEXTO(dateadd(year, -1, (select MES from p))),
+  'consumo_gwh', (select GWH from m where TYPE = 'CONSUMO'), 'consumo_ponta_mw', (select PEAK_MW from m where TYPE = 'CONSUMO'),
+  'consumo_ponta_dia_hora', (select PEAK_AT from m where TYPE = 'CONSUMO'),
+  'consumo_acumulado_ano_gwh', (select YTD_GWH from m where TYPE = 'CONSUMO'), 'consumo_acumulado_ano_anterior_gwh', (select PREV_YTD_GWH from m where TYPE = 'CONSUMO'),
+  'producao_total_gwh', (select GWH from m where TYPE = 'PRODUCAO_TOTAL'), 'producao_total_ponta_mw', (select PEAK_MW from m where TYPE = 'PRODUCAO_TOTAL'),
+  'producao_renovavel_gwh', (select GWH from m where TYPE = 'PRODUCAO_RENOVAVEL'),
+  'producao_renovavel_pct_da_producao_nacional', (select round(100 * r.GWH / nullif(t.GWH, 0), 1) from m r join m t on t.TYPE = 'PRODUCAO_TOTAL' where r.TYPE = 'PRODUCAO_RENOVAVEL'),
+  'producao_renovavel_var_pct', (select round(100 * (GWH / nullif(PREV_GWH, 0) - 1), 1) from m where TYPE = 'PRODUCAO_RENOVAVEL'),
+  'gas_natural_gwh', (select GWH from m where TYPE = 'GAS_NATURAL'), 'gas_natural_var_pct', (select round(100 * (GWH / nullif(PREV_GWH, 0) - 1), 1) from m where TYPE = 'GAS_NATURAL'),
+  'ciclo_combinado_gwh', (select GWH from m where TYPE = 'GAS_NATURAL_CICLO_COMBINADO'),
+  'consumo_bombagem_gwh', (select GWH from m where TYPE = 'CONSUMO_BOMBAGEM'), 'producao_bombagem_gwh', (select GWH from m where TYPE = 'PRODUCAO_BOMBAGEM'),
+  'consumo_bombagem_var_pct', (select round(100 * (GWH / nullif(PREV_GWH, 0) - 1), 1) from m where TYPE = 'CONSUMO_BOMBAGEM'),
+  'baterias_injecao_gwh', (select GWH from m where TYPE = 'INJECAO_BATERIAS'), 'baterias_injecao_ano_anterior_gwh', (select PREV_GWH from m where TYPE = 'INJECAO_BATERIAS'),
+  'importacao_comercial_gwh', (select GWH from m where TYPE = 'IMPORTACAO'), 'exportacao_comercial_gwh', (select GWH from m where TYPE = 'EXPORTACAO'),
+  'saldo_importador_acumulado_ano_gwh', (select YTD_GWH from m where TYPE = 'SALDO_IMPORTADOR'),
+  'saldo_importador_acumulado_ano_anterior_gwh', (select PREV_YTD_GWH from m where TYPE = 'SALDO_IMPORTADOR'),
+  'ultimo_mes_com_carvao_texto', REN_MES_TEXTO((select LAST_M from coal)),
+  'carvao_2015_gwh', (select sum(GWH) from CORE.REN_ELEC_BALANCE_MONTHLY where TYPE = 'CARVAO' and year(MONTH) = 2015)
+), array_construct('CORE.REN_ELEC_BALANCE_MONTHLY', 'CORE.REN_ELEC_PEAKS_DAILY');
+
+-- Operação do sistema · Evolução do consumo
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+c as (select * from CORE.REN_ELEC_CONSUMO_MENSAL where MONTH = (select MES from p)),
+y as (select year(MONTH) Y, sum(CONSUMO_GWH) G from CORE.REN_ELEC_MONTHLY where year(MONTH) < (select ANO from p) group by 1 having count(*) = 12),
+s23 as (select GWH_PER_HDD from CORE.REN_ELEC_TEMP_SENSITIVITY where YEAR = 2023),
+s26 as (select GWH_PER_HDD from CORE.REN_ELEC_TEMP_SENSITIVITY where YEAR = (select ANO from p)),
+pr as (select HORA, max(iff(YEAR = 2023, CONSUMO_MW, null)) A, max(iff(YEAR = (select ANO from p), CONSUMO_MW, null)) B from CORE.REN_ELEC_PROFILE_HOURLY group by HORA)
+select 'operacao-eletrica/consumo', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)),
+  'consumo_var_12_meses_pct', (select VAR_12M_PCT from c), 'consumo_var_12_meses_corrigida_pct', (select VAR_12M_CTWD_PCT from c),
+  'consumo_var_acumulada_pct', (select VAR_ANO_PCT from c), 'consumo_var_acumulada_corrigida_pct', (select VAR_ANO_CTWD_PCT from c),
+  'maior_ano_ate_hoje', (select max_by(Y, G) from y), 'maior_ano_ate_hoje_gwh', (select max(G) from y),
+  'menor_ano_desde_2011', (select min_by(Y, G) from y), 'menor_ano_desde_2011_gwh', (select min(G) from y),
+  'gwh_por_grau_dia_aquecimento_2023', (select GWH_PER_HDD from s23), 'gwh_por_grau_dia_aquecimento_ano', (select GWH_PER_HDD from s26),
+  'consumo_medio_13h_primavera_2023_mw', (select A from pr where HORA = 13), 'consumo_medio_13h_primavera_ano_mw', (select B from pr where HORA = 13),
+  'consumo_medio_13h_primavera_var_desde_2023_pct', (select round(100 * (B / A - 1), 1) from pr where HORA = 13),
+  'consumo_medio_21h_primavera_2023_mw', (select A from pr where HORA = 21), 'consumo_medio_21h_primavera_ano_mw', (select B from pr where HORA = 21),
+  'consumo_medio_21h_primavera_var_desde_2023_pct', (select round(100 * (B / A - 1), 1) from pr where HORA = 21)
+), array_construct('CORE.REN_ELEC_CONSUMO_MENSAL', 'CORE.REN_ELEC_MONTHLY', 'CORE.REN_ELEC_TEMP_SENSITIVITY', 'CORE.REN_ELEC_PROFILE_HOURLY');
+
+-- Operação do sistema · Regimes de produção
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+cap as (select TECH, MW from CORE.REN_CAPACITY_MONTHLY where MONTH = (select MES from p)),
+cap0 as (select TECH, MW from CORE.REN_CAPACITY_MONTHLY where MONTH = '2011-01-01'),
+u as (select TYPE, UTIL_PCT from CORE.REN_ELEC_UTILISATION where MONTH = (select MES from p)),
+ub as (select TYPE, max(UTIL_PCT) U, max_by(MONTH, UTIL_PCT) M from CORE.REN_ELEC_UTILISATION where year(MONTH) = (select ANO from p) group by TYPE),
+r as (select TYPE, RECORD_MW, RECORD_DAY from CORE.REN_ELEC_RECORDS)
+select 'operacao-eletrica/regimes', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)),
+  'potencia_total_mw', (select MW from cap where TECH = 'PRODUCAO_TOTAL'), 'potencia_total_2011_mw', (select MW from cap0 where TECH = 'PRODUCAO_TOTAL'),
+  'potencia_solar_instalada_mw', (select MW from cap where TECH = 'SOLAR'), 'potencia_solar_instalada_2011_mw', (select MW from cap0 where TECH = 'SOLAR'),
+  'potencia_solar_aumento_desde_2011_mw', (select MW from cap where TECH = 'SOLAR') - (select MW from cap0 where TECH = 'SOLAR'),
+  'potencia_eolica_instalada_mw', (select MW from cap where TECH = 'EOLICA'), 'potencia_eolica_instalada_2011_mw', (select MW from cap0 where TECH = 'EOLICA'),
+  'potencia_eolica_aumento_desde_2011_mw', (select MW from cap where TECH = 'EOLICA') - (select MW from cap0 where TECH = 'EOLICA'),
+  'potencia_bombagem_mw', (select MW from cap where TECH = 'BOMBAGEM'), 'potencia_bombagem_2011_mw', (select MW from cap0 where TECH = 'BOMBAGEM'),
+  'potencia_carvao_2011_mw', (select MW from cap0 where TECH = 'CARVAO'),
+  'utilizacao_eolica_mes_pct', (select UTIL_PCT from u where TYPE = 'EOLICA'), 'utilizacao_solar_mes_pct', (select UTIL_PCT from u where TYPE = 'SOLAR'),
+  'utilizacao_eolica_melhor_mes_pct', (select U from ub where TYPE = 'EOLICA'), 'utilizacao_eolica_melhor_mes_texto', REN_MES_TEXTO((select M from ub where TYPE = 'EOLICA')),
+  'utilizacao_solar_melhor_mes_pct', (select U from ub where TYPE = 'SOLAR'), 'utilizacao_solar_melhor_mes_texto', REN_MES_TEXTO((select M from ub where TYPE = 'SOLAR')),
+  'ponta_historica_solar_mw', (select RECORD_MW from r where TYPE = 'SOLAR'), 'ponta_historica_solar_dia_texto', REN_DIA((select RECORD_DAY from r where TYPE = 'SOLAR')) || ' de ' || year((select RECORD_DAY from r where TYPE = 'SOLAR')),
+  'ponta_historica_eolica_mw', (select RECORD_MW from r where TYPE = 'EOLICA'), 'ponta_historica_eolica_dia_texto', REN_DIA((select RECORD_DAY from r where TYPE = 'EOLICA')) || ' de ' || year((select RECORD_DAY from r where TYPE = 'EOLICA'))
+), array_construct('CORE.REN_CAPACITY_MONTHLY', 'CORE.REN_ELEC_UTILISATION', 'CORE.REN_ELEC_RECORDS');
+
+-- Mercado e interligações · Preços de mercado
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+s as (select * from CORE.REN_PRICE_MONTHLY_STATS where MONTH = (select MES from p)),
+ytd as (select sum(HOURS_ZERO_OR_LESS) Z, sum(HOURS_NEGATIVE) NG from CORE.REN_PRICE_MONTHLY_STATS where year(MONTH) = (select ANO from p) and MONTH <= (select MES from p)),
+ytd1 as (select sum(HOURS_ZERO_OR_LESS) Z from CORE.REN_PRICE_MONTHLY_STATS where year(MONTH) = (select ANO from p) - 1 and month(MONTH) <= month((select MES from p))),
+hp as (select HORA, PT_AVG from CORE.REN_PRICE_HOURLY_PROFILE where YEAR = (select ANO from p)),
+drv as (select regr_slope(PT_AVG, RENOVAVEL_PCT) SL, regr_r2(PT_AVG, RENOVAVEL_PCT) R2 from CORE.REN_PRICE_DRIVERS_DAILY where year(DAY) = (select ANO from p))
+select 'mercado-eletrico/precos', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p),
+  'preco_medio_mes_eur_mwh', (select PT_AVG from s), 'preco_ponderado_consumo_mes_eur_mwh', (select PT_WEIGHTED from s),
+  'horas_preco_nulo_ou_negativo_ano', round((select Z from ytd)), 'horas_preco_negativo_ano', round((select NG from ytd)),
+  'horas_preco_nulo_ou_negativo_mesmo_periodo_ano_anterior', round((select Z from ytd1)),
+  'hora_mais_barata_ano', (select min_by(HORA, PT_AVG) from hp), 'preco_hora_mais_barata_eur_mwh', round((select min(PT_AVG) from hp), 2),
+  'hora_mais_cara_ano', (select max_by(HORA, PT_AVG) from hp), 'preco_hora_mais_cara_eur_mwh', round((select max(PT_AVG) from hp), 2),
+  'variacao_preco_por_ponto_renovavel_eur_mwh', round((select SL from drv), 2), 'r2_preco_renovavel', round((select R2 from drv), 2)
+), array_construct('CORE.REN_PRICE_MONTHLY_STATS', 'CORE.REN_PRICE_HOURLY_PROFILE', 'CORE.REN_PRICE_DRIVERS_DAILY');
+
+-- Mercado e interligações · Interligações com Espanha
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+pm as (select * from CORE.REN_PRICE_MONTHLY where MONTH = (select MES from p)),
+low as (select MONTH, CAP_IMPORT_MW from CORE.REN_PRICE_MONTHLY where year(MONTH) >= 2023 order by CAP_IMPORT_MW limit 1),
+hp as (select HORA, IMPORT_MW, EXPORT_MW from CORE.REN_EXCHANGE_HOURLY_PROFILE where YEAR = (select ANO from p))
+select 'mercado-eletrico/interligacoes', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)),
+  'capacidade_importacao_mes_mw', (select CAP_IMPORT_MW from pm), 'capacidade_exportacao_mes_mw', (select CAP_EXPORT_MW from pm),
+  'capacidade_importacao_2015_media_mw', (select round(avg(CAP_IMPORT_MW)) from CORE.REN_PRICE_MONTHLY where year(MONTH) = 2015),
+  'capacidade_importacao_minima_mw', (select CAP_IMPORT_MW from low), 'capacidade_importacao_minima_mes_texto', REN_MES_TEXTO((select MONTH from low)),
+  'separacao_mercado_mes_pct', (select SPLIT_PCT from pm),
+  -- The hours come from the profile itself: average physical flows by hour of day (Lisbon time) this year.
+  'hora_maior_importacao_media', (select max_by(HORA, IMPORT_MW) from hp), 'importacao_media_maxima_mw', (select round(max(IMPORT_MW)) from hp),
+  'hora_maior_exportacao_media', (select max_by(HORA, EXPORT_MW) from hp), 'exportacao_media_maxima_mw', (select round(max(EXPORT_MW)) from hp),
+  'horas_do_dia_exportadoras_em_media', (select listagg(HORA || 'h', ', ') within group (order by HORA) from hp where EXPORT_MW > IMPORT_MW),
+  'horas_do_dia_exportadoras_em_media_n', (select count_if(EXPORT_MW > IMPORT_MW) from hp),
+  'linhas_interligacao', (select count(*) from CORE.REN_INTERCONNECTION_LINES),
+  'saldo_importador_2025_gwh', (select sum(GWH) from CORE.REN_ELEC_BALANCE_MONTHLY where TYPE = 'SALDO_IMPORTADOR' and year(MONTH) = 2025),
+  'aumento_capacidade_nova_linha_mw', 1000, 'nova_linha_inaugurada_texto', '2 de julho de 2026', 'minimo_cimeira_iberica_mw', 3000
+), array_construct('CORE.REN_PRICE_MONTHLY', 'CORE.REN_EXCHANGE_HOURLY_PROFILE', 'CORE.REN_INTERCONNECTION_LINES', 'CORE.REN_INTERCONNECTION_FACTS');
+
+-- Mercado e interligações · Serviços de sistema
+insert into REN_PAGE_FACTS
+with b as (select * from CORE.REN_SYSTEM_SERVICES_BALANCING),
+f as (select NOME, VALOR from CORE.REN_SYSTEM_SERVICES_FACTS)
+select 'mercado-eletrico/servicos-sistema', object_construct(
+  'custo_servicos_sistema_2025_eur_mwh', (select VALOR from f where NOME like 'Custo médio ponderado%2025'),
+  'custo_servicos_sistema_2024_eur_mwh', (select VALOR from f where NOME like 'Custo médio ponderado%2024'),
+  'mfrr_2025_subir_gwh', (select SUBIR_GWH from b where PRODUTO = 'mFRR' and YEAR = 2025), 'mfrr_2025_descer_gwh', (select DESCER_GWH from b where PRODUTO = 'mFRR' and YEAR = 2025),
+  'mfrr_2025_preco_subir_eur_mwh', (select PRECO_SUBIR from b where PRODUTO = 'mFRR' and YEAR = 2025), 'mfrr_2025_preco_descer_eur_mwh', (select PRECO_DESCER from b where PRODUTO = 'mFRR' and YEAR = 2025),
+  'terre_2025_subir_gwh', (select SUBIR_GWH from b where PRODUTO = 'TERRE' and YEAR = 2025), 'terre_2025_descer_gwh', (select DESCER_GWH from b where PRODUTO = 'TERRE' and YEAR = 2025),
+  'banda_secundaria_preco_jan_jul_2025_eur_mw_h', (select VALOR from f where NOME like 'Preço médio da banda%'),
+  'afrr_cobertura_desvio_pct', (select VALOR from f where NOME like 'Cobertura do desvio%'),
+  'plataforma_por_ligar', 'PICASSO', 'terre_terminou_texto', '30 de dezembro de 2025',
+  'mfrr_nome', 'reserva de restabelecimento manual (mFRR)', 'terre_nome', 'reserva de substituição (TERRE)'
+), array_construct('CORE.REN_SYSTEM_SERVICES_BALANCING', 'CORE.REN_SYSTEM_SERVICES_FACTS', 'CORE.REN_BALANCING_PLATFORMS');
+
+-- Rede de transporte · Linhas e subestações
+insert into REN_PAGE_FACTS
+with i as (select * from CORE.REN_RNT_INVENTORY), s as (select * from CORE.REN_RNT_SUBSTATIONS where TIPO = 'Subestação')
+select 'rede-transporte/ativos', object_construct(
+  'km_total_2025', (select KM_TOTAL from i where YEAR = 2025), 'km_total_2021', (select KM_TOTAL from i where YEAR = 2021),
+  'km_400_2025', (select KM_400 from i where YEAR = 2025), 'km_400_2021', (select KM_400 from i where YEAR = 2021),
+  'km_220_2025', (select KM_220 from i where YEAR = 2025), 'km_150_2025', (select KM_150 from i where YEAR = 2025),
+  'subestacoes_2025', (select SUBESTACOES from i where YEAR = 2025), 'postos_2025', (select POSTOS from i where YEAR = 2025),
+  'potencia_transformacao_mva_2025', (select MVA from i where YEAR = 2025),
+  'circuitos_de_linha', (select count(*) from CORE.REN_RNT_LINES),
+  -- Ties are real (three substations entered service in 1951), so the oldest is a list of names.
+  'subestacoes_mais_antigas', (select listagg(NOME, ', ') within group (order by NOME) from s where ANO_ENTRADA = (select min(ANO_ENTRADA) from s)),
+  'subestacoes_mais_antigas_ano', (select min(ANO_ENTRADA) from s),
+  'subestacoes_mais_antigas_n', (select count(*) from s where ANO_ENTRADA = (select min(ANO_ENTRADA) from s)),
+  'maior_subestacao_mva', (select max_by(NOME, TRANSFORMACAO_MVA + AUTOTRANSFORMACAO_MVA) from s),
+  'maior_subestacao_mva_valor', (select max(TRANSFORMACAO_MVA + AUTOTRANSFORMACAO_MVA) from s)
+), array_construct('CORE.REN_RNT_INVENTORY', 'CORE.REN_RNT_SUBSTATIONS', 'CORE.REN_RNT_LINES');
+
+-- Rede de transporte · Qualidade de serviço
+insert into REN_PAGE_FACTS
+with q as (select * from CORE.REN_RNT_QOS), s as (select * from CORE.REN_RNT_QOS_SPLIT), a as (select * from CORE.REN_RNT_AVAILABILITY)
+select 'rede-transporte/qualidade', object_construct(
+  -- The total and its split come from one document (ERSE's 2025 report); REN's own total (605,55) is shown on the page as a discrepancy.
+  'tie_2025_total_erse_min', (select round(PROPRIAS + EXCECIONAIS, 2) from s where YEAR = 2025 and INDICADOR = 'TIE_MIN'),
+  'tie_2025_causas_proprias_min', (select PROPRIAS from s where YEAR = 2025 and INDICADOR = 'TIE_MIN'),
+  'tie_2025_eventos_excecionais_min', (select EXCECIONAIS from s where YEAR = 2025 and INDICADOR = 'TIE_MIN'),
+  'enf_2025_total_mwh', (select round(PROPRIAS + EXCECIONAIS, 1) from s where YEAR = 2025 and INDICADOR = 'ENF_MWH'),
+  'enf_2025_causas_proprias_mwh', (select PROPRIAS from s where YEAR = 2025 and INDICADOR = 'ENF_MWH'),
+  'tie_2024_total_min', (select round(PROPRIAS + EXCECIONAIS, 2) from s where YEAR = 2024 and INDICADOR = 'TIE_MIN'),
+  'tie_2023_total_min', (select round(PROPRIAS + EXCECIONAIS, 2) from s where YEAR = 2023 and INDICADOR = 'TIE_MIN'),
+  'tie_2023_eventos_excecionais_min', (select EXCECIONAIS from s where YEAR = 2023 and INDICADOR = 'TIE_MIN'),
+  'disponibilidade_combinada_2025_pct', (select COMBINADA_PCT from a where YEAR = 2025), 'disponibilidade_combinada_2024_pct', (select COMBINADA_PCT from a where YEAR = 2024),
+  'disponibilidade_referencia_pct', 97.5, 'disponibilidade_linhas_2025_pct', (select LINHAS_PCT from a where YEAR = 2025),
+  'disponibilidade_transformadores_2025_pct', (select TRANSFORMADORES_PCT from a where YEAR = 2025),
+  'sem_incumprimentos_padroes_individuais_desde', 2004
+), array_construct('CORE.REN_RNT_QOS', 'CORE.REN_RNT_QOS_SPLIT', 'CORE.REN_RNT_AVAILABILITY');
+
+-- Rede de transporte · Incidentes
+insert into REN_PAGE_FACTS
+with i as (select * from CORE.REN_RNT_INCIDENTS), b as (select * from CORE.REN_RNT_BLACKOUT_FACTS)
+select 'rede-transporte/incidentes', object_construct(
+  'incidentes_com_impacto_na_rnt_2025', (select TOTAL from i where YEAR = 2025), 'incidentes_com_impacto_na_rnt_2024', (select TOTAL from i where YEAR = 2024),
+  'incidentes_2025_com_origem_na_rede_de_muito_alta_tensao', (select ORIGEM_MAT from i where YEAR = 2025),
+  'defeitos_100km_2025', (select DEFEITOS_100KM from i where YEAR = 2025), 'defeitos_100km_2024', (select DEFEITOS_100KM from i where YEAR = 2024),
+  'causa_principal_2025', (select CAUSA from CORE.REN_RNT_INCIDENT_CAUSES where YEAR = 2025), 'causa_principal_2025_pct_dos_incidentes_com_repercussao_na_rnt', (select PCT from CORE.REN_RNT_INCIDENT_CAUSES where YEAR = 2025),
+  'apagao_dia_texto', '28 de abril de 2025', 'apagao_hora_impacto', '11:33', 'apagao_reposicao_completa_hora', '23:22',
+  'apagao_enf_mwh', (select VALOR from b where NOME = 'Energia não fornecida na rede de transporte'),
+  'apagao_pontos_entrega', (select VALOR from b where NOME = 'Pontos de entrega interrompidos'),
+  'apagao_horas_ate_reposicao_entsoe', (select VALOR from b where NOME like 'Horas até%')
+), array_construct('CORE.REN_RNT_INCIDENTS', 'CORE.REN_RNT_INCIDENT_CAUSES', 'CORE.REN_RNT_BLACKOUT', 'CORE.REN_RNT_BLACKOUT_FACTS');
+
+-- Rede de transporte · Capacidade de receção
+insert into REN_PAGE_FACTS
+with c as (select * from CORE.REN_RNT_CAPACITY_COMMITTED), a as (select * from CORE.REN_RNT_CAPACITY_ATTRIBUTABLE)
+select 'rede-transporte/capacidade', object_construct(
+  'capacidade_ainda_atribuivel_mva', (select sum(MVA) from a),
+  'reserva_sines_mva', (select MVA from a where ORD = 2), 'com_pdirt_2025_2034_mva', (select MVA from a where ORD = 5),
+  'tapada_outeiro_mva', (select MVA from a where ORD = 4),
+  'ja_comprometida_por_ligar_mva', (select sum(ATRIBUIDA_MVA) from c), 'ja_comprometida_upp_upac_mva', (select sum(UPP_UPAC_MVA) from c),
+  'instalacao_com_mais_capacidade_comprometida', (select max_by(INSTALACAO, ATRIBUIDA_MVA) from c), 'instalacao_com_mais_capacidade_comprometida_mva', (select max(ATRIBUIDA_MVA) from c),
+  'leilao_2026_armazenamento_limite_mva', 750, 'leilao_2026_renovavel_armazenamento_limite_mva', 300,
+  'leilao_2026_candidaturas_fecham_texto', '22 de dezembro de 2026'
+), array_construct('CORE.REN_RNT_CAPACITY_ATTRIBUTABLE', 'CORE.REN_RNT_CAPACITY_COMMITTED', 'CORE.REN_RNT_AUCTION_LOTS');
+
+-- The readings: a title and two points per page, written from the page's facts only, then checked and rewritten once.
+create or replace table REN_PAGE_PROMPTS as
+select ROUTE, FACTS, SOURCES,
+  'És o analista da REN que escreve a leitura curta da página «' || ROUTE || '» do portal REN Insights. A REN opera as redes de transporte e gere o sistema elétrico; não compra nem vende energia.\n' ||
+  'Regras, sem exceção:\n' ||
+  '- Português de Portugal, nunca do Brasil, com a ortografia do Acordo de 1990 (eletricidade, elétrico, ação; nunca electricidade, acção).\n' ||
+  '- Cada número que escreveres tem de ser igual a um valor dos factos, com a mesma precisão. Não calcules diferenças, rácios nem percentagens novas.\n' ||
+  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3). Unidades: GWh, MW, MVA, km, €/MWh, %, minutos. Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir.\n' ||
+  '- Usa cada facto com o significado do seu nome: um valor de potência instalada não é um crescimento, a ponta de uma linha não é a ponta do consumo, uma média não é um máximo.\n' ||
+  '- ' || case ROUTE
+      when 'operacao-eletrica/balanco-diario' then 'Cada ponta é o máximo dessa linha no dia, à sua própria hora; só a ponta do consumo é a ponta do sistema.'
+      when 'operacao-eletrica/balanco-mensal' then 'O mês compara-se com o mesmo mês do ano anterior; o acumulado vai de janeiro ao fim do mês.'
+      when 'operacao-eletrica/consumo' then 'A variação corrigida retira o efeito da temperatura e dos dias úteis; quando deres uma variação corrigida, diz que é corrigida, e no título prefere a variação em bruto com a corrigida ao lado. O perfil de primavera é o consumo médio de cada hora nos dias úteis de abril e maio: não são pontas.'
+      when 'operacao-eletrica/regimes' then 'A utilização é a produção do mês a dividir pela potência instalada vezes as horas do mês (definição da REN).'
+      when 'mercado-eletrico/precos' then 'A REN não compra nem vende energia; a hora mais barata e a mais cara são médias por hora do dia em todo o ano.'
+      when 'mercado-eletrico/interligacoes' then 'As médias por hora são trocas físicas médias do ano; a capacidade é a capacidade comercial oferecida ao mercado.'
+      when 'mercado-eletrico/servicos-sistema' then 'mFRR é a reserva de restabelecimento manual; aFRR, a automática (a antiga regulação secundária); TERRE, a reserva de substituição. Usa estes nomes.'
+      when 'rede-transporte/ativos' then 'Os dados são do inventário publicado da RNT no fim de cada ano.'
+      when 'rede-transporte/qualidade' then 'Em 2025, quase toda a ENF e o TIE vêm do apagão de 28 de abril, um evento excecional aprovado pela ERSE. Causas próprias (imputáveis à REN) e eventos excecionais são parcelas separadas do total: as causas próprias nunca são uma parte dos eventos excecionais.'
+      when 'rede-transporte/incidentes' then 'Os incidentes são os incidentes com impacto na RNT, de todas as origens; os com origem na rede de muito alta tensão (MAT) são uma parte deles. A percentagem da causa principal é, nas palavras da REN, «dos incidentes com repercussão na RNT»: não a apliques só aos de origem MAT. O apagão teve origem em Espanha, segundo a ERSE e a ENTSO-E.'
+      when 'rede-transporte/capacidade' then 'A capacidade ainda atribuível e a já comprometida (atribuída, à espera de ligação) são conjuntos diferentes: nunca apresentes uma como parte da outra. PDIRT é o Plano de Desenvolvimento e Investimento da Rede de Transporte; o PDIRT 2025-2034 ainda está por aprovar, por isso os seus reforços são propostos. Não expandas outras siglas.'
+      else '' end || '\n' ||
+  '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro.\n' ||
+  '- Voz institucional, sem primeira pessoa do singular. Sem nomes de empresas de tecnologia.\n' ||
+  '- "titulo": a leitura principal, uma frase até 100 caracteres.\n' ||
+  '- "pontos": exatamente 2 frases curtas, cada uma com números, até 200 caracteres cada.\n' ||
+  'Factos (JSON):\n' || to_varchar(FACTS) PROMPT
+from REN_PAGE_FACTS;
+
+create or replace table REN_PAGE_READINGS as
+select ROUTE, FACTS, SOURCES, PROMPT,
+  AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))) READING,
+  0 RETRIES, current_timestamp() GENERATED_AT
+from REN_PAGE_PROMPTS;
+
+update REN_PAGE_READINGS set READING = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))), GENERATED_AT = current_timestamp()
+where READING:titulo is null;
+update REN_PAGE_READINGS set READING = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))), GENERATED_AT = current_timestamp()
+where READING:titulo is null;
+
+create or replace view REN_PAGE_READINGS_CHECK as
+select ROUTE, REN_UNGROUNDED(READING:titulo::string || ' ' || array_to_string(READING:pontos, ' '), FACTS) BAD from REN_PAGE_READINGS;
+
+update REN_PAGE_READINGS r set
+  READING = AI_COMPLETE(model => 'claude-sonnet-4-5',
+    prompt => r.PROMPT || '\nNa versão anterior escreveste números que não estão nos factos: ' || array_to_string(c.BAD, '; ') || '. Reescreve sem esses números, usando só valores exatos dos factos.',
+    response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))),
+  RETRIES = 1, GENERATED_AT = current_timestamp()
+from REN_PAGE_READINGS_CHECK c
+where c.ROUTE = r.ROUTE and array_size(c.BAD) > 0;
 
 -- ---------- Views for the semantic view (Portuguese names: the agent answers in Portuguese) ----------
 create or replace view REN_V_ELEC_DIARIO as
@@ -274,6 +568,7 @@ create or replace view REN_V_ELEC_MENSAL as
 select m.MONTH MES, m.CONSUMO_GWH, m.HIDRICA_GWH, m.EOLICA_GWH, m.SOLAR_GWH, m.BIOMASSA_GWH, m.GAS_NATURAL_GWH, m.RENOVAVEL_GWH, m.NAO_RENOVAVEL_GWH,
   m.SALDO_IMPORTADOR_GWH, m.IMPORTACAO_GWH, m.EXPORTACAO_GWH, m.ABASTECIMENTO_GWH, m.RENOVAVEL_PCT, m.SALDO_IMPORTADOR_PCT,
   c.VAR_MES_PCT CONSUMO_VAR_HOMOLOGA_PCT, c.VAR_MES_CTWD_PCT CONSUMO_VAR_CORRIGIDA_PCT, c.VAR_ANO_PCT CONSUMO_VAR_ACUMULADA_PCT,
+  c.VAR_ANO_CTWD_PCT CONSUMO_VAR_ACUMULADA_CORRIGIDA_PCT, c.VAR_12M_PCT CONSUMO_VAR_12M_PCT, c.VAR_12M_CTWD_PCT CONSUMO_VAR_12M_CORRIGIDA_PCT,
   p.PT_AVG PRECO_MEDIO_PT, p.ES_AVG PRECO_MEDIO_ES, p.SPLIT_PCT SEPARACAO_MERCADO_PCT, p.CAP_IMPORT_MW CAPACIDADE_IMPORTACAO_MW
 from CORE.REN_ELEC_MONTHLY m
 left join CORE.REN_ELEC_CONSUMO_MENSAL c on c.MONTH = m.MONTH
@@ -317,6 +612,106 @@ select 2026 ANO, round(TOTAL_2026_GWH) PROJECAO_GWH, round(TOTAL_2026_LOW_GWH) P
   TOTAL_2025_GWH CONSUMO_2025_GWH, VAR_PCT PROJECAO_VAR_PCT, JAN_NOV_GWH CONSUMO_PUBLICADO_GWH, DEC_ACTUAL_DAYS DIAS_DEZEMBRO_PUBLICADOS
 from ML.REN_PROJECTION_2026;
 
+-- ---------- Eletricidade: views for the semantic view ----------
+create or replace view REN_V_BALANCO_DIARIO as
+select b.DAY DIA, r.ORD ORDEM, r.LABEL LINHA, b.TYPE TIPO, b.GWH ENERGIA_GWH, b.PEAK_MW PONTA_MW, b.PEAK_AT HORA_PONTA,
+  b.EQ_DAY_GWH DIA_EQUIVALENTE_ANO_ANTERIOR_GWH, b.MTD_GWH ACUMULADO_MES_GWH, b.MTD_PREV_GWH ACUMULADO_MES_ANO_ANTERIOR_GWH
+from CORE.REN_ELEC_BALANCE_DAILY b join CORE.REN_BALANCE_ROWS r on r.TYPE = b.TYPE;
+
+create or replace view REN_V_BALANCO_MENSAL as
+select b.MONTH MES, r.ORD ORDEM, r.LABEL LINHA, b.TYPE TIPO, b.GWH ENERGIA_GWH, b.PEAK_MW PONTA_MW, b.PEAK_AT DIA_HORA_PONTA,
+  b.YTD_GWH ACUMULADO_ANO_GWH, b.PREV_GWH MES_ANO_ANTERIOR_GWH, b.PREV_YTD_GWH ACUMULADO_ANO_ANTERIOR_GWH
+from CORE.REN_ELEC_BALANCE_MONTHLY b join CORE.REN_BALANCE_ROWS r on r.TYPE = b.TYPE;
+
+create or replace view REN_V_PONTAS as
+select p.DAY DIA, p.PEAK_MW PONTA_CONSUMO_MW, p.PEAK_AT HORA_PONTA, f.FORECAST PONTA_PREVISTA_MW, f.LOWER_BOUND PONTA_PREVISTA_MIN_MW, f.UPPER_BOUND PONTA_PREVISTA_MAX_MW
+from (select DAY, PEAK_MW, PEAK_AT from CORE.REN_ELEC_PEAK_DAILY union all select DAY, null, null from ML.REN_PEAK_FC where DAY > (select max(DAY) from CORE.REN_ELEC_PEAK_DAILY)) p
+left join ML.REN_PEAK_FC f on f.DAY = p.DAY;
+
+create or replace view REN_V_RECORDES as
+select r.LABEL LINHA, c.TYPE TIPO, c.RECORD_MW PONTA_HISTORICA_MW, c.RECORD_DAY DIA_PONTA, c.RECORD_AT HORA_PONTA
+from CORE.REN_ELEC_RECORDS c join CORE.REN_BALANCE_ROWS r on r.TYPE = c.TYPE;
+
+create or replace view REN_V_UTILIZACAO as
+select MONTH MES, TYPE TECNOLOGIA, MW POTENCIA_MW, GWH PRODUCAO_GWH, UTIL_PCT UTILIZACAO_PCT from CORE.REN_ELEC_UTILISATION;
+
+create or replace view REN_V_PRECOS_MENSAIS as
+select s.MONTH MES, s.PT_AVG PRECO_MEDIO_PT, s.PT_WEIGHTED PRECO_PONDERADO_CONSUMO, s.HOURS_ZERO_OR_LESS HORAS_PRECO_NULO_OU_NEGATIVO,
+  s.HOURS_NEGATIVE HORAS_PRECO_NEGATIVO, s.HOURS_200_PLUS HORAS_PRECO_200_OU_MAIS, s.PT_MIN PRECO_MINIMO_PT, s.PT_MAX PRECO_MAXIMO_PT, s.SPLIT_PCT SEPARACAO_MERCADO_PCT,
+  m.ES_AVG PRECO_MEDIO_ES, m.PT_VAZIO PRECO_VAZIO_PT, m.PT_FORA_VAZIO PRECO_FORA_VAZIO_PT, m.CAP_IMPORT_MW CAPACIDADE_IMPORTACAO_MW, m.CAP_EXPORT_MW CAPACIDADE_EXPORTACAO_MW
+from CORE.REN_PRICE_MONTHLY_STATS s left join CORE.REN_PRICE_MONTHLY m on m.MONTH = s.MONTH;
+
+create or replace view REN_V_PERFIL_PRECOS as
+select YEAR ANO, HORA, PT_AVG PRECO_MEDIO_PT, PCT_ZERO_OR_LESS PCT_PRECO_NULO_OU_NEGATIVO from CORE.REN_PRICE_HOURLY_PROFILE;
+
+create or replace view REN_V_TROCAS_DIARIAS as
+select DAY DIA, IMPORT_GWH IMPORTACAO_FISICA_GWH, EXPORT_GWH EXPORTACAO_FISICA_GWH, IMPORT_PEAK_MW PONTA_IMPORTACAO_MW, EXPORT_PEAK_MW PONTA_EXPORTACAO_MW,
+  PCT_QH_EXPORTING PCT_QUARTOS_HORA_EXPORTADOR, SPLIT_PCT SEPARACAO_MERCADO_PCT
+from CORE.REN_EXCHANGE_DAILY;
+
+create or replace view REN_V_PERFIL_TROCAS as
+select YEAR ANO, HORA, IMPORT_MW IMPORTACAO_MEDIA_MW, EXPORT_MW EXPORTACAO_MEDIA_MW, PCT_EXPORTING PCT_TEMPO_EXPORTADOR from CORE.REN_EXCHANGE_HOURLY_PROFILE;
+
+create or replace view REN_V_INTERLIGACOES as select LINHA, KV, ZONA, EM_SERVICO from CORE.REN_INTERCONNECTION_LINES;
+
+create or replace view REN_V_RNT_INVENTARIO as
+select YEAR ANO, KM_TOTAL, KM_400, KM_220, KM_150, MVA POTENCIA_TRANSFORMACAO_MVA, SUBESTACOES, POSTOS from CORE.REN_RNT_INVENTORY;
+
+create or replace view REN_V_RNT_SUBESTACOES as
+select NOME, SIGLA, ANO_ENTRADA, CONCELHO, TENSOES, TIPO, TRANSFORMACAO_MVA, AUTOTRANSFORMACAO_MVA, TRANSFORMACAO_MVA + AUTOTRANSFORMACAO_MVA POTENCIA_MVA,
+  PAINEIS_400 + PAINEIS_220 + PAINEIS_150 + PAINEIS_60 PAINEIS
+from CORE.REN_RNT_SUBSTATIONS;
+
+-- Parallel circuits share their two ends, so each circuit gets a number.
+create or replace view REN_V_RNT_LINHAS as
+select INICIAL || ' – ' || FINAL || iff(count(*) over (partition by INICIAL, FINAL) > 1, ' (circuito ' || row_number() over (partition by INICIAL, FINAL order by KM, CONDUTOR) || ')', '') LINHA,
+  INICIAL, FINAL, CONDUTOR, KM, KV, MVA_INVERNO, MVA_VERAO from CORE.REN_RNT_LINES;
+
+create or replace view REN_V_RNT_QUALIDADE as
+select q.YEAR ANO, q.ENF_MWH, q.TIE_MIN, q.SAIFI, q.SAIDI_MIN, q.MAIFI, q.TCD_PCT DISPONIBILIDADE_COMBINADA_PCT,
+  t.PROPRIAS TIE_CAUSAS_PROPRIAS_MIN, t.EXCECIONAIS TIE_EVENTOS_EXCECIONAIS_MIN, round(t.PROPRIAS + t.EXCECIONAIS, 2) TIE_TOTAL_ERSE_MIN,
+  e.PROPRIAS ENF_CAUSAS_PROPRIAS_MWH, e.EXCECIONAIS ENF_EVENTOS_EXCECIONAIS_MWH, round(e.PROPRIAS + e.EXCECIONAIS, 1) ENF_TOTAL_ERSE_MWH
+from CORE.REN_RNT_QOS q
+left join CORE.REN_RNT_QOS_SPLIT t on t.YEAR = q.YEAR and t.INDICADOR = 'TIE_MIN'
+left join CORE.REN_RNT_QOS_SPLIT e on e.YEAR = q.YEAR and e.INDICADOR = 'ENF_MWH';
+
+create or replace view REN_V_RNT_INCIDENTES as
+select YEAR ANO, TOTAL INCIDENTES, ORIGEM_MAT INCIDENTES_ORIGEM_MAT, ORIGEM_AT_RNT INCIDENTES_ORIGEM_AT, REDES_EXTERNAS INCIDENTES_REDES_EXTERNAS, DEFEITOS_100KM
+from CORE.REN_RNT_INCIDENTS;
+
+create or replace view REN_V_RNT_APAGAO as select AT_LISBOA MOMENTO, FONTE, EVENTO from CORE.REN_RNT_BLACKOUT;
+
+create or replace view REN_V_CAPACIDADE_RECECAO as
+select INSTALACAO, ATRIBUIDA_MVA CAPACIDADE_COMPROMETIDA_MVA, UPP_UPAC_MVA CAPACIDADE_UPP_UPAC_MVA from CORE.REN_RNT_CAPACITY_COMMITTED;
+
+create or replace view REN_V_SERVICOS_SISTEMA as
+select PRODUTO, YEAR ANO, SUBIR_GWH ENERGIA_SUBIR_GWH, DESCER_GWH ENERGIA_DESCER_GWH, PRECO_SUBIR PRECO_MEDIO_SUBIR, PRECO_DESCER PRECO_MEDIO_DESCER
+from CORE.REN_SYSTEM_SERVICES_BALANCING;
+
+-- Quarter-hour flows of the last 45 days: when pumped storage and batteries charged and gave back.
+create or replace view REN_V_ARMAZENAMENTO_QH as
+select DAY DIA, HHMM QUARTO_HORA, CONSUMO CONSUMO_MW, HIDRICA HIDRICA_MW, BOMBAGEM CONSUMO_BOMBAGEM_MW, SOLAR SOLAR_MW, EOLICA EOLICA_MW,
+  INJECAO_BATERIAS INJECAO_BATERIAS_MW, CARGA_BATERIAS CARGA_BATERIAS_MW
+from CORE.REN_ELEC_FLEX_QH;
+
+create or replace view REN_V_PERFIL_PRIMAVERA as
+select YEAR ANO, HORA, CONSUMO_MW, SOLAR_MW, DAYS DIAS from CORE.REN_ELEC_PROFILE_HOURLY;
+
+create or replace view REN_V_SENSIBILIDADE_TEMPERATURA as
+select YEAR ANO, GWH_PER_HDD GWH_POR_GRAU_DIA_AQUECIMENTO, R2_HDD R2, GWH_PER_CDD GWH_POR_GRAU_DIA_ARREFECIMENTO, DAYS DIAS_UTEIS from CORE.REN_ELEC_TEMP_SENSITIVITY;
+
+-- Figures quoted from the publications, each with its document.
+create or replace view REN_V_FACTOS_PUBLICADOS as
+select 'Interligações' TEMA, NOME, VALOR, UNIDADE, URL FONTE from CORE.REN_INTERCONNECTION_FACTS
+union all select 'Serviços de sistema', NOME, VALOR, UNIDADE, URL from CORE.REN_SYSTEM_SERVICES_FACTS
+union all select 'Apagão de 28 de abril de 2025', NOME, VALOR, UNIDADE, URL from CORE.REN_RNT_BLACKOUT_FACTS where VALOR is not null;
+
+create or replace view REN_V_CAPACIDADE_ATRIBUIVEL as
+select ORD ORDEM, DESCRICAO ORIGEM, MVA, HORIZONTE from CORE.REN_RNT_CAPACITY_ATTRIBUTABLE;
+
+create or replace view REN_V_PLATAFORMAS as
+select PLATAFORMA, PRODUTO, LIGADA_EM, TERMINADA_EM, ESTADO from CORE.REN_BALANCING_PLATFORMS;
+
 -- ---------- Semantic view ----------
 create or replace semantic view REN_INSIGHTS_SV
   tables (
@@ -329,7 +724,31 @@ create or replace semantic view REN_INSIGHTS_SV
     previsao as REN_V_PREVISAO primary key (DIA, SERIE) comment = 'Previsões Snowflake ML do consumo de eletricidade (D+1 a D+28) e de gás convencional (D+1 a D+14), GWh, com intervalo de 80%',
     alertas as REN_V_ALERTAS primary key (ALERTA_ID) comment = 'Alertas dos agentes REN Insights: em aberto e encerrados nos últimos 90 dias, com resumo, ação recomendada e verificação',
     modelos as REN_V_MODELOS primary key (MODELO) comment = 'Registo dos modelos Snowflake ML: finalidade, dados de treino, erro MAPE e cobertura do intervalo de 80%',
-    projecao as REN_V_PROJECAO primary key (ANO) comment = 'Projeção do consumo de eletricidade de 2026: meses publicados mais a previsão até 31 de dezembro'
+    projecao as REN_V_PROJECAO primary key (ANO) comment = 'Projeção do consumo de eletricidade de 2026: meses publicados mais a previsão até 31 de dezembro',
+    bdia as REN_V_BALANCO_DIARIO primary key (DIA, TIPO) comment = 'Balanço energético diário da REN, linha a linha (produção por fonte, armazenamento, trocas, consumo), últimos 45 dias: energia em GWh, ponta em MW e hora, dia equivalente do ano anterior, acumulado do mês',
+    bmes as REN_V_BALANCO_MENSAL primary key (MES, TIPO) comment = 'Balanço energético mensal da REN desde janeiro de 2011, linha a linha: energia do mês e acumulado do ano, os mesmos períodos do ano anterior e a ponta do mês (MW, desde 2023)',
+    pontas as REN_V_PONTAS primary key (DIA) comment = 'Ponta diária do consumo de eletricidade (MW e hora) desde 2023 e a previsão Snowflake ML da ponta para os próximos 14 dias, com intervalo de 80%',
+    recordes as REN_V_RECORDES primary key (TIPO) comment = 'Ponta máxima de cada linha do balanço (MW, dia e hora) na série quarto-horária do Data Hub, que começa em 2023. Para o consumo, a eólica, a solar, a bombagem e a produção total coincidem com as pontas históricas que a REN publica, verificadas em cada atualização',
+    utilizacao as REN_V_UTILIZACAO primary key (MES, TECNOLOGIA) comment = 'Utilização da potência instalada por tecnologia e mês, definição da REN: produção do mês / (potência x horas do mês), %',
+    precosm as REN_V_PRECOS_MENSAIS primary key (MES) comment = 'Preços do mercado diário por mês desde 2023: média (definição da REN), média ponderada pelo consumo, horas com preço nulo ou negativo, separação de mercado e capacidade de interligação',
+    perfilp as REN_V_PERFIL_PRECOS primary key (ANO, HORA) comment = 'Preço médio do mercado diário por hora do dia (hora de Lisboa) e ano',
+    trocas as REN_V_TROCAS_DIARIAS primary key (DIA) comment = 'Trocas físicas com Espanha por dia: importação e exportação em GWh, pontas em MW, quartos de hora exportadores',
+    perfilt as REN_V_PERFIL_TROCAS primary key (ANO, HORA) comment = 'Importação e exportação física média por hora do dia e ano, MW',
+    interlig as REN_V_INTERLIGACOES primary key (LINHA) comment = 'Linhas de interligação Portugal-Espanha: as nove em serviço no fim de 2025 e Ponte de Lima-Fontefría, inaugurada a 2 de julho de 2026',
+    rnt as REN_V_RNT_INVENTARIO primary key (ANO) comment = 'Inventário da Rede Nacional de Transporte no fim de cada ano, 2021 a 2025: km por tensão, potência de transformação, subestações e postos (relatórios de qualidade da REN)',
+    subest as REN_V_RNT_SUBESTACOES primary key (SIGLA) comment = 'Subestações e postos de corte da RNT a 31-12-2025, com concelho, ano de entrada em serviço, tensões e potência (Caracterização da RNT, Anexo A)',
+    linhas as REN_V_RNT_LINHAS primary key (LINHA) comment = 'Circuitos de linha da RNT a 31-12-2025 com comprimento, tensão e capacidade térmica de inverno e de verão (Caracterização da RNT, Anexo B)',
+    qualidade as REN_V_RNT_QUALIDADE primary key (ANO) comment = 'Qualidade de serviço da RNT, 2021 a 2025: ENF, TIE, SAIFI, SAIDI, MAIFI e disponibilidade combinada (relatórios da REN), e a separação entre causas próprias e eventos excecionais com o respetivo total (relatórios da ERSE)',
+    incidentes as REN_V_RNT_INCIDENTES primary key (ANO) comment = 'Incidentes com impacto na RNT por origem e defeitos por 100 km de linha aérea, 2021 a 2025',
+    apagao as REN_V_RNT_APAGAO primary key (MOMENTO) comment = 'Cronologia da reposição do sistema português depois do apagão ibérico de 28 de abril de 2025, hora de Lisboa',
+    rececao as REN_V_CAPACIDADE_RECECAO primary key (INSTALACAO) comment = 'Capacidade atribuída ou comprometida a nova produção que ainda não estava ligada a 31-12-2025, por instalação da RNT, MVA (Caracterização da RNT, Anexo N)',
+    servicos as REN_V_SERVICOS_SISTEMA primary key (PRODUTO, ANO) comment = 'Energia de regulação ativada em Portugal (mFRR, TERRE) por sentido, GWh, e preço médio, €/MWh, 2024 e 2025 (relatórios de mercado da ERSE)',
+    armaz as REN_V_ARMAZENAMENTO_QH primary key (DIA, QUARTO_HORA) comment = 'Quarto de hora a quarto de hora, últimos 45 dias: consumo, hídrica, consumo em bombagem, solar, eólica e baterias, MW médios. Use para saber a que horas houve bombagem ou carga de baterias',
+    primavera as REN_V_PERFIL_PRIMAVERA primary key (ANO, HORA) comment = 'Consumo médio e solar por hora do dia (hora de Lisboa), dias úteis de abril e maio, por ano, MW',
+    sensib as REN_V_SENSIBILIDADE_TEMPERATURA primary key (ANO) comment = 'Sensibilidade do consumo de um dia útil à temperatura, por ano: GWh por grau-dia de aquecimento (base 16 °C) e de arrefecimento (base 22 °C), regressão sobre os dias úteis',
+    publicados as REN_V_FACTOS_PUBLICADOS primary key (NOME) comment = 'Valores publicados pela REN, ERSE e ENTSO-E: custo dos serviços de sistema, capacidade de interligação de 2025, margens da reserva mFRR e números do apagão de 2025',
+    atribuivel as REN_V_CAPACIDADE_ATRIBUIVEL primary key (ORDEM) comment = 'Capacidade de receção de nova produção que ainda pode ser atribuída na RNT, por origem, MVA (Caracterização da RNT de 2025); diferente da capacidade já comprometida',
+    plataformas as REN_V_PLATAFORMAS primary key (PLATAFORMA) comment = 'Plataformas europeias de energia de balanço: produto, data de ligação de Portugal e estado'
   )
   facts (
     elec.consumo_f as CONSUMO_GWH, elec.corrigido_f as CONSUMO_CORRIGIDO_GWH, elec.hidrica_f as HIDRICA_GWH, elec.eolica_f as EOLICA_GWH,
@@ -346,7 +765,33 @@ create or replace semantic view REN_INSIGHTS_SV
     potencia.mw_f as MW,
     previsao.previsao_f as PREVISAO_GWH, previsao.minimo_f as MINIMO_GWH, previsao.maximo_f as MAXIMO_GWH,
     alertas.dias_f as DIAS,
-    projecao.projecao_f as PROJECAO_GWH
+    projecao.projecao_f as PROJECAO_GWH,
+    bdia.bd_energia_f as ENERGIA_GWH, bdia.bd_ponta_f as PONTA_MW, bdia.bd_eq_f as DIA_EQUIVALENTE_ANO_ANTERIOR_GWH, bdia.bd_mtd_f as ACUMULADO_MES_GWH, bdia.bd_mtd1_f as ACUMULADO_MES_ANO_ANTERIOR_GWH,
+    bmes.bm_energia_f as ENERGIA_GWH, bmes.bm_ponta_f as PONTA_MW, bmes.bm_ytd_f as ACUMULADO_ANO_GWH, bmes.bm_prev_f as MES_ANO_ANTERIOR_GWH, bmes.bm_ytd1_f as ACUMULADO_ANO_ANTERIOR_GWH,
+    pontas.pk_real_f as PONTA_CONSUMO_MW, pontas.pk_prev_f as PONTA_PREVISTA_MW, pontas.pk_min_f as PONTA_PREVISTA_MIN_MW, pontas.pk_max_f as PONTA_PREVISTA_MAX_MW,
+    recordes.rc_mw_f as PONTA_HISTORICA_MW,
+    utilizacao.ut_mw_f as POTENCIA_MW, utilizacao.ut_gwh_f as PRODUCAO_GWH, utilizacao.ut_pct_f as UTILIZACAO_PCT,
+    precosm.pm_medio_f as PRECO_MEDIO_PT, precosm.pm_pond_f as PRECO_PONDERADO_CONSUMO, precosm.pm_nulo_f as HORAS_PRECO_NULO_OU_NEGATIVO, precosm.pm_neg_f as HORAS_PRECO_NEGATIVO,
+    precosm.pm_200_f as HORAS_PRECO_200_OU_MAIS, precosm.pm_sep_f as SEPARACAO_MERCADO_PCT, precosm.pm_es_f as PRECO_MEDIO_ES, precosm.pm_cimp_f as CAPACIDADE_IMPORTACAO_MW, precosm.pm_cexp_f as CAPACIDADE_EXPORTACAO_MW,
+    perfilp.pp_preco_f as PRECO_MEDIO_PT, perfilp.pp_nulo_f as PCT_PRECO_NULO_OU_NEGATIVO,
+    trocas.tr_imp_f as IMPORTACAO_FISICA_GWH, trocas.tr_exp_f as EXPORTACAO_FISICA_GWH, trocas.tr_pimp_f as PONTA_IMPORTACAO_MW, trocas.tr_pexp_f as PONTA_EXPORTACAO_MW,
+    perfilt.pt_imp_f as IMPORTACAO_MEDIA_MW, perfilt.pt_exp_f as EXPORTACAO_MEDIA_MW, perfilt.pt_pct_f as PCT_TEMPO_EXPORTADOR,
+    interlig.il_kv_f as KV,
+    rnt.rn_km_f as KM_TOTAL, rnt.rn_400_f as KM_400, rnt.rn_220_f as KM_220, rnt.rn_150_f as KM_150, rnt.rn_mva_f as POTENCIA_TRANSFORMACAO_MVA, rnt.rn_sub_f as SUBESTACOES, rnt.rn_pos_f as POSTOS,
+    subest.se_mva_f as POTENCIA_MVA, subest.se_paineis_f as PAINEIS,
+    linhas.ln_km_f as KM, linhas.ln_inv_f as MVA_INVERNO, linhas.ln_ver_f as MVA_VERAO,
+    qualidade.qs_enf_f as ENF_MWH, qualidade.qs_tie_f as TIE_MIN, qualidade.qs_saifi_f as SAIFI, qualidade.qs_saidi_f as SAIDI_MIN, qualidade.qs_tcd_f as DISPONIBILIDADE_COMBINADA_PCT,
+    qualidade.qs_tiep_f as TIE_CAUSAS_PROPRIAS_MIN, qualidade.qs_tiee_f as TIE_EVENTOS_EXCECIONAIS_MIN,
+    incidentes.in_total_f as INCIDENTES, incidentes.in_mat_f as INCIDENTES_ORIGEM_MAT, incidentes.in_def_f as DEFEITOS_100KM,
+    rececao.rr_mva_f as CAPACIDADE_COMPROMETIDA_MVA, rececao.rr_upp_f as CAPACIDADE_UPP_UPAC_MVA,
+    servicos.sv_subir_f as ENERGIA_SUBIR_GWH, servicos.sv_descer_f as ENERGIA_DESCER_GWH, servicos.sv_psubir_f as PRECO_MEDIO_SUBIR, servicos.sv_pdescer_f as PRECO_MEDIO_DESCER,
+    qualidade.qs_tiet_f as TIE_TOTAL_ERSE_MIN, qualidade.qs_enfp_f as ENF_CAUSAS_PROPRIAS_MWH, qualidade.qs_enft_f as ENF_TOTAL_ERSE_MWH,
+    armaz.ar_consumo_f as CONSUMO_MW, armaz.ar_hidrica_f as HIDRICA_MW, armaz.ar_bombagem_f as CONSUMO_BOMBAGEM_MW, armaz.ar_solar_f as SOLAR_MW,
+    armaz.ar_eolica_f as EOLICA_MW, armaz.ar_binj_f as INJECAO_BATERIAS_MW, armaz.ar_bcarga_f as CARGA_BATERIAS_MW,
+    primavera.pv_consumo_f as CONSUMO_MW, primavera.pv_solar_f as SOLAR_MW,
+    sensib.sb_hdd_f as GWH_POR_GRAU_DIA_AQUECIMENTO, sensib.sb_cdd_f as GWH_POR_GRAU_DIA_ARREFECIMENTO, sensib.sb_r2_f as R2,
+    publicados.pb_valor_f as VALOR,
+    atribuivel.at_mva_f as MVA
   )
   dimensions (
     elec.dia as DIA comment = 'Dia de operação',
@@ -374,7 +819,38 @@ create or replace semantic view REN_INSIGHTS_SV
     modelos.dias_treino as DIAS_TREINO comment = 'Número de dias de dados usados no treino',
     modelos.treino_desde as TREINO_DESDE comment = 'Primeiro dia dos dados de treino', modelos.treino_ate as TREINO_ATE comment = 'Último dia dos dados de treino',
     modelos.variaveis as VARIAVEIS comment = 'Variáveis explicativas do modelo',
-    projecao.ano as ANO, projecao.var_projecao as PROJECAO_VAR_PCT comment = 'Variação projetada face a 2025, %', projecao.consumo_2025 as CONSUMO_2025_GWH
+    projecao.ano as ANO, projecao.var_projecao as PROJECAO_VAR_PCT comment = 'Variação projetada face a 2025, %', projecao.consumo_2025 as CONSUMO_2025_GWH,
+    bdia.bd_dia as DIA comment = 'Dia do balanço', bdia.bd_linha as LINHA comment = 'Linha do balanço da REN, por exemplo Hídrica, Bombagem, Saldo importador, Consumo',
+    bdia.bd_tipo as TIPO comment = 'Código da linha: PRODUCAO_TOTAL, HIDRICA, EOLICA, SOLAR, CONSUMO_BOMBAGEM, INJECAO_BATERIAS, SALDO_IMPORTADOR, CONSUMO, CORRIGIDO_TEMPERATURA...',
+    bdia.bd_hora as HORA_PONTA comment = 'Hora da ponta (hh:mm)',
+    bmes.bm_mes as MES comment = 'Primeiro dia do mês', bmes.bm_linha as LINHA comment = 'Linha do balanço da REN', bmes.bm_tipo as TIPO comment = 'Código da linha do balanço (inclui CARVAO até novembro de 2021)',
+    bmes.bm_quando as DIA_HORA_PONTA comment = 'Dia e hora da ponta do mês',
+    pontas.pk_dia as DIA comment = 'Dia (inclui os 14 dias previstos)', pontas.pk_hora as HORA_PONTA comment = 'Hora da ponta verificada',
+    recordes.rc_linha as LINHA, recordes.rc_tipo as TIPO, recordes.rc_dia as DIA_PONTA, recordes.rc_hora as HORA_PONTA,
+    utilizacao.ut_mes as MES comment = 'Primeiro dia do mês', utilizacao.ut_tec as TECNOLOGIA comment = 'HIDRICA, EOLICA, SOLAR, BIOMASSA, GAS_NATURAL ou CARVAO',
+    precosm.pm_mes as MES comment = 'Primeiro dia do mês',
+    perfilp.pp_ano as ANO, perfilp.pp_hora as HORA comment = 'Hora do dia, 0 a 23, hora de Lisboa',
+    trocas.tr_dia as DIA,
+    perfilt.pt_ano as ANO, perfilt.pt_hora as HORA comment = 'Hora do dia, 0 a 23, hora de Lisboa',
+    interlig.il_linha as LINHA, interlig.il_zona as ZONA, interlig.il_servico as EM_SERVICO comment = 'Ano ou data de entrada em serviço',
+    rnt.rn_ano as ANO,
+    subest.se_nome as NOME, subest.se_sigla as SIGLA, subest.se_ano as ANO_ENTRADA, subest.se_concelho as CONCELHO, subest.se_tensoes as TENSOES, subest.se_tipo as TIPO comment = 'Subestação ou Posto de corte',
+    linhas.ln_linha as LINHA, linhas.ln_ini as INICIAL, linhas.ln_fim as FINAL, linhas.ln_kv as KV comment = '400, 220 ou 150 kV', linhas.ln_condutor as CONDUTOR,
+    qualidade.qs_ano as ANO,
+    incidentes.in_ano as ANO,
+    apagao.ap_momento as MOMENTO comment = 'Data e hora de Lisboa', apagao.ap_fonte as FONTE comment = 'REN, ERSE ou ENTSO-E', apagao.ap_evento as EVENTO,
+    rececao.rr_inst as INSTALACAO comment = 'Subestação ou posto da RNT',
+    servicos.sv_produto as PRODUTO comment = 'mFRR, TERRE ou Reserva de regulação e mFRR', servicos.sv_ano as ANO,
+    mensal.var_acumulada_corrigida as CONSUMO_VAR_ACUMULADA_CORRIGIDA_PCT comment = 'Variação do consumo acumulado desde janeiro, corrigida de temperatura e dias úteis, %, publicada pela REN',
+    mensal.var_12m as CONSUMO_VAR_12M_PCT comment = 'Variação do consumo dos últimos 12 meses face aos 12 anteriores, %, publicada pela REN',
+    mensal.var_12m_corrigida as CONSUMO_VAR_12M_CORRIGIDA_PCT comment = 'Variação dos últimos 12 meses corrigida de temperatura e dias úteis, %, publicada pela REN',
+    armaz.ar_dia as DIA comment = 'Dia', armaz.ar_qh as QUARTO_HORA comment = 'Início do quarto de hora, hh:mm, hora de Lisboa',
+    primavera.pv_ano as ANO, primavera.pv_hora as HORA comment = 'Hora do dia, 0 a 23, hora de Lisboa', primavera.pv_dias as DIAS comment = 'Dias úteis de abril e maio na média',
+    sensib.sb_ano as ANO, sensib.sb_dias as DIAS_UTEIS,
+    publicados.pb_tema as TEMA comment = 'Interligações, Serviços de sistema ou Apagão de 28 de abril de 2025', publicados.pb_nome as NOME comment = 'O valor publicado, com o ano',
+    publicados.pb_unidade as UNIDADE, publicados.pb_fonte as FONTE comment = 'Endereço do documento',
+    atribuivel.at_ordem as ORDEM, atribuivel.at_origem as ORIGEM comment = 'De onde vem a capacidade', atribuivel.at_horizonte as HORIZONTE comment = 'Quando fica disponível',
+    plataformas.pl_nome as PLATAFORMA, plataformas.pl_produto as PRODUTO, plataformas.pl_ligada as LIGADA_EM, plataformas.pl_terminada as TERMINADA_EM, plataformas.pl_estado as ESTADO
   )
   metrics (
     elec.consumo_total as sum(elec.consumo_f) comment = 'Consumo de eletricidade no período, GWh',
@@ -420,7 +896,53 @@ create or replace semantic view REN_INSIGHTS_SV
     previsao.previsao_max as max(previsao.previsao_f) comment = 'Maior consumo diário previsto, GWh',
     alertas.alertas_n as count(alertas.dias_f) comment = 'Número de alertas',
     alertas.alertas_dias as avg(alertas.dias_f) comment = 'Duração média dos episódios, dias',
-    projecao.projecao as sum(projecao.projecao_f) comment = 'Consumo projetado para 2026, GWh'
+    projecao.projecao as sum(projecao.projecao_f) comment = 'Consumo projetado para 2026, GWh',
+    bdia.bd_energia as sum(bdia.bd_energia_f) comment = 'Energia da linha do balanço diário, GWh (filtre um dia e uma linha)',
+    bdia.bd_ponta as max(bdia.bd_ponta_f) comment = 'Ponta da linha do balanço diário, MW',
+    bdia.bd_acumulado as max(bdia.bd_mtd_f) comment = 'Acumulado do mês até ao dia, GWh',
+    bdia.bd_acumulado_ant as max(bdia.bd_mtd1_f) comment = 'Acumulado do mesmo período do ano anterior, GWh',
+    bdia.bd_eq as sum(bdia.bd_eq_f) comment = 'Energia no dia equivalente do ano anterior (mesmo dia da semana), GWh',
+    bmes.bm_energia as sum(bmes.bm_energia_f) comment = 'Energia da linha do balanço mensal, GWh',
+    bmes.bm_ponta as max(bmes.bm_ponta_f) comment = 'Ponta do mês da linha do balanço, MW (desde 2023)',
+    bmes.bm_ytd as max(bmes.bm_ytd_f) comment = 'Acumulado do ano até ao mês, GWh',
+    bmes.bm_ytd1 as max(bmes.bm_ytd1_f) comment = 'Acumulado do mesmo período do ano anterior, GWh',
+    bmes.bm_prev as sum(bmes.bm_prev_f) comment = 'Energia do mesmo mês do ano anterior, GWh',
+    pontas.pk_real as max(pontas.pk_real_f) comment = 'Maior ponta diária de consumo verificada no período, MW',
+    pontas.pk_media as avg(pontas.pk_real_f) comment = 'Ponta diária média no período, MW',
+    pontas.pk_prevista as max(pontas.pk_prev_f) comment = 'Maior ponta diária prevista no período, MW',
+    recordes.rc_mw as max(recordes.rc_mw_f) comment = 'Ponta histórica, MW',
+    utilizacao.ut_pct as avg(utilizacao.ut_pct_f) comment = 'Utilização da potência instalada, % (filtre um mês e uma tecnologia)',
+    utilizacao.ut_mw as sum(utilizacao.ut_mw_f) comment = 'Potência instalada, MW (filtre um mês)',
+    precosm.pm_medio as avg(precosm.pm_medio_f) comment = 'Preço médio mensal em Portugal, €/MWh (filtre um mês)',
+    precosm.pm_pond as avg(precosm.pm_pond_f) comment = 'Preço médio ponderado pelo consumo, €/MWh',
+    precosm.pm_nulo as sum(precosm.pm_nulo_f) comment = 'Horas com preço nulo ou negativo no período',
+    precosm.pm_neg as sum(precosm.pm_neg_f) comment = 'Horas com preço negativo no período',
+    precosm.pm_200 as sum(precosm.pm_200_f) comment = 'Horas com preço de 200 €/MWh ou mais no período',
+    precosm.pm_cimp as avg(precosm.pm_cimp_f) comment = 'Capacidade comercial média de importação, MW',
+    precosm.pm_cexp as avg(precosm.pm_cexp_f) comment = 'Capacidade comercial média de exportação, MW',
+    perfilp.pp_preco as avg(perfilp.pp_preco_f) comment = 'Preço médio a essa hora do dia, €/MWh',
+    trocas.tr_imp as sum(trocas.tr_imp_f) comment = 'Importação física, GWh', trocas.tr_exp as sum(trocas.tr_exp_f) comment = 'Exportação física, GWh',
+    trocas.tr_pimp as max(trocas.tr_pimp_f) comment = 'Ponta de importação, MW',
+    perfilt.pt_imp as avg(perfilt.pt_imp_f) comment = 'Importação média a essa hora, MW', perfilt.pt_exp as avg(perfilt.pt_exp_f) comment = 'Exportação média a essa hora, MW',
+    interlig.il_n as count(interlig.il_kv_f) comment = 'Número de linhas de interligação',
+    rnt.rn_km as sum(rnt.rn_km_f) comment = 'Circuitos de linha, km (filtre um ano)', rnt.rn_mva as sum(rnt.rn_mva_f) comment = 'Potência de transformação, MVA (filtre um ano)',
+    rnt.rn_sub as sum(rnt.rn_sub_f) comment = 'Subestações (filtre um ano)',
+    subest.se_n as count(subest.se_mva_f) comment = 'Número de instalações', subest.se_mva as sum(subest.se_mva_f) comment = 'Potência de transformação, MVA',
+    linhas.ln_km as sum(linhas.ln_km_f) comment = 'Comprimento de circuitos de linha, km', linhas.ln_n as count(linhas.ln_km_f) comment = 'Número de circuitos de linha',
+    qualidade.qs_tie as sum(qualidade.qs_tie_f) comment = 'Tempo de interrupção equivalente, minutos (filtre um ano)',
+    qualidade.qs_tiep as sum(qualidade.qs_tiep_f) comment = 'TIE por causas próprias da REN, minutos',
+    qualidade.qs_enf as sum(qualidade.qs_enf_f) comment = 'Energia não fornecida, MWh',
+    qualidade.qs_tcd as avg(qualidade.qs_tcd_f) comment = 'Taxa combinada de disponibilidade, % (referência 97,5%)',
+    incidentes.in_total as sum(incidentes.in_total_f) comment = 'Incidentes com impacto na RNT', incidentes.in_def as avg(incidentes.in_def_f) comment = 'Defeitos por 100 km de linha aérea',
+    rececao.rr_mva as sum(rececao.rr_mva_f) comment = 'Capacidade comprometida por ligar, MVA',
+    servicos.sv_subir as sum(servicos.sv_subir_f) comment = 'Energia de regulação a subir, GWh', servicos.sv_descer as sum(servicos.sv_descer_f) comment = 'Energia de regulação a descer, GWh',
+    armaz.ar_bombagem_max as max(armaz.ar_bombagem_f) comment = 'Maior consumo em bombagem num quarto de hora, MW',
+    armaz.ar_bombagem_gwh as sum(armaz.ar_bombagem_f) / 4000 comment = 'Energia consumida em bombagem, GWh (soma dos quartos de hora)',
+    armaz.ar_consumo_medio as avg(armaz.ar_consumo_f) comment = 'Consumo médio, MW',
+    primavera.pv_consumo as avg(primavera.pv_consumo_f) comment = 'Consumo médio a essa hora, MW (filtre um ano e uma hora)',
+    sensib.sb_hdd as avg(sensib.sb_hdd_f) comment = 'GWh a mais num dia útil por cada grau-dia de aquecimento (filtre um ano)',
+    publicados.pb_valor as max(publicados.pb_valor_f) comment = 'Valor publicado (filtre um NOME)',
+    atribuivel.at_mva as sum(atribuivel.at_mva_f) comment = 'Capacidade ainda atribuível, MVA'
   )
   comment = 'REN Insights: dados públicos do Data Hub REN (eletricidade, mercado e gás), previsões Snowflake ML e alertas dos agentes';
 
@@ -434,7 +956,7 @@ create or replace agent REN_INSIGHTS_AGENT
     orchestration: auto
   instructions:
     response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia. Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
-    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo."
+    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
       - question: "Quantos dias de cobertura tem o GNL em Sines?"
@@ -443,7 +965,7 @@ create or replace agent REN_INSIGHTS_AGENT
     - tool_spec:
         type: "cortex_analyst_text_to_sql"
         name: "DadosREN"
-        description: "Eletricidade (balanço diário e mensal, potência instalada), preços do mercado diário, gás (consumo, GNL de Sines, Carriço), previsões Snowflake ML, projeção de 2026, alertas dos agentes e registo de modelos"
+        description: "Eletricidade (balanço diário e mensal com pontas, desde 2011 no mensal; potência instalada e utilização; pontas e previsão da ponta), mercado (preços mensais e por hora, horas de preço nulo, trocas e capacidade de interligação), rede de transporte (inventário, subestações, linhas, qualidade de serviço, incidentes, apagão de 2025, capacidade de receção), serviços de sistema, gás, previsões Snowflake ML, alertas e registo de modelos"
   tool_resources:
     DadosREN:
       semantic_view: "REN_INSIGHTS.AI.REN_INSIGHTS_SV"

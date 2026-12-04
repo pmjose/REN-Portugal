@@ -1,6 +1,7 @@
 -- REN_INSIGHTS: the daily refresh as a Snowflake task graph. Every morning at 07:00 (Lisbon) the root task fetches this
 -- repository from GitHub and loads the last days from the REN Data Hub and Open-Meteo; the child tasks then run the
--- same versioned scripts as scripts/refresh.sh, straight from the repository: CORE, ML (retrained daily), agents
+-- same versioned scripts as scripts/refresh.sh, straight from the repository: CORE, the Eletricidade tables and the
+-- published grid figures, ML (retrained daily), agents
 -- and alerts, Cortex AI briefs, the recorded Cortex Agent answers and the export views. A finalizer records the outcome.
 -- The portal reads the export as static JSON, so publishing stays a separate step: EXPORT_ONLY=1 scripts/refresh.sh.
 -- Run from the repo root: snow sql -c SFSEEUROPE-PJOSE_AWS3 --enable-templating NONE -f snowflake/09_task.sql
@@ -53,12 +54,26 @@ create or replace task REN_REFRESH_CORE
   after REN_REFRESH
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/03_core.sql;
 
--- The models retrain every day (about 15 minutes on XSMALL): a Snowflake ML forecast starts where its training data
+-- The Eletricidade tables: balances in REN's row order, peaks, utilisation, price and flow profiles (the peak model reads them).
+create or replace task REN_REFRESH_ELEC
+  warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 1800000
+  comment = 'REN Insights: Eletricidade balances, peaks, utilisation and profiles, checked against REN''s pages'
+  after REN_REFRESH_CORE
+as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/10_eletricidade.sql;
+
+-- The transmission grid and system services, from REN's, ERSE's, DGEG's and ENTSO-E's published reports.
+create or replace task REN_REFRESH_RNT
+  warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 900000
+  comment = 'REN Insights: RNT inventory, quality, incidents, reception capacity and system services from published reports'
+  after REN_REFRESH_CORE
+as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/11_rede.sql;
+
+-- The models retrain every day (about 20 minutes on XSMALL): a Snowflake ML forecast starts where its training data
 -- ends, so retraining is what keeps D+1 the day after the last day REN published.
 create or replace task REN_REFRESH_ML
   warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 3600000
-  comment = 'REN Insights: retrain the Snowflake ML forecasts and anomaly detection'
-  after REN_REFRESH_CORE
+  comment = 'REN Insights: retrain the Snowflake ML forecasts (consumption, peak, gas) and anomaly detection'
+  after REN_REFRESH_ELEC
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/04_ml.sql;
 
 create or replace task REN_REFRESH_ALERTS
@@ -69,8 +84,8 @@ as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/05_a
 
 create or replace task REN_REFRESH_AI
   warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 1800000
-  comment = 'REN Insights: facts, Cortex AI briefs checked against the facts, semantic view and Cortex Agent'
-  after REN_REFRESH_ALERTS
+  comment = 'REN Insights: facts, Cortex AI briefs and page readings checked against the facts, semantic view and Cortex Agent'
+  after REN_REFRESH_ALERTS, REN_REFRESH_RNT
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/06_ai.sql;
 
 create or replace task REN_REFRESH_QA
@@ -111,5 +126,7 @@ alter task REN_REFRESH_QA resume;
 alter task REN_REFRESH_AI resume;
 alter task REN_REFRESH_ALERTS resume;
 alter task REN_REFRESH_ML resume;
+alter task REN_REFRESH_RNT resume;
+alter task REN_REFRESH_ELEC resume;
 alter task REN_REFRESH_CORE resume;
 alter task REN_REFRESH resume;

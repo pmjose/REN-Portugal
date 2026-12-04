@@ -1,6 +1,7 @@
 // Builds public/data/visao-geral.json and public/data/cowork.json from the Snowflake export views, then runs
-// scripts/check-data.mjs on them. scripts/refresh.sh fetches the two views with the Snowflake CLI and calls this:
-//   node scripts/export.mjs --doc /tmp/ren/doc.json --qa /tmp/ren/qa.json
+// scripts/check-data.mjs on them. scripts/refresh.sh fetches the views with the Snowflake CLI and calls this:
+//   node scripts/export.mjs --doc /tmp/ren/doc.json --qa /tmp/ren/qa.json --pages /tmp/ren/pages.json
+// --pages (REN_EXPORT_PAGES) writes one file per Eletricidade area: operacao.json, mercado.json, rede.json.
 // (the CLI is run from the shell: its cached browser sign-in is not always available to a child of Node).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,8 +10,9 @@ const args = process.argv.slice(2);
 const opt = name => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const docFile = opt('--doc');
 const qaFile = opt('--qa');
+const pagesFile = opt('--pages');
 if (!docFile || !qaFile) {
-  console.error('usage: node scripts/export.mjs --doc <REN_EXPORT_DOC json> --qa <REN_EXPORT_QA json>');
+  console.error('usage: node scripts/export.mjs --doc <REN_EXPORT_DOC json> --qa <REN_EXPORT_QA json> [--pages <REN_EXPORT_PAGES json>]');
   process.exit(1);
 }
 // Accepts the Snowflake CLI's JSON (an array of row objects) or a { columns, rows } result file.
@@ -73,5 +75,17 @@ mkdirSync('public/data', { recursive: true });
 writeFileSync('public/data/visao-geral.json', JSON.stringify(doc));
 writeFileSync('public/data/cowork.json', JSON.stringify(cowork));
 console.log(`export: visao-geral.json (${(JSON.stringify(doc).length / 1024).toFixed(0)} kB), cowork.json (${qaRows.length} answers in ${Object.keys(routes).length} pages)`);
+// Readings: group thousands as REN writes them (3099 becomes 3 099), leaving years and decimals alone.
+const groupThousands = s => s.replace(/(?<![\d,.])(\d)(\d{3})(?![\d])/g, (m, a, b) => (/^(19|20)\d\d$/.test(m) ? m : `${a} ${b}`));
+if (pagesFile) {
+  for (const { NAME, DOC: d } of rowsOf(pagesFile)) {
+    const area = asJson(d);
+    for (const page of Object.values(area.paginas ?? {})) {
+      if (page?.leitura) page.leitura = { titulo: groupThousands(page.leitura.titulo), pontos: page.leitura.pontos.map(groupThousands) };
+    }
+    writeFileSync(`public/data/${NAME}.json`, JSON.stringify(area));
+    console.log(`export: ${NAME}.json (${(JSON.stringify(area).length / 1024).toFixed(0)} kB)`);
+  }
+}
 
 execFileSync('node', ['scripts/check-data.mjs'], { stdio: 'inherit' });

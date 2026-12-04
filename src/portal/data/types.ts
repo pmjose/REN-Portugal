@@ -73,3 +73,87 @@ export type CoworkAnswer = {
   text: string; sql: string[]; tables: AgentTable[]; steps: AgentStep[]; suggestions: string[];
 };
 export type Cowork = { agent: string; semanticView: string; warehouse: string; dia: Iso; routes: Record<string, CoworkAnswer[]> };
+
+// ---------- Eletricidade: public/data/operacao.json, mercado.json and rede.json (REN_EXPORT_PAGES) ----------
+export type Reading = { titulo: string; pontos: string[] };
+export type Page = { factos: Facts; fontes: string[]; leitura: Reading | null; gerado_em: string | null };
+export type AreaMeta = {
+  gerado_em: string; dia: Iso; mes: Iso; ano: number; base_de_dados: string; armazem: string; agente: string; vista_semantica: string; modelos_treinados_em: string;
+};
+export type AreaCheck = { nome: string; publicado: number; calculado: number; tolerancia: number; ok: boolean; fonte?: string };
+export type PublishedSource = { id: string; titulo: string; editor: string; publicado: string; url: string };
+export type PublishedFact = { nome: string; valor: N; unidade: string | null; citacao: string | null; url: string };
+
+/** One cell of REN's balance table: energy, peak and when, equivalent day, month (or year) to date and the year before. */
+export type BalanceCell = { g: N; p?: N; h?: string | null; q?: string | null; e?: N; a?: N; a1?: N; y?: N; ay?: N };
+export type BalanceRow = { tipo: string; rotulo: string; nivel: number; grupo: string; ponta: boolean };
+
+export type Operacao = {
+  meta: AreaMeta;
+  paginas: Record<'balanco-diario' | 'balanco-mensal' | 'consumo' | 'regimes', Page>;
+  linhas: BalanceRow[];
+  dias: { d: Iso; l: Record<string, BalanceCell> }[];
+  flex: { d: Iso; t: string[]; consumo: N[]; hidrica: N[]; bombagem: N[]; solar: N[]; baterias_injecao: N[]; baterias_carga: N[] }[];
+  pontas: { d: Iso; real: N; hora: string | null; backtest: N; prev: N; min: N; max: N }[];
+  modelo_ponta: { modelo: string; algoritmo: string; dias_treino: number; treino_desde: Iso; treino_ate: Iso; mape_pct: N; cobertura_pct: N; variaveis: string };
+  meses: { m: Iso; l: Record<string, BalanceCell> }[];
+  historico: { m: Iso; hidrica: N; eolica: N; solar: N; biomassa: N; gas: N; carvao: N; outra: N; saldo: N; consumo: N; bombagem: N; turbinagem_bombagem: N; baterias_injecao: N; baterias_carga: N }[];
+  evolucao: { m: Iso; consumo: N; var_mes: N; var_mes_corrigida: N; var_12m: N; var_12m_corrigida: N }[];
+  anual: { ano: number; gwh: number; meses: number }[];
+  sensibilidade: { ano: number; gwh_por_grau_dia: N; r2: N; gwh_por_grau_dia_arrefecimento: N; dias: number }[];
+  dias_temperatura: { d: Iso; consumo: N; t: N }[];
+  perfil: { ano: number; hora: number; consumo: N; solar: N }[];
+  potencia: { m: Iso; hidrica: N; eolica: N; solar: N; biomassa: N; gas: N; carvao: N; outra: N; bombagem: N; total: N }[];
+  utilizacao: { m: Iso; eolica: N; solar: N; hidrica: N; gas: N; biomassa: N; carvao: N }[];
+  recordes: { tipo: string; rotulo: string; mw: number; dia: Iso; hora: string; potencia_mw: N }[];
+  verificacao: AreaCheck[];
+};
+
+export type Mercado = {
+  meta: AreaMeta;
+  paginas: Record<'precos' | 'interligacoes' | 'servicos-sistema', Page>;
+  precos: {
+    m: Iso; pt: N; es: N; vazio: N; fora_vazio: N; ponderado: N; horas_nulo: N; horas_negativo: N; horas_200: N; minimo: N; maximo: N;
+    separacao: N; cap_importacao: N; cap_exportacao: N;
+  }[];
+  perfil_precos: { ano: number; hora: number; pt: N; pct_nulo: N }[];
+  precos_drivers: { d: Iso; pt: N; renovavel_pct: N; gas: N }[];
+  perfil_trocas: { ano: number; hora: number; importacao: N; exportacao: N; pct_exportador: N }[];
+  trocas: { d: Iso; importacao: N; exportacao: N; pct_exportador: N; separacao: N }[];
+  linhas: { linha: string; kv: number; zona: string; em_servico: string; url: string }[];
+  factos_publicados: PublishedFact[];
+  regulacao: {
+    produto: string; ano: number; subir_gwh: N; descer_gwh: N; preco_subir: N; preco_descer: N;
+    ativacoes_pt_subir_gwh: N; ativacoes_pt_descer_gwh: N; interligacao_subir_gwh: N; interligacao_descer_gwh: N; url: string;
+  }[];
+  servicos_factos: PublishedFact[];
+  plataformas: { plataforma: string; produto: string; ligada_em: Iso | null; terminada_em: Iso | null; estado: string; url: string }[];
+  reserva_mfrr: { d: Iso; max: N; min: N; media: N }[];
+  reserva_mfrr_dia: { t: string; consumo: N; eolica: N; solar: N }[];
+  fontes: PublishedSource[];
+  verificacao: AreaCheck[];
+};
+
+export type Rede = {
+  meta: AreaMeta;
+  paginas: Record<'ativos' | 'qualidade' | 'incidentes' | 'capacidade', Page>;
+  inventario: { ano: number; km: number; km_400: number; km_220: number; km_150: number; mva: number; subestacoes: number; postos: number; url: string }[];
+  subestacoes: {
+    nome: string; sigla: string; ano: N; concelho: string; tensoes: string; tipo: 'Subestação' | 'Posto de corte';
+    paineis: number; transformacao_mva: number; autotransformacao_mva: number; condensadores_mvar: number; reatancias_mvar: number;
+  }[];
+  linhas: { inicial: string; final: string; condutor: string; km: number; kv: number; mva_inverno: N; mva_verao: N }[];
+  qualidade: { ano: number; enf_mwh: number; tie_min: number; saifi: number; saidi_min: number; sari_min: number; maifi: number; tcd_pct: number; url: string }[];
+  qualidade_causas: { ano: number; indicador: 'ENF_MWH' | 'TIE_MIN' | 'SAIFI' | 'SAIDI_MIN' | 'MAIFI'; proprias: number; excecionais: number }[];
+  disponibilidade: { ano: number; linhas: number; transformadores: number; combinada: number }[];
+  incidentes: { ano: number; total: number; origem_mat: number; origem_at: number; externas: number; defeitos_100km: number; url: string }[];
+  causas: { ano: number; causa: string; pct: number; n: N; citacao: string; url: string }[];
+  apagao: { t: string; fonte: string; evento: string; url: string }[];
+  apagao_factos: PublishedFact[];
+  capacidade_atribuivel: { ordem: number; descricao: string; mva: number; horizonte: string }[];
+  capacidade_comprometida: { instalacao: string; mva: number; upp_upac_mva: number; nota: string | null }[];
+  leiloes: { procedimento: string; lote: string; mva: number; url: string }[];
+  fontes: PublishedSource[];
+  discrepancias: { tema: string; a: string; b: string }[];
+  verificacao: AreaCheck[];
+};

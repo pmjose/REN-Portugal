@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, Info, MessageSquareText, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useDoc } from '../../data/store';
-import { dia, hora } from '../../data/fmt';
+import { dia, hora, typeset } from '../../data/fmt';
 import type { Alert, Doc } from '../../data/types';
 import { useCowork, useDecisions, type DecisionKind } from '../../state';
 import { AgentStrip, AutonomyTag, Freshness, Provenance, SeverityTag, ViewLoading } from '../kit';
@@ -25,7 +25,7 @@ function AlertCard({ a, onDecide }: { a: Alert; onDecide: (k: DecisionKind) => v
       </header>
       <h3 className="v-alert-title">{a.titulo}</h3>
       <p className="v-alert-summary">{a.resumo}</p>
-      {a.porque && <p className="v-alert-why"><Sparkles size={14} aria-hidden /><span><b>Porque importa.</b> {a.porque} <em>Cortex AI</em></span></p>}
+      {a.porque && <p className="v-alert-why"><Sparkles size={14} aria-hidden /><span><b>Porque importa.</b> {typeset(a.porque)} <em>Cortex AI</em></span></p>}
 
       <div className="v-action">
         <div className="v-action-text">

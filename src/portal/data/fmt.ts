@@ -17,6 +17,9 @@ export const num = (x: number | null | undefined, d = 0) => (x == null || Number
 export const pct = (x: number | null | undefined, d = 1) => (x == null ? '—' : `${num(x, d)}%`);
 /** With an explicit sign and a true minus. */
 export const signed = (x: number | null | undefined, d = 1) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), d)}`);
+/** AI text as it is set on screen: no line break inside «9 064» or between a number and its unit. */
+export const typeset = (s: string) =>
+  s.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/(\d) (?=(?:GWh|MWh|MW|MVA|kV|km|€\/MWh|%|minutos|horas|dias|pontos)(?![\p{L}]))/gu, '$1\u00a0');
 
 const day = (iso: Iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 const df = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('pt-PT', { timeZone: 'UTC', ...opts });

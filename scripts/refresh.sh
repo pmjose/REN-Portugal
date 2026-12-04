@@ -17,6 +17,8 @@ if [ -z "${EXPORT_ONLY:-}" ]; then
   q "call REN_INSIGHTS.RAW.REN_LOAD_DATAHUB(dateadd(day, -10, current_date()), dateadd(day, -1, current_date()))" > /dev/null
   q "call REN_INSIGHTS.RAW.REN_LOAD_WEATHER(dateadd(day, -10, current_date()), dateadd(day, -1, current_date()))" > /dev/null
   run snowflake/03_core.sql
+  run snowflake/10_eletricidade.sql
+  run snowflake/11_rede.sql
   [ -n "${SKIP_ML:-}" ] || run snowflake/04_ml.sql
   run snowflake/05_alerts.sql
   run snowflake/06_ai.sql
@@ -27,5 +29,6 @@ fi
 echo "== exporting"
 q "select DOC from REN_INSIGHTS.AI.REN_EXPORT_DOC" > "$OUT/doc.json"
 q "select ROUTE, ORD, CHART, QUESTION, RESPONSE, ANSWERED_AT from REN_INSIGHTS.AI.REN_EXPORT_QA" > "$OUT/qa.json"
-node scripts/export.mjs --doc "$OUT/doc.json" --qa "$OUT/qa.json"
+q "select NAME, DOC from REN_INSIGHTS.AI.REN_EXPORT_PAGES" > "$OUT/pages.json"
+node scripts/export.mjs --doc "$OUT/doc.json" --qa "$OUT/qa.json" --pages "$OUT/pages.json"
 rm -rf "$OUT"
