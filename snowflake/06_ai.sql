@@ -93,6 +93,7 @@ orig as (select ORIGEM, PCT from CORE.REN_GAS_ORIGEM_MENSAL where MONTH = (selec
 select 'mes', object_construct(
   'mes', (select MES from p),
   'mes_texto', get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month((select MES from p)) - 1)::string || ' de ' || year((select MES from p)),
+  'mes_ano_anterior_texto', get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month((select MES from p)) - 1)::string || ' de ' || (year((select MES from p)) - 1),
   'consumo_gwh', (select CONSUMO_GWH from m), 'consumo_mesmo_mes_ano_anterior_gwh', (select CONSUMO_GWH from m1),
   'consumo_var_pct', (select VAR_MES_PCT from c), 'consumo_var_corrigida_pct', (select VAR_MES_CTWD_PCT from c),
   'renovavel_pct_abastecimento', (select RENOVAVEL_PCT from m), 'nao_renovavel_pct_abastecimento', (select NAO_RENOVAVEL_PCT from m), 'saldo_importador_pct_abastecimento', (select SALDO_IMPORTADOR_PCT from m),
