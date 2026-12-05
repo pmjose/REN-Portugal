@@ -148,6 +148,7 @@ alter task REN_REFRESH_QA resume;
 alter task REN_REFRESH_AI resume;
 alter task REN_REFRESH_ALERTS resume;
 alter task REN_REFRESH_ML resume;
+alter task REN_REFRESH_GAS resume;
 alter task REN_REFRESH_RNT resume;
 alter task REN_REFRESH_ELEC resume;
 alter task REN_REFRESH_CORE resume;
