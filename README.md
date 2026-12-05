@@ -67,8 +67,8 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade and Gás area and
    one for CoWork.
 
-`scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json`, `gas.json`
-and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
+`scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json`, `gas.json`,
+`gnl.json`, `armazenamento.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
 KPI landing on the chart beside it, alerts and their traces complete, every AI text grounded in its facts and written
 in European Portuguese, every answer present and free of English working notes. Decisions on alerts are simulated in
 the page and kept for the session.
@@ -156,8 +156,27 @@ questions and *Explicar* on the charts, as on the Eletricidade pages:
 - **Mercado**: the monthly gas price in Portugal and Spain beside the electricity price, trading in the Portuguese
   zone of MIBGAS by product, and the day's price with the imbalance prices.
 
-`REN_GAS_CHECKS` compares our figures with REN's monthly tables, its daily table for the portal's day and the 2025
-Dados Técnicos on every refresh. Figures quoted from REN's reports and the PDIRG proposal are stored with their wording
+## Gás · Terminal de GNL de Sines and Armazenamento subterrâneo
+
+Six views from REN's monthly tables for the terminal and for storage (the only source of the ship and truck counts),
+the API's days, REN's network table by year, and figures quoted from the Dados Técnicos, the Relatório Integrado, the
+PDIRG proposal and ERSE's quality report and infrastructure bulletin:
+
+- **Navios e descargas**: ships and energy unloaded each year since 2010, the LNG by country of origin, and ERSE's
+  unloading and filling times from 2020 to 2025.
+- **Existências e regaseificação**: the send-out to the network day by day against the commercial and reception
+  capacities, and each year's LNG stock against the range since 2014. The Data Hub's LNG percentage divides by about
+  2 666 GWh, a figure we found in no publication; the page says so.
+- **Expedição por cisterna**: trucks month by month and year by year, the average load, and the causes of late fillings.
+- **Existências** (Carriço): the fill through the year, on 1 November each year and at each month's end. The Data Hub's
+  percentage is of the capacity available for commercial purposes (3 570 GWh, ERSE), not of the cavities, which is why
+  it can pass 100%; the divisor recovered from the data confirms it.
+- **Injeção e extração**: each day's movements against the capacities, and the net of each month and year since 2010.
+- **Cavidades do Carriço**: each cavity's capacity (PDIRG), cavities and volume since 2010, and the two cavities
+  planned for 2031 to 2035.
+
+`REN_GAS_CHECKS` compares our figures with REN's monthly tables, its daily table for the portal's day, the 2025
+Dados Técnicos and ERSE's figures on every refresh. Figures quoted from REN's reports and the PDIRG proposal are stored with their wording
 and page (`REN_GAS_PUBLISHED_FACTS`); where two of them disagree, the pages show both.
 
 ## Content and sources

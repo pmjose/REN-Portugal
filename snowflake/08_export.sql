@@ -149,7 +149,7 @@ from REN_AGENT_QA;
 select array_size(DOC:hoje:mix) MIX_POINTS, array_size(DOC:hoje:precos) PRICE_POINTS, array_size(DOC:hoje:previsao) FC_POINTS, array_size(DOC:alertas) ALERTS, length(to_varchar(DOC)) BYTES
 from REN_EXPORT_DOC;
 
--- ---------- Eletricidade: one document per area (operacao, mercado, rede), written to public/data/<NAME>.json ----------
+-- ---------- Eletricidade and Gás: one document per area (operacao, mercado, rede, gas, gnl, armazenamento), written to public/data/<NAME>.json ----------
 create or replace view REN_EXPORT_PAGES as
 with p as (select * from REN_PERIODS),
 -- A reading that still has a number outside its facts after the rewrite is withheld: the page shows no reading.
@@ -226,6 +226,9 @@ recs as (
   where r.TYPE in ('PRODUCAO_TOTAL', 'HIDRICA', 'EOLICA', 'SOLAR', 'BIOMASSA', 'GAS_NATURAL', 'CONSUMO_BOMBAGEM', 'INJECAO_BATERIAS', 'CONSUMO', 'SALDO_IMPORTADOR')
 ),
 ann as (select year(MONTH) Y, sum(CONSUMO_GWH) G, count(*) N from CORE.REN_ELEC_MONTHLY group by 1),
+-- Every day from 1 January 2010 to the portal's day, so a year's array keeps one slot a day even where REN has a gap.
+spine as (select DAY from (select dateadd(day, row_number() over (order by seq4()) - 1, '2010-01-01'::date) DAY from table(generator(rowcount => 7000)))
+          where DAY <= (select DIA from p)),
 -- Mercado e interligações
 pmon as (
   select m.MONTH, m.PT_AVG, m.ES_AVG, m.PT_VAZIO, m.PT_FORA_VAZIO, m.SPLIT_PCT, m.CAP_IMPORT_MW, m.CAP_EXPORT_MW,
@@ -373,7 +376,66 @@ select 'gas', object_construct_keep_null(
   'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_GAS_SOURCES),
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_GAS_DISCREPANCIES where PAGINA like 'sistema-gas/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA, 'mes', MES, 'dia', DIA))
-      from CORE.REN_GAS_CHECKS)
+      from CORE.REN_GAS_CHECKS where AREA = 'sistema-gas')
+)
+union all
+-- Gás · Terminal de GNL de Sines: REN's monthly table since 2010, the last year day by day, and the stock of every year.
+select 'gnl', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'terminal-gnl'),
+  'meses', (select array_agg(object_construct_keep_null('m', MONTH, 'navios', NAVIOS, 'descarga', DESCARGA_GWH, 'recargas', RECARGAS, 'recarga', RECARGA_GWH,
+      'emissao', EMISSAO_GWH, 'cisternas', CISTERNAS, 'cisternas_gwh', CISTERNAS_GWH, 'existencias', EXISTENCIAS_GWH, 'pct', EXISTENCIAS_PCT)) within group (order by MONTH)
+      from CORE.REN_GNL_MONTHLY where MONTH <= (select MES from p)),
+  'anual', (select array_agg(object_construct_keep_null('ano', YEAR, 'meses', MONTHS, 'navios', NAVIOS, 'descarga', DESCARGA_GWH, 'recargas', RECARGAS, 'emissao', EMISSAO_GWH,
+      'cisternas', CISTERNAS, 'cisternas_gwh', CISTERNAS_GWH, 'gwh_por_navio', GWH_POR_NAVIO, 'mwh_por_cisterna', MWH_POR_CISTERNA)) within group (order by YEAR)
+      from CORE.REN_GNL_YEARLY where YEAR <= (select ANO from p)),
+  'origem', (select array_agg(object_construct_keep_null('ano', Y, 'origem', ORIGEM, 'gwh', G)) within group (order by Y, G desc)
+      from (select year(MONTH) Y, ORIGEM, sum(GWH) G from CORE.REN_GNL_ORIGIN_MONTHLY where MONTH <= (select MES from p) group by 1, 2)),
+  'dias', (select array_agg(object_construct_keep_null('d', DAY, 'existencias', EXISTENCIAS_GWH, 'emissao', EMISSAO_GWH, 'descarga', DESCARGA_GWH, 'cisternas', CISTERNAS_GWH,
+      'entsog', round(ENTSOG_GWH, 1))) within group (order by DAY)
+      from CORE.REN_GNL_DAILY where DAY > dateadd(day, -365, (select DIA from p)) and DAY <= (select DIA from p)),
+  -- Each year's stock, one value a day from 1 January (GWh), for the range of the years since 2014 beside this one.
+  'existencias_anos', (select array_agg(object_construct_keep_null('ano', Y, 'gwh', V)) within group (order by Y)
+      from (select year(s.DAY) Y, array_agg(iff(g.EXISTENCIAS_GWH is null, parse_json('null'), to_variant(g.EXISTENCIAS_GWH))) within group (order by s.DAY) V
+            from spine s left join CORE.REN_GNL_DAILY g on g.DAY = s.DAY group by 1)),
+  'tempos', (select array_agg(object_construct_keep_null('ano', YEAR, 'indicador', INDICADOR, 'tempo', HHMMSS)) within group (order by INDICADOR, YEAR) from CORE.REN_GNL_TIMES),
+  'infraestrutura', (select array_agg(object_construct_keep_null('ano', YEAR, 'tanques', TANQUES, 'gnl_m3', GNL_M3, 'regas_m3n_h', REGAS_M3N_H, 'navio_max_m3', NAVIO_MAX_M3,
+      'cisternas_m3n_h', CISTERNAS_M3N_H)) within group (order by YEAR) from CORE.REN_GAS_NETWORK_YEARLY),
+  'capacidades', (select array_agg(object_construct_keep_null('ponto', POINT_LABEL, 'sentido', DIRECTION, 'gwh_d', GWH_D, 'desde', VALID_FROM)) from CORE.REN_GAS_CAPACITY where POINT_LABEL = 'Sines'),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_GAS_PUBLISHED_FACTS where PAGINA in ('terminal-gnl', 'sistema-gas') and (PAGINA = 'terminal-gnl' or ID in ('SINES_RECECAO', 'SINES_REGASEIFICACAO'))),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_GAS_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_GAS_DISCREPANCIES where PAGINA like 'terminal-gnl/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA, 'mes', MES, 'dia', DIA))
+      from CORE.REN_GAS_CHECKS where AREA = 'terminal-gnl')
+)
+union all
+-- Gás · Armazenamento subterrâneo do Carriço
+select 'armazenamento', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'armazenamento'),
+  'meses', (select array_agg(object_construct_keep_null('m', MONTH, 'injecao', INJECAO_GWH, 'extracao', EXTRACAO_GWH, 'existencias', EXISTENCIAS_GWH, 'pct', EXISTENCIAS_PCT)) within group (order by MONTH)
+      from CORE.REN_ARM_MONTHLY where MONTH <= (select MES from p)),
+  'anual', (select array_agg(object_construct_keep_null('ano', YEAR, 'meses', MONTHS, 'injecao', INJECAO_GWH, 'extracao', EXTRACAO_GWH, 'existencias_fim', EXISTENCIAS_FIM_GWH)) within group (order by YEAR)
+      from CORE.REN_ARM_YEARLY where YEAR <= (select ANO from p)),
+  'dias', (select array_agg(object_construct_keep_null('d', DAY, 'injecao', INJECAO_GWH, 'extracao', EXTRACAO_GWH, 'existencias', EXISTENCIAS_GWH, 'pct', EXISTENCIAS_PCT)) within group (order by DAY)
+      from CORE.REN_ARM_DAILY where DAY > dateadd(day, -365, (select DIA from p)) and DAY <= (select DIA from p)),
+  'enchimento', (select array_agg(object_construct_keep_null('ano', Y, 'gwh', V)) within group (order by Y)
+      from (select year(s.DAY) Y, array_agg(iff(a.EXISTENCIAS_GWH is null, parse_json('null'), to_variant(a.EXISTENCIAS_GWH))) within group (order by s.DAY) V
+            from spine s left join CORE.REN_ARM_DAILY a on a.DAY = s.DAY group by 1)),
+  'novembro', (select array_agg(object_construct_keep_null('ano', year(DAY), 'pct', EXISTENCIAS_PCT, 'gwh', EXISTENCIAS_GWH)) within group (order by DAY)
+      from CORE.REN_ARM_DAILY where month(DAY) = 11 and day(DAY) = 1 and DAY <= (select DIA from p)),
+  'referencia', (select array_agg(object_construct_keep_null('ano', Y, 'gwh', R)) within group (order by Y)
+      from (select year(DAY) Y, median(REF_GWH) R from CORE.REN_ARM_DAILY where EXISTENCIAS_PCT > 5 and DAY <= (select DIA from p) group by 1)),
+  'comercial', (select array_agg(object_construct_keep_null('ano', YEAR, 'existencia', EXISTENCIA_GWH, 'media_diaria', MEDIA_DIARIA_GWH, 'url', URL)) within group (order by YEAR) from CORE.REN_ARM_COMMERCIAL),
+  'cavidades', (select array_agg(object_construct_keep_null('cavidade', CAVIDADE, 'gwh', GWH, 'url', URL)) within group (order by CAVIDADE) from CORE.REN_ARM_CAVITIES),
+  'infraestrutura', (select array_agg(object_construct_keep_null('ano', YEAR, 'cavidades', CAVIDADES, 'mm3', ARM_MM3, 'extracao_mm3n_d', EXTRACAO_MM3N_D, 'injecao_mm3n_d', INJECAO_MM3N_D))
+      within group (order by YEAR) from CORE.REN_GAS_NETWORK_YEARLY),
+  'capacidades', (select array_agg(object_construct_keep_null('ponto', POINT_LABEL, 'sentido', DIRECTION, 'gwh_d', GWH_D, 'desde', VALID_FROM)) from CORE.REN_GAS_CAPACITY where POINT_LABEL = 'Carriço'),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_GAS_PUBLISHED_FACTS where PAGINA = 'armazenamento'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_GAS_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_GAS_DISCREPANCIES where PAGINA like 'armazenamento/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA, 'mes', MES, 'dia', DIA))
+      from CORE.REN_GAS_CHECKS where AREA = 'armazenamento')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

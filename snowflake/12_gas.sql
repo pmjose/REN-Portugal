@@ -266,6 +266,111 @@ select dh.*, round(dh.PT_EUR_MWH - dh.ES_EUR_MWH, 2) PT_MENOS_ES, mb.DIARIO_MWH,
   mb.DIAS_COM_NEGOCIACAO_DIARIA, el.ELEC_PT_EUR_MWH
 from dh left join mb using (MONTH) left join el using (MONTH);
 
+-- ---------- Terminal de GNL de Sines (REN Atlântico) and Armazenamento do Carriço (REN Armazenagem) ----------
+-- REN's monthly tables (Data Hub 3190 for the terminal, 2644 for storage) are the only source of the ship and truck
+-- counts and of REN's year-to-date totals; the daily series come from the API (REN_GAS_DAILY). Energies in GWh.
+create or replace table REN_GNL_MONTHLY as
+select MONTH,
+  max(iff(GRUPO = 'ENTRADAS' and LABEL = 'Nº Navios', V1, null)) NAVIOS, max(iff(GRUPO = 'ENTRADAS' and LABEL = 'Navios', V1, null)) DESCARGA_GWH,
+  max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Nº Navios', V1, null)) RECARGAS, max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Navios', V1, null)) RECARGA_GWH,
+  max(iff(GRUPO = 'SAÍDAS' and LABEL = 'RNTG', V1, null)) EMISSAO_GWH,
+  max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Nº Cisternas', V1, null)) CISTERNAS, max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Cisternas', V1, null)) CISTERNAS_GWH,
+  max(iff(GRUPO = 'EXISTÊNCIAS' and LABEL = 'EXISTÊNCIAS', V1, null)) EXISTENCIAS_GWH, max(iff(GRUPO = 'EXISTÊNCIAS' and LABEL = '[%]', V1, null)) EXISTENCIAS_PCT,
+  max(iff(GRUPO = 'ENTRADAS' and LABEL = 'Nº Navios', V2, null)) NAVIOS_ANO, max(iff(GRUPO = 'ENTRADAS' and LABEL = 'Nº Navios', V4, null)) NAVIOS_ANO_ANTERIOR,
+  max(iff(GRUPO = 'ENTRADAS' and LABEL = 'Navios', V2, null)) DESCARGA_ANO_GWH, max(iff(GRUPO = 'ENTRADAS' and LABEL = 'Navios', V4, null)) DESCARGA_ANO_ANTERIOR_GWH,
+  max(iff(GRUPO = 'SAÍDAS' and LABEL = 'RNTG', V2, null)) EMISSAO_ANO_GWH, max(iff(GRUPO = 'SAÍDAS' and LABEL = 'RNTG', V4, null)) EMISSAO_ANO_ANTERIOR_GWH,
+  max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Nº Cisternas', V2, null)) CISTERNAS_ANO, max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Nº Cisternas', V4, null)) CISTERNAS_ANO_ANTERIOR,
+  max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Cisternas', V2, null)) CISTERNAS_ANO_GWH, max(iff(GRUPO = 'SAÍDAS' and LABEL = 'Cisternas', V4, null)) CISTERNAS_ANO_ANTERIOR_GWH
+from REN_GAS_PUBLISHED_MONTHLY where MODEL_ID = 3190 group by 1;
+
+-- The LNG unloaded by country of origin each month, as REN's table lists it (a country has a line in the years it sent cargo).
+create or replace table REN_GNL_ORIGIN_MONTHLY as
+select MONTH, LABEL ORIGEM, V1 GWH from REN_GAS_PUBLISHED_MONTHLY
+where MODEL_ID = 3190 and GRUPO = 'ENTRADAS' and LABEL not in ('ENTRADAS', 'Navios', 'Nº Navios', '') and V1 > 0;
+
+-- Each year: ships, energy, the network send-out and the trucks. The averages per ship and per truck are our calculation.
+create or replace table REN_GNL_YEARLY as
+select year(MONTH) YEAR, count(*) MONTHS, sum(NAVIOS) NAVIOS, sum(DESCARGA_GWH) DESCARGA_GWH, sum(RECARGAS) RECARGAS, sum(RECARGA_GWH) RECARGA_GWH,
+  sum(EMISSAO_GWH) EMISSAO_GWH, sum(CISTERNAS) CISTERNAS, sum(CISTERNAS_GWH) CISTERNAS_GWH,
+  round(sum(DESCARGA_GWH) / nullif(sum(NAVIOS), 0)) GWH_POR_NAVIO, round(1000 * sum(CISTERNAS_GWH) / nullif(sum(CISTERNAS), 0)) MWH_POR_CISTERNA
+from REN_GNL_MONTHLY group by 1;
+
+-- The terminal's day. The Data Hub's stock percentage divides by a reference that no publication found states: REF_GWH
+-- recovers it from each day's two values (about 2 666 GWh since 2014), our calculation.
+create or replace table REN_GNL_DAILY as
+select g.DAY, g.GNL_EXISTENCIAS_GWH EXISTENCIAS_GWH, g.GNL_EXISTENCIAS_PCT EXISTENCIAS_PCT, g.GNL_DESCARGA_NAVIOS_GWH DESCARGA_GWH,
+  g.GNL_EMISSAO_RNTG_GWH EMISSAO_GWH, g.GNL_CARGA_NAVIOS_GWH RECARGA_GWH, g.GNL_CISTERNAS_GWH CISTERNAS_GWH,
+  round(g.GNL_EXISTENCIAS_GWH / nullif(g.GNL_EXISTENCIAS_PCT, 0) * 100) REF_GWH, e.SINES_GWH ENTSOG_GWH
+from REN_GAS_DAILY g left join REN_GAS_ENTSOG_DAILY e on e.DAY = g.DAY;
+
+create or replace table REN_ARM_MONTHLY as
+select MONTH,
+  max(iff(LABEL = 'Injeção', V1, null)) INJECAO_GWH, max(iff(LABEL = 'Extração', V1, null)) EXTRACAO_GWH,
+  max(iff(LABEL = 'EXISTÊNCIAS', V1, null)) EXISTENCIAS_GWH, max(iff(LABEL = '[%]', V1, null)) EXISTENCIAS_PCT,
+  max(iff(LABEL = 'EXISTÊNCIAS', V3, null)) EXISTENCIAS_ANO_ANTERIOR_GWH, max(iff(LABEL = '[%]', V3, null)) EXISTENCIAS_ANO_ANTERIOR_PCT,
+  max(iff(LABEL = 'Injeção', V2, null)) INJECAO_ANO_GWH, max(iff(LABEL = 'Injeção', V4, null)) INJECAO_ANO_ANTERIOR_GWH,
+  max(iff(LABEL = 'Extração', V2, null)) EXTRACAO_ANO_GWH, max(iff(LABEL = 'Extração', V4, null)) EXTRACAO_ANO_ANTERIOR_GWH
+from REN_GAS_PUBLISHED_MONTHLY where MODEL_ID = 2644 group by 1;
+
+create or replace table REN_ARM_YEARLY as
+select year(MONTH) YEAR, count(*) MONTHS, sum(INJECAO_GWH) INJECAO_GWH, sum(EXTRACAO_GWH) EXTRACAO_GWH, max_by(EXISTENCIAS_GWH, MONTH) EXISTENCIAS_FIM_GWH
+from REN_ARM_MONTHLY group by 1;
+
+-- The storage's day. The Data Hub's percentage divides the stock by the capacity available for commercial purposes in
+-- the annual storage product (ERSE: 3 570 GWh), not by the six cavities' 3 839 GWh; REF_GWH recovers the divisor from
+-- each day's two values, our calculation: a stock above 100% is above the commercial capacity.
+create or replace table REN_ARM_DAILY as
+select DAY, ARM_EXISTENCIAS_GWH EXISTENCIAS_GWH, ARM_EXISTENCIAS_PCT EXISTENCIAS_PCT, ARM_INJECAO_GWH INJECAO_GWH, ARM_EXTRACAO_GWH EXTRACAO_GWH,
+  round(ARM_EXISTENCIAS_GWH / nullif(ARM_EXISTENCIAS_PCT, 0) * 100) REF_GWH
+from REN_GAS_DAILY;
+
+-- REN's gas infrastructure at the end of each year, as the Data Hub's network table lists it (2010 to the last year).
+create or replace table REN_GAS_NETWORK_YEARLY as
+with l as (
+  select c.PERIOD::int YEAR, trim(split_part(f.value::string, ',', 1)) K, try_to_double(split_part(f.value::string, ',', 2)) V
+  from RAW.REN_DATAHUB_CSV c, lateral flatten(split(replace(c.BODY, '\r', ''), '\n')) f
+  where c.MODEL_ID = 3894 and f.index > 0 and f.value::string <> ''
+)
+select YEAR,
+  max(iff(K like 'Gasoduto%', V, null)) KM, max(iff(K = 'GRMS', V, null)) GRMS, max(iff(K = 'BV', V, null)) BV,
+  max(iff(K = 'CTS', V, null)) CTS, max(iff(K = 'ICJCT', V, null)) ICJCT, max(iff(K = 'JCT', V, null)) JCT,
+  max(iff(K like '%Tanques%', V, null)) TANQUES, max(iff(K like 'Capacidade de Armazenamento GNL%', V, null)) GNL_M3,
+  max(iff(K like 'Capacidade de Regaseifica%', V, null)) REGAS_M3N_H, max(iff(K like 'Capacidade M%xima de Navios%', V, null)) NAVIO_MAX_M3,
+  max(iff(K like 'Enchimento de Cisternas%', V, null)) CISTERNAS_M3N_H, max(iff(K like '%Cavernas%', V, null)) CAVIDADES,
+  max(iff(K like 'Capacidade de Armazenamento GN [%', V, null)) ARM_MM3, max(iff(K like 'Capacidade de Extra%', V, null)) EXTRACAO_MM3N_D,
+  max(iff(K like 'Capacidade de Inje%', V, null)) INJECAO_MM3N_D
+from l group by 1;
+
+-- The six cavities of the Carriço storage at the end of 2024, as the PDIRG 2026-2035 lists them (Quadro 2-4, GWh).
+create or replace table REN_ARM_CAVITIES (CAVIDADE string, GWH int, URL string);
+insert into REN_ARM_CAVITIES values
+  ('TGC-1S', 325, 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=55'),
+  ('TGC-2', 992, 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=55'),
+  ('RENC-3', 607, 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=55'),
+  ('RENC-4', 723, 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=55'),
+  ('RENC-5', 527, 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=55'),
+  ('RENC-6', 665, 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=55');
+
+-- The terminal's service indicators that ERSE publishes each year (Quadro 5-1), as hh:mm:ss and in minutes.
+create or replace table REN_GNL_TIMES (YEAR int, INDICADOR string, HHMMSS string, URL string);
+insert into REN_GNL_TIMES
+select y.value::int, i.value[0]::string, i.value[1][y.index]::string, 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=56'
+from table(flatten(input => parse_json('[2020, 2021, 2022, 2023, 2024, 2025]'))) y,
+  table(flatten(input => parse_json('[
+    ["Tempo médio efetivo de descarga de navios metaneiros", ["19:41:12", "19:30:52", "19:06:00", "20:06:42", "20:35:45", "20:38:53"]],
+    ["Tempo médio de atraso de descarga de navios metaneiros", ["1:15:00", "0:57:43", "0:48:40", "04:22:00", "04:03:30", "03:43:00"]],
+    ["Tempo médio efetivo de enchimento de cisternas", ["1:25:59", "1:27:59", "1:23:33", "1:24:11", "1:27:18", "1:27:44"]],
+    ["Tempo médio de atraso de enchimento de cisternas", ["0:26:07", "0:27:19", "0:27:33", "0:23:15", "0:23:28", "0:23:36"]]]'))) i;
+
+-- REN Armazenagem's commercial balance of the gas stored, without the cushion gas (Relatório Integrado 2025, GWh).
+create or replace table REN_ARM_COMMERCIAL (YEAR int, EXISTENCIA_GWH int, MEDIA_DIARIA_GWH int, URL string);
+insert into REN_ARM_COMMERCIAL values
+  (2025, 3231, 3323, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
+  (2024, 3530, 3450, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
+  (2023, 3624, 3502, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
+  (2022, 3696, 3306, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
+  (2021, 2439, 1780, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67');
+
 -- ---------- Published figures, with the words and the page of the document they come from ----------
 -- Read in each PDF on 5 December 2026; the page in the URL is the PDF's page.
 create or replace table REN_GAS_SOURCES (ID string, TITLE string, PUBLISHER string, PUBLISHED string, URL string);
@@ -274,7 +379,9 @@ insert into REN_GAS_SOURCES values
   ('RI25', 'Relatório Integrado 2025', 'REN', 'março de 2026', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf'),
   ('PDIRG', 'PDIRG 2026-2035, proposta inicial', 'REN', 'março de 2025', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf'),
   ('ENTSOG', 'Transparency Platform: fluxos físicos, poder calorífico e capacidade firme', 'ENTSOG', 'dados diários', 'https://transparency.entsog.eu/'),
-  ('MIBGAS', 'Ficheiros anuais de negociação e preços de desequilíbrio', 'MIBGAS', 'dados diários', 'https://www.mibgas.es/en/file-access');
+  ('MIBGAS', 'Ficheiros anuais de negociação e preços de desequilíbrio', 'MIBGAS', 'dados diários', 'https://www.mibgas.es/en/file-access'),
+  ('QSG25', 'Relatório da qualidade de serviço técnica do setor do gás 2025', 'ERSE', 'setembro de 2026', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf'),
+  ('BI4T25', 'Boletim das infraestruturas de gás, 4.º trimestre de 2025', 'ERSE', 'março de 2026', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf');
 
 create or replace table REN_GAS_PUBLISHED_FACTS (ID string, PAGINA string, NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
 insert into REN_GAS_PUBLISHED_FACTS values
@@ -310,7 +417,60 @@ insert into REN_GAS_PUBLISHED_FACTS values
   ('COMPENSACAO_COMPRA_N', 'sistema-gas', 'Ações de compensação da rede para comprar gás em 2025', 54, null, '54 ações de compensação da rede, para a compra de gás, num total de 320.930 MWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=65'),
   ('COMPENSACAO_COMPRA_MWH', 'sistema-gas', 'Gás comprado em ações de compensação da rede em 2025', 320930, 'MWh', '54 ações de compensação da rede, para a compra de gás, num total de 320.930 MWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=65'),
   ('COMPENSACAO_VENDA_N', 'sistema-gas', 'Ações de compensação da rede para vender gás em 2025', 31, null, '31 ações de compensação da rede, para a venda de gás, num total de 200.380 MWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=65'),
-  ('COMPENSACAO_VENDA_MWH', 'sistema-gas', 'Gás vendido em ações de compensação da rede em 2025', 200380, 'MWh', '31 ações de compensação da rede, para a venda de gás, num total de 200.380 MWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=65');
+  ('COMPENSACAO_VENDA_MWH', 'sistema-gas', 'Gás vendido em ações de compensação da rede em 2025', 200380, 'MWh', '31 ações de compensação da rede, para a venda de gás, num total de 200.380 MWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=65'),
+  ('GNL_NAVIOS_2025', 'terminal-gnl', 'Navios descarregados no terminal de Sines em 2025', 46, null, 'No terminal de GNL de Sines descarregaram 46 navios, menos 7 do que no ano anterior, correspondentes a 47,7 TWh de gás natural', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_DESCARGA_2025', 'terminal-gnl', 'Energia descarregada no terminal de Sines em 2025', 47.7, 'TWh', 'No terminal de GNL de Sines descarregaram 46 navios, menos 7 do que no ano anterior, correspondentes a 47,7 TWh de gás natural', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_ORIGEM_NIGERIA_2025', 'terminal-gnl', 'Peso da Nigéria no gás recebido em Sines em 2025, em energia', 52, '%', 'A Nigéria com 52% do total e Estados Unidos da América com 41% foram as principais origens do gás recebido', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_ORIGEM_EUA_2025', 'terminal-gnl', 'Peso dos Estados Unidos no gás recebido em Sines em 2025, em energia', 41, '%', 'A Nigéria com 52% do total e Estados Unidos da América com 41% foram as principais origens do gás recebido', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_DESCARGAS_NIGERIA_2025', 'terminal-gnl', 'Peso da Nigéria nas operações de descarga de 2025', 50, '%', 'A Nigéria foi o principal país de origem do total de navios metaneiros recebidos, representando 50% das operações de descarga, seguida dos Estados Unidos da América (EUA), com 43%', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=55'),
+  ('GNL_DESCARGAS_EUA_2025', 'terminal-gnl', 'Peso dos Estados Unidos nas operações de descarga de 2025', 43, '%', 'A Nigéria foi o principal país de origem do total de navios metaneiros recebidos, representando 50% das operações de descarga, seguida dos Estados Unidos da América (EUA), com 43%', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=55'),
+  ('GNL_DESCARGAS_RUSSIA_2025', 'terminal-gnl', 'Peso da Rússia nas operações de descarga de 2025', 7, '%', 'Os restantes 7% das operações de descarga tiveram origem na Rússia', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=55'),
+  ('GNL_VOLUME_2025', 'terminal-gnl', 'Volume de GNL descarregado em 2025', 7083533, 'm3', 'Em 2025, o volume total de GNL descarregado no Terminal de GNL atingiu 7 083 533 m3 (GNL)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=55'),
+  ('GNL_EMISSAO_2025', 'terminal-gnl', 'Gás injetado na rede pelo terminal em 2025', 44.6, 'TWh', 'O terminal injetou na rede 44,6 TWh, menos 4,5% do que no ano anterior', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_EMISSAO_MAX_2025', 'terminal-gnl', 'Maior emissão diária do terminal para a rede em 2025, a 14 de janeiro', 186.3, 'GWh', 'O máximo de emissão diária do Terminal para a rede aconteceu no dia 14 de janeiro, com um total de 186,3 GWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
+  ('GNL_SINES_COMERCIAL', 'terminal-gnl', 'Capacidade de Sines disponível para fins comerciais', 200, 'GWh/d', 'Capacidade disponível para fins comerciais dos pontos relevantes GWh/dia Mm3(n)/dia Sines 200 17', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=57'),
+  ('GNL_TANQUES_PDIRG', 'terminal-gnl', 'Capacidade de armazenagem de GNL em Sines', 2569, 'GWh', 'A capacidade de armazenagem é de 2 569 GWh, correspondente a dois tanques de 120 000 m3 de GNL e um tanque de 150 000 m3 de GNL', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=53'),
+  ('GNL_TANQUES_RI', 'terminal-gnl', 'Capacidade de armazenagem de GNL em Sines, no Relatório Integrado', 2874, 'GWh', 'A capacidade de armazenagem é de 2.874 GWh, correspondente a dois tanques de 120.000 m3 de GNL e um tanque de 150.000 m3 de GNL', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=57'),
+  ('GNL_NAVIOS_ANO_CAP', 'terminal-gnl', 'Capacidade de receção anual de navios metaneiros', 72, null, 'Capacidade de receção anual, 72 navios metaneiros por ano com volumes entre 40 000 e 216 000 m3 de GNL', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_NAVIO_MAX', 'terminal-gnl', 'Maior navio metaneiro que o terminal recebe', 216000, 'm3', 'Capacidade de receção anual, 72 navios metaneiros por ano com volumes entre 40 000 e 216 000 m3 de GNL', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_DESCARGA_M3H', 'terminal-gnl', 'Capacidade de descarga de navios', 10000, 'm3/h', 'Capacidade de descarga: 10 000 m3/h de GNL', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_REGAS_M3NH', 'terminal-gnl', 'Capacidade horária de regaseificação', 1350000, 'm3(n)/h', 'Capacidade horária: 1 350 000 m3(n)/h (6x 225 000 m3(n)/h por vaporizador)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_CARGA_NAVIOS_M3H', 'terminal-gnl', 'Capacidade de carregamento de navios metaneiros', 1500, 'm3/h', 'Carregamento de navios metaneiros 1 500 m3/h de GNL', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_BAIAS', 'terminal-gnl', 'Baías de enchimento de cisternas', 3, null, 'Baías de enchimento de GNL Capacidade horária: 195 m3/h de GNL (3 baías)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_BAIAS_M3H', 'terminal-gnl', 'Capacidade das baías de enchimento de cisternas', 195, 'm3/h', 'Baías de enchimento de GNL Capacidade horária: 195 m3/h de GNL (3 baías)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('GNL_CISTERNAS_2025', 'terminal-gnl', 'Cisternas abastecidas no terminal em 2025', 7546, null, 'abasteceu 7546 cisternas de GNL, correspondentes a 2,2 TWh, dos quais 0,5 TWh destinados à região autónoma da Madeira', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_CISTERNAS_TWH_2025', 'terminal-gnl', 'Energia expedida por cisterna em 2025', 2.2, 'TWh', 'abasteceu 7546 cisternas de GNL, correspondentes a 2,2 TWh, dos quais 0,5 TWh destinados à região autónoma da Madeira', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_MADEIRA_2025', 'terminal-gnl', 'Energia expedida por cisterna para a Madeira em 2025', 0.5, 'TWh', 'abasteceu 7546 cisternas de GNL, correspondentes a 2,2 TWh, dos quais 0,5 TWh destinados à região autónoma da Madeira', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('GNL_CISTERNAS_ERSE_2025', 'terminal-gnl', 'Cisternas abastecidas em 2025 a mais do que em 2024, segundo a ERSE', 214, null, 'O número de cisternas abastecidas foi de 7 546 cisternas de GNL, correspondendo a mais 214 cisternas face ao ano anterior', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=19'),
+  ('GNL_CISTERNAS_RI_2025', 'terminal-gnl', 'Cisternas expedidas em 2025, no Relatório Integrado', 8868, null, 'Ao total de saídas do TGNL acrescem 2,2 TWh de GNL expedidos por via rodoviária, equivalentes a 8.868 cisternas', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
+  ('GNL_ATRASO_CISTERNAS_2025', 'terminal-gnl', 'Enchimentos de cisternas com atraso (mais de duas horas) em 2025', 14, '%', 'o número de enchimentos de cisternas com atraso, isto é, com tempo de enchimento superior a duas horas, correspondeu no ano 2025 a aproximadamente 14% do número total de enchimentos', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=59'),
+  ('GNL_ATRASO_BAIAS_2025', 'terminal-gnl', 'Atrasos de enchimento de 2025 por indisponibilidade das baías', 90, '%', 'Destaca-se a indisponibilidade das baías de enchimento (90% dos casos), a necessidade de arrefecimento das cisternas (5% dos casos) e a indisponibilidade de operação (4% dos casos)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=59'),
+  ('GNL_ATRASO_ARREFECIMENTO_2025', 'terminal-gnl', 'Atrasos de enchimento de 2025 por arrefecimento das cisternas', 5, '%', 'Destaca-se a indisponibilidade das baías de enchimento (90% dos casos), a necessidade de arrefecimento das cisternas (5% dos casos) e a indisponibilidade de operação (4% dos casos)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=59'),
+  ('GNL_ATRASO_OPERACAO_2025', 'terminal-gnl', 'Atrasos de enchimento de 2025 por indisponibilidade de operação', 4, '%', 'Destaca-se a indisponibilidade das baías de enchimento (90% dos casos), a necessidade de arrefecimento das cisternas (5% dos casos) e a indisponibilidade de operação (4% dos casos)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=59'),
+  ('ARM_CAVIDADES', 'armazenamento', 'Cavidades em operação no Carriço no fim de 2024', 6, null, 'Total de seis cavidades em operação, com uma capacidade total de armazenamento de 3 839 GWh (322,6 Mm3)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('ARM_CAPACIDADE_PDIRG', 'armazenamento', 'Capacidade de armazenamento do Carriço', 3839, 'GWh', 'Total de seis cavidades em operação, com uma capacidade total de armazenamento de 3 839 GWh (322,6 Mm3)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('ARM_VOLUME_PDIRG', 'armazenamento', 'Volume de armazenamento do Carriço, no PDIRG', 322.6, 'Mm3', 'Total de seis cavidades em operação, com uma capacidade total de armazenamento de 3 839 GWh (322,6 Mm3)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('ARM_CAPACIDADE_RI', 'armazenamento', 'Capacidade de armazenamento do Carriço, no Relatório Integrado', 3967, 'GWh', 'Total de seis cavidades em operação, com uma capacidade total de armazenamento de 3.967 GWh (322,6 Mm3(n))', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=57'),
+  ('ARM_VOLUME_DT', 'armazenamento', 'Volume de armazenamento do Carriço, nos Dados Técnicos', 332, 'Mm3', 'Capacidade de Armazenamento GN [Mm3] NG Storage Capacity [Mm3] 332 332', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=15'),
+  ('ARM_COMERCIAL', 'armazenamento', 'Capacidade disponível para fins comerciais no produto anual de armazenamento', 3570, 'GWh', 'O valor percentual é calculado com base na capacidade disponível para fins comerciais no produto anual de armazenamento (3 570 GWh)', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf#page=2'),
+  ('ARM_INJECAO_CAP', 'armazenamento', 'Capacidade de injeção do Carriço', 24, 'GWh/d', 'Capacidade de injeção de 24 GWh/d (equivalente a 83 000 m3(n)/h)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('ARM_EXTRACAO_CAP_ALTA', 'armazenamento', 'Capacidade de extração do Carriço com as cavidades acima de 60%', 129, 'GWh/d', 'de extração de 129 GWh/d, equivalente a 450 000 m3(n)/h, com volume operacional de gás nas cavidades superior a 60% da capacidade de armazenagem', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('ARM_EXTRACAO_CAP_BAIXA', 'armazenamento', 'Capacidade de extração do Carriço com as cavidades abaixo de 60%', 71, 'GWh/d', 'e 71 GWh/d, equivalente a 250 000 m3(n)/h, com volume operacional de gás nas cavidades inferior a 60% da capacidade de armazenagem', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=54'),
+  ('ARM_EXTRACAO_COMERCIAL', 'armazenamento', 'Capacidade de extração disponível para fins comerciais', 85.7, 'GWh/d', 'Capacidade disponível para fins comerciais dos pontos relevantes GWh/dia Mm3(n)/dia Sines 200 17 Carriço (extração AS) 85,7 7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=57'),
+  ('ARM_EXTRACAO_MAX_2025', 'armazenamento', 'Maior extração diária de 2025, a 13 de novembro', 85.8, 'GWh', 'a utilização máxima diária de extração atingiu um valor de 85,8 GWh no dia 13 de novembro', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=64'),
+  ('ARM_INJECAO_MAX_2025', 'armazenamento', 'Maior injeção diária de 2025, a 11 de abril', 26.9, 'GWh', 'tendo a injeção registado um valor de 26,9 GWh no dia 11 de abril', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=64'),
+  ('ARM_MOVIMENTOS_2025', 'armazenamento', 'Injeção e extração no Carriço em 2025', 3.6, 'TWh', 'No Armazenamento Subterrâneo do Carriço, as operações de injeção e extração totalizaram 3,6 TWh, 18% abaixo do ano anterior', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('ARM_MOVIMENTOS_VAR_2025', 'armazenamento', 'Injeção e extração no Carriço em 2025 abaixo de 2024', 18, '%', 'No Armazenamento Subterrâneo do Carriço, as operações de injeção e extração totalizaram 3,6 TWh, 18% abaixo do ano anterior', 'https://www.ren.pt/media/2cbfm5p4/ren-dados-te-cnicos-2025.pdf#page=11'),
+  ('ARM_ENCHIMENTO_1NOV_2025', 'armazenamento', 'Enchimento do armazenamento a 1 de novembro de 2025', 96.2, '%', 'Portugal ultrapassou a meta intermédia europeia de armazenamento de gás, atingindo 96,2% a 1 de novembro (meta: 90%)', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf#page=1'),
+  ('ARM_META_UE', 'armazenamento', 'Meta europeia de enchimento a 1 de novembro', 90, '%', 'Portugal ultrapassou a meta intermédia europeia de armazenamento de gás, atingindo 96,2% a 1 de novembro (meta: 90%)', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf#page=1'),
+  ('ARM_31DEZ_2025', 'armazenamento', 'Existências a 31 de dezembro de 2025, em percentagem da capacidade comercial', 93.5, '%', 'Em 31 de dezembro, o stock de gás situou-se em 93,5% da CDFC, o que equivale a 27 dias de consumo médio nacional', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf#page=5'),
+  ('ARM_DIAS_CONSUMO', 'armazenamento', 'Dias de consumo médio nacional em armazenamento a 31 de dezembro de 2025', 27, null, 'Em 31 de dezembro, o stock de gás situou-se em 93,5% da CDFC, o que equivale a 27 dias de consumo médio nacional', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf#page=5'),
+  ('ARM_NOVAS_TWH', 'armazenamento', 'Capacidade a acrescentar pelas duas novas cavidades', 1.2, 'TWh', 'obtendo um incremento da capacidade de armazenamento do parque de cavidades do AS do Carriço num valor de 1,2 TWh, através da construção de duas novas cavidades', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=10'),
+  ('ARM_CAPACIDADE_FUTURA', 'armazenamento', 'Capacidade do Carriço com as duas novas cavidades', 5039, 'GWh', 'a capacidade de armazenamento do AS do Carriço deverá aumentar de 3839 GWh para 5039 GWh', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=10'),
+  ('ARM_NOVAS_PERIODO', 'armazenamento', 'Período previsto para as duas novas cavidades', null, null, 'a concretização das duas novas cavidades está agora prevista para o período 2031-2035, dependendo da data-objetivo pretendida e da decisão, em conformidade, do Concedente', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=181'),
+  ('ARM_NOVAS_PRAZO', 'armazenamento', 'Prazo mínimo entre a decisão de investimento e a entrada em operação das novas cavidades', 5, 'anos', 'perspetivando-se que o prazo estimado entre uma decisão final de investimento e a entrada em operação destas cavidades seja de, pelo menos, 5 anos', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=181'),
+  ('ARM_NOVAS_INVESTIMENTO', 'armazenamento', 'Investimento nas duas novas cavidades, a custos diretos externos, sem cushion gas', 88.0, 'M€', 'Total 88,0 45,0 43,0 (Unidades: M€)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=182'),
+  ('ARM_CUSHION', 'armazenamento', 'Cushion gas por cavidade nova', 33, 'Mm3(n)', 'Estima-se que o cushion gas por cavidade seja da ordem de 33 Mm3(n).', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=182');
 
 -- Where two of REN's publications (or REN and the market operator) give different values for the same thing. The Data
 -- Hub's values are its December 2025 year-to-date totals and MIBGAS's is the sum of its 2025 file, read from the data.
@@ -322,13 +482,17 @@ with dh as (
   from REN_GAS_PUBLISHED_MONTHLY where MONTH = '2025-12-01'
 ),
 mb as (select sum(VOLUME_MWH) MWH from RAW.REN_MIBGAS_TRADES where year(TRADING_DAY) = 2025),
+tb as (select (select CISTERNAS from REN_GNL_YEARLY where YEAR = 2025) CIST, (select CISTERNAS_M3N_H from REN_GAS_NETWORK_YEARLY where YEAR = 2025) ENCH,
+             (select ARM_MM3 from REN_GAS_NETWORK_YEARLY where YEAR = 2025) MM3, (select EXISTENCIAS_GWH from REN_ARM_DAILY where DAY = '2025-12-31') ARM31),
 -- Thousands grouped with a space, as REN writes them.
 v as (
   select trim(replace(to_varchar(dh.CONSUMO, '999,999,999'), ',', ' ')) CONSUMO,
     trim(replace(to_varchar(dh.IMPORTACAO, '999,999,999'), ',', ' ')) IMPORTACAO,
     trim(replace(to_varchar(dh.EXPORTACAO, '999,999,999'), ',', ' ')) EXPORTACAO,
-    trim(replace(to_varchar(round(mb.MWH), '999,999,999'), ',', ' ')) MIBGAS
-  from dh, mb
+    trim(replace(to_varchar(round(mb.MWH), '999,999,999'), ',', ' ')) MIBGAS,
+    trim(replace(to_varchar(tb.CIST, '999,999,999'), ',', ' ')) CIST, tb.ENCH::int::string ENCH, tb.MM3::int::string MM3,
+    trim(replace(to_varchar(tb.ARM31, '999,999,999'), ',', ' ')) ARM31
+  from dh, mb, tb
 )
 select 'sistema-gas/consumo' PAGINA, 'Consumo de gás em 2025' TEMA, 'Dados Técnicos: 45,0 TWh no texto, 45 029 GWh no quadro' FONTE_A,
   'Relatório Integrado: 45,0 TWh na página 23 e 45,2 TWh na página 51; Data Hub: ' || CONSUMO || ' GWh' FONTE_B from v
@@ -339,7 +503,17 @@ union all select 'sistema-gas/balanco-mensal', 'Exportações pelas interligaç�
   'Dados Técnicos, quadro: 4 600 GWh; Data Hub: ' || EXPORTACAO || ' GWh' from v
 union all select 'sistema-gas/balanco-mensal', 'Gás transportado pela RNTG em 2025', 'Dados Técnicos: 49,1 TWh', 'Relatório Integrado: 49,2 TWh'
 union all select 'sistema-gas/mercado', 'Gás transacionado no MIBGAS em 2025 (Portugal)', 'Relatório Integrado: 1 220 026 MWh',
-  'Soma dos ficheiros do MIBGAS: ' || MIBGAS || ' MWh' from v;
+  'Soma dos ficheiros do MIBGAS: ' || MIBGAS || ' MWh' from v
+union all select 'terminal-gnl/navios', 'Energia descarregada em 2025 face a 2024', 'Dados Técnicos e ERSE: menos 1,5%', 'Relatório Integrado: -0,3%'
+union all select 'terminal-gnl/existencias', 'Capacidade de armazenagem dos três tanques de GNL (390 000 m3)', 'PDIRG 2026-2035: 2 569 GWh', 'Relatório Integrado 2025: 2 874 GWh'
+union all select 'terminal-gnl/cisternas', 'Cisternas expedidas em 2025', 'Dados Técnicos e ERSE: 7 546; Data Hub: ' || CIST, 'Relatório Integrado: 8 868' from v
+union all select 'terminal-gnl/cisternas', 'Capacidade de enchimento de cisternas', 'Dados Técnicos: 195 m3(n)/h; PDIRG: 195 m3/h de GNL, em 3 baías',
+  'Quadro da rede do Data Hub: ' || ENCH || ' m3(n)/h' from v
+union all select 'armazenamento/cavidades', 'Capacidade das seis cavidades do Carriço', 'PDIRG 2026-2035: 3 839 GWh (322,6 Mm3)', 'Relatório Integrado 2025: 3 967 GWh (322,6 Mm3(n))'
+union all select 'armazenamento/cavidades', 'Volume de armazenamento do Carriço', 'Dados Técnicos: 332 Mm3; quadro da rede do Data Hub: ' || MM3 || ' Mm3',
+  'PDIRG e Relatório Integrado: 322,6 Mm3' from v
+union all select 'armazenamento/existencias', 'Gás armazenado no fim de 2025', 'Relatório Integrado, balanço comercial sem cushion gas: 3 231 GWh',
+  'Data Hub, 31 de dezembro: ' || ARM31 || ' GWh' from v;
 
 -- ---------- Checks against what REN publishes, recomputed on every refresh ----------
 -- The latest complete month in REN's monthly tables and the portal's day in its daily table. Energies in whole GWh, as
@@ -361,6 +535,17 @@ dpub as (
   where c.MODEL_ID = 2635 and c.PERIOD = (select D from dd)::string and f.value::string ilike 'CONSUMO TOTAL,%'
 ),
 dapi as (select b.*, m.MTD_PREV_GWH from REN_GAS_BALANCE_DAILY b join REN_GAS_MTD m using (DAY) where b.DAY = (select D from dd)),
+-- Terminal de GNL and Armazenamento: REN's 2025 publications against its own data, and the latest month of REN's tables
+-- against the sum of the API's days (whole GWh a day: TOL from the 24 months compared on 5 December 2026, which leave out
+-- the day the API lacks in February 2025). Storage at the month's end is not compared: REN's table restated it in 5 of
+-- those 24 months (February to May 2025, May 2026), by up to 68 GWh.
+gm as (select * from REN_GNL_MONTHLY where MONTH = (select M from mm)),
+gd as (select sum(DESCARGA_GWH) D, sum(EMISSAO_GWH) E, sum(CISTERNAS_GWH) C, max_by(EXISTENCIAS_GWH, DAY) S from REN_GNL_DAILY where date_trunc(month, DAY) = (select M from mm)),
+gy as (select * from REN_GNL_YEARLY where YEAR = 2025),
+am as (select * from REN_ARM_MONTHLY where MONTH = (select M from mm)),
+ad as (select sum(INJECAO_GWH) I, sum(EXTRACAO_GWH) X from REN_ARM_DAILY where date_trunc(month, DAY) = (select M from mm)),
+ay as (select * from REN_ARM_YEARLY where YEAR = 2025),
+pf as (select ID, VALOR from REN_GAS_PUBLISHED_FACTS),
 checks as (
   select 'Consumo total no mês (GWh)' CHECK_NAME, (select V2 from pub where MODEL_ID = 2642 and LABEL = 'CONSUMO TOTAL') EXPECTED,
     (select CONSUMO_GWH from api) ACTUAL, 1 TOL, 'Balanço mensal' PAGINA
@@ -391,7 +576,37 @@ checks as (
     (select round(PONTA_MW / 100) from REN_GAS_YEAR_PEAKS where YEAR = 2025), 0, 'Evolução do consumo'
   union all select 'Consumo de 2025 abaixo do máximo de 2017, Dados Técnicos (%)', (select VALOR from REN_GAS_PUBLISHED_FACTS where ID = 'ABAIXO_2017_DT'),
     (select round(100 * (1 - a.CONSUMO_GWH / b.CONSUMO_GWH)) from REN_GAS_YEARLY a, REN_GAS_YEARLY b where a.YEAR = 2025 and b.YEAR = 2017), 0, 'Evolução do consumo'
+  union all select 'Navios descarregados em 2025, Dados Técnicos', (select VALOR from pf where ID = 'GNL_NAVIOS_2025'), (select NAVIOS from gy), 0, 'Navios e descargas'
+  union all select 'Energia descarregada em 2025, Dados Técnicos (TWh x10)', (select 10 * VALOR from pf where ID = 'GNL_DESCARGA_2025'), (select round(DESCARGA_GWH / 100) from gy), 0, 'Navios e descargas'
+  union all select 'Energia descarregada de navios no mês, soma dos dias (GWh)', (select DESCARGA_GWH from gm), (select D from gd), 2, 'Navios e descargas'
+  union all select 'Emissão para a rede em 2025, Dados Técnicos (TWh x10)', (select 10 * VALOR from pf where ID = 'GNL_EMISSAO_2025'), (select round(EMISSAO_GWH / 100) from gy), 0, 'Existências e regaseificação'
+  union all select 'Maior emissão diária de 2025, Relatório Integrado (GWh x10)', (select 10 * VALOR from pf where ID = 'GNL_EMISSAO_MAX_2025'),
+    (select round(10 * max(EMISSAO_GWH)) from REN_GNL_DAILY where year(DAY) = 2025), 5, 'Existências e regaseificação'
+  union all select 'Emissão para a rede no mês, soma dos dias (GWh)', (select EMISSAO_GWH from gm), (select E from gd), 7, 'Existências e regaseificação'
+  union all select 'Existências de GNL no fim do mês (GWh)', (select EXISTENCIAS_GWH from gm), (select S from gd), 1, 'Existências e regaseificação'
+  union all select 'Cisternas em 2025, Dados Técnicos e ERSE', (select VALOR from pf where ID = 'GNL_CISTERNAS_2025'), (select CISTERNAS from gy), 0, 'Expedição por cisterna'
+  union all select 'Energia expedida por cisterna em 2025, Dados Técnicos (TWh x10)', (select 10 * VALOR from pf where ID = 'GNL_CISTERNAS_TWH_2025'), (select round(CISTERNAS_GWH / 100) from gy), 0, 'Expedição por cisterna'
+  union all select 'Energia expedida por cisterna no mês, soma dos dias (GWh)', (select CISTERNAS_GWH from gm), (select C from gd), 16, 'Expedição por cisterna'
+  union all select 'Enchimento a 1 de novembro de 2025, ERSE (% x10)', (select 10 * VALOR from pf where ID = 'ARM_ENCHIMENTO_1NOV_2025'),
+    (select round(10 * EXISTENCIAS_PCT) from REN_ARM_DAILY where DAY = '2025-11-01'), 0, 'Existências'
+  union all select 'Existências a 31 de dezembro de 2025, ERSE (% x10)', (select 10 * VALOR from pf where ID = 'ARM_31DEZ_2025'),
+    (select round(10 * EXISTENCIAS_PCT) from REN_ARM_DAILY where DAY = '2025-12-31'), 0, 'Existências'
+  union all select 'Capacidade comercial em que assenta a percentagem do Data Hub, ERSE (GWh)', (select VALOR from pf where ID = 'ARM_COMERCIAL'),
+    (select median(REF_GWH) from REN_ARM_DAILY where DAY > dateadd(day, -365, (select max(DAY) from REN_ARM_DAILY)) and EXISTENCIAS_PCT > 5), 10, 'Existências'
+  union all select 'Injeção e extração no Carriço em 2025, Dados Técnicos (TWh x10)', (select 10 * VALOR from pf where ID = 'ARM_MOVIMENTOS_2025'),
+    (select round((INJECAO_GWH + EXTRACAO_GWH) / 100) from ay), 0, 'Injeção e extração'
+  union all select 'Maior extração diária de 2025, Relatório Integrado (GWh x10)', (select 10 * VALOR from pf where ID = 'ARM_EXTRACAO_MAX_2025'),
+    (select round(10 * max(EXTRACAO_GWH)) from REN_ARM_DAILY where year(DAY) = 2025), 5, 'Injeção e extração'
+  union all select 'Maior injeção diária de 2025, Relatório Integrado (GWh x10)', (select 10 * VALOR from pf where ID = 'ARM_INJECAO_MAX_2025'),
+    (select round(10 * max(INJECAO_GWH)) from REN_ARM_DAILY where year(DAY) = 2025), 5, 'Injeção e extração'
+  union all select 'Injeção no mês, soma dos dias (GWh)', (select INJECAO_GWH from am), (select I from ad), 10, 'Injeção e extração'
+  union all select 'Extração no mês, soma dos dias (GWh)', (select EXTRACAO_GWH from am), (select X from ad), 3, 'Injeção e extração'
+  union all select 'Soma das seis cavidades, PDIRG (GWh)', (select VALOR from pf where ID = 'ARM_CAPACIDADE_PDIRG'), (select sum(GWH) from REN_ARM_CAVITIES), 0, 'Cavidades do Carriço'
+  union all select 'Cavidades no fim de 2025, quadro da rede do Data Hub', (select VALOR from pf where ID = 'ARM_CAVIDADES'), (select CAVIDADES from REN_GAS_NETWORK_YEARLY where YEAR = 2025), 0, 'Cavidades do Carriço'
 )
-select CHECK_NAME, EXPECTED, ACTUAL, TOL, PAGINA, (select M from mm) MES, (select D from dd) DIA, abs(ACTUAL - EXPECTED) <= TOL PASS from checks;
+select CHECK_NAME, EXPECTED, ACTUAL, TOL, PAGINA,
+  case when PAGINA in ('Navios e descargas', 'Existências e regaseificação', 'Expedição por cisterna') then 'terminal-gnl'
+       when PAGINA in ('Existências', 'Injeção e extração', 'Cavidades do Carriço') then 'armazenamento' else 'sistema-gas' end AREA,
+  (select M from mm) MES, (select D from dd) DIA, abs(ACTUAL - EXPECTED) <= TOL PASS from checks;
 
 select CHECK_NAME, EXPECTED, ACTUAL, TOL, PASS from REN_GAS_CHECKS order by PAGINA, CHECK_NAME;

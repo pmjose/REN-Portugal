@@ -217,3 +217,39 @@ export type GasMap = {
   pontos: { id: 'sines' | 'campo-maior' | 'valenca' | 'carrico'; nome: string; x: number; y: number }[];
   fonte: { nome: string; licenca: string; url: string; obtido_em: Iso; servidor: string };
 };
+
+// ---------- Gás: public/data/gnl.json (Terminal de GNL de Sines) and armazenamento.json (Carriço) ----------
+type GasAreaCommon = {
+  meta: AreaMeta;
+  factos_publicados: (PublishedFact & { id: string })[];
+  fontes: PublishedSource[];
+  discrepancias: { pagina: string; tema: string; a: string; b: string }[];
+  verificacao: (AreaCheck & { pagina: string; mes: Iso; dia: Iso })[];
+  capacidades: { ponto: string; sentido: 'entry' | 'exit'; gwh_d: number; desde: Iso }[];
+};
+
+export type Gnl = GasAreaCommon & {
+  paginas: Record<'navios' | 'existencias' | 'cisternas', Page>;
+  meses: { m: Iso; navios: N; descarga: N; recargas: N; recarga: N; emissao: N; cisternas: N; cisternas_gwh: N; existencias: N; pct: N }[];
+  anual: { ano: number; meses: number; navios: number; descarga: number; recargas: number; emissao: number; cisternas: number; cisternas_gwh: number; gwh_por_navio: N; mwh_por_cisterna: N }[];
+  origem: { ano: number; origem: string; gwh: number }[];
+  dias: { d: Iso; existencias: N; emissao: N; descarga: N; cisternas: N; entsog: N }[];
+  /** One value a day from 1 January of each year (null where REN has no value). */
+  existencias_anos: { ano: number; gwh: N[] }[];
+  tempos: { ano: number; indicador: string; tempo: string }[];
+  infraestrutura: { ano: number; tanques: number; gnl_m3: number; regas_m3n_h: number; navio_max_m3: number; cisternas_m3n_h: number }[];
+};
+
+export type Armazenamento = GasAreaCommon & {
+  paginas: Record<'existencias' | 'injecao-extracao' | 'cavidades', Page>;
+  meses: { m: Iso; injecao: N; extracao: N; existencias: N; pct: N }[];
+  anual: { ano: number; meses: number; injecao: number; extracao: number; existencias_fim: N }[];
+  dias: { d: Iso; injecao: N; extracao: N; existencias: N; pct: N }[];
+  enchimento: { ano: number; gwh: N[] }[];
+  novembro: { ano: number; pct: N; gwh: N }[];
+  /** The capacity the Data Hub's percentage divides by, recovered from each year's days (our calculation). */
+  referencia: { ano: number; gwh: number }[];
+  comercial: { ano: number; existencia: number; media_diaria: number; url: string }[];
+  cavidades: { cavidade: string; gwh: number; url: string }[];
+  infraestrutura: { ano: number; cavidades: number; mm3: number; extracao_mm3n_d: number; injecao_mm3n_d: number }[];
+};

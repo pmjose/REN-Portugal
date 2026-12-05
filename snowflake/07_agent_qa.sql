@@ -78,6 +78,20 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'sistema-gas/consumo', 3, 'previsao-gas', 'Qual é o consumo de gás convencional previsto para os próximos 14 dias e em que dia é o maior?' from d
   union all select 'sistema-gas/mercado', 1, 'precos-gas', 'Qual foi o preço médio do gás em Portugal em ' || MES_TEXTO || ' e como compara com o preço da eletricidade?' from d
   union all select 'sistema-gas/mercado', 2, 'volumes-gas', 'Quanto gás foi negociado na zona portuguesa do MIBGAS de janeiro a ' || MES_TEXTO || ', face ao mesmo período de ' || ANO1 || '?' from d
+  -- Gás · Terminal de GNL de Sines
+  union all select 'terminal-gnl/navios', 1, 'navios-gnl', 'Quantos navios descarregaram em Sines de janeiro a ' || MES_TEXTO || ' e quanta energia trouxeram, face ao mesmo período de ' || ANO1 || '?' from d
+  union all select 'terminal-gnl/navios', 2, 'origem-gnl', 'De que países veio o GNL descarregado em Sines em ' || ANO || ' e qual foi a principal origem?' from d
+  union all select 'terminal-gnl/existencias', 1, 'emissao-gnl', 'Qual foi a maior emissão diária do terminal de Sines para a rede em ' || ANO || ' e como compara com a capacidade disponível para fins comerciais?' from d
+  union all select 'terminal-gnl/existencias', 2, 'existencias-gnl', 'Quais foram as existências mínima e máxima de GNL em Sines em ' || ANO || ', em GWh?' from d
+  union all select 'terminal-gnl/cisternas', 1, 'cisternas', 'Quantas cisternas de GNL foram carregadas em Sines de janeiro a ' || MES_TEXTO || ' e quanta energia levaram?' from d
+  union all select 'terminal-gnl/cisternas', 2, 'cisternas-ano', 'Em que ano desde 2010 saíram mais cisternas de Sines e quantas saíram em 2025?' from d
+  -- Gás · Armazenamento subterrâneo do Carriço
+  union all select 'armazenamento/existencias', 1, 'enchimento', 'Qual era o enchimento do Carriço a 1 de novembro de ' || ANO || ' e porque é que a percentagem pode passar de 100%?' from d
+  union all select 'armazenamento/existencias', 2, 'existencias-arm', 'Quanto gás estava armazenado no Carriço no fim de ' || MES_TEXTO || ' e no fim de ' || MES1_TEXTO || '?' from d
+  union all select 'armazenamento/injecao-extracao', 1, 'movimentos-arm', 'Quanto gás foi injetado no Carriço e quanto foi extraído de janeiro a ' || MES_TEXTO || ', face ao mesmo período de ' || ANO1 || '?' from d
+  union all select 'armazenamento/injecao-extracao', 2, 'saldo-arm', 'Qual foi o dia de maior extração do Carriço em ' || ANO || ' e como compara com a capacidade de extração?' from d
+  union all select 'armazenamento/cavidades', 1, 'cavidades', 'Qual é a maior cavidade do Carriço e quanto gás armazenam as seis no total?' from d
+  union all select 'armazenamento/cavidades', 2, 'cavidades-historia', 'Quando passou o Carriço de três para seis cavidades e o que está previsto a seguir?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

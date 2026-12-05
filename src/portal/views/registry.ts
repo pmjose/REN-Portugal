@@ -22,6 +22,12 @@ const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
   'sistema-gas/balanco-mensal': lazy(() => import('./gas/BalancoMensal')),
   'sistema-gas/consumo': lazy(() => import('./gas/Consumo')),
   'sistema-gas/mercado': lazy(() => import('./gas/Mercado')),
+  'terminal-gnl/navios': lazy(() => import('./gnl/Navios')),
+  'terminal-gnl/existencias': lazy(() => import('./gnl/Existencias')),
+  'terminal-gnl/cisternas': lazy(() => import('./gnl/Cisternas')),
+  'armazenamento/existencias': lazy(() => import('./armazenamento/Existencias')),
+  'armazenamento/injecao-extracao': lazy(() => import('./armazenamento/InjecaoExtracao')),
+  'armazenamento/cavidades': lazy(() => import('./armazenamento/Cavidades')),
 };
 
 export const viewFor = (area: string, tab: string) => VIEWS[`${area}/${tab}`];

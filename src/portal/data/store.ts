@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Cowork, Doc, Gas, GasMap, Mercado, Operacao, Rede, RntMap } from './types';
+import type { Armazenamento, Cowork, Doc, Gas, GasMap, Gnl, Mercado, Operacao, Rede, RntMap } from './types';
 
 // One fetch per file per page load, shared by every component that needs it. Components read a snapshot and show
 // their placeholder until it is ready, so the shell never waits for data.
@@ -45,6 +45,8 @@ const redeStore = createStore<Rede>('data/rede.json');
 const rntMapStore = createStore<RntMap>('data/rnt-mapa.json');
 const gasStore = createStore<Gas>('data/gas.json');
 const gasMapStore = createStore<GasMap>('data/gas-mapa.json');
+const gnlStore = createStore<Gnl>('data/gnl.json');
+const armStore = createStore<Armazenamento>('data/armazenamento.json');
 
 export const useDoc = () => useSyncExternalStore(docStore.subscribe, docStore.get, docStore.get);
 export const useCoworkData = () => useSyncExternalStore(coworkStore.subscribe, coworkStore.get, coworkStore.get);
@@ -54,3 +56,5 @@ export const useRede = () => useSyncExternalStore(redeStore.subscribe, redeStore
 export const useRntMap = () => useSyncExternalStore(rntMapStore.subscribe, rntMapStore.get, rntMapStore.get);
 export const useGas = () => useSyncExternalStore(gasStore.subscribe, gasStore.get, gasStore.get);
 export const useGasMap = () => useSyncExternalStore(gasMapStore.subscribe, gasMapStore.get, gasMapStore.get);
+export const useGnl = () => useSyncExternalStore(gnlStore.subscribe, gnlStore.get, gnlStore.get);
+export const useArmazenamento = () => useSyncExternalStore(armStore.subscribe, armStore.get, armStore.get);

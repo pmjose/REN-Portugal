@@ -103,8 +103,10 @@ function factValues(facts) {
 // A number not in the facts, or written with a zero at the end (84,20 for 84,2)
 const ungrounded = (txt, facts) => {
   const vals = factValues(facts);
-  // ... or with 4 or more digits and no thousands space (4254 for 4 254), unless it is a year.
-  const unspaced = t => /^\d{4,}(,|$)/.test(t) && !/^(199\d|20\d\d)$/.test(t);
+  // ... or with 4 or more digits and no thousands space (4254 for 4 254), unless it is a year: 1990 to 2099, or a fact
+  // whose name ends in _ano (the oldest substations, 1951), as REN_UNGROUNDED does.
+  const years = new Set(Object.entries(facts ?? {}).filter(([k, v]) => (k === 'ano' || k.endsWith('_ano')) && typeof v === 'number').map(([, v]) => String(v)));
+  const unspaced = t => /^\d{4,}(,|$)/.test(t) && !/^(199\d|20\d\d)$/.test(t) && !years.has(t);
   return (txt.match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) ?? []).filter(t => !vals.has(Math.round(+t.replace(/ /g, '').replace(',', '.') * 100) / 100) || /,\d*0$/.test(t) || unspaced(t));
 };
 // Our calculations (facts named _calculado or _calculada) written in a text that never says they are calculated.
@@ -174,6 +176,8 @@ const AREAS = {
   mercado: ['mercado-eletrico', ['precos', 'interligacoes', 'servicos-sistema']],
   rede: ['rede-transporte', ['ativos', 'qualidade', 'incidentes', 'capacidade']],
   gas: ['sistema-gas', ['balanco-diario', 'balanco-mensal', 'consumo', 'mercado']],
+  gnl: ['terminal-gnl', ['navios', 'existencias', 'cisternas']],
+  armazenamento: ['armazenamento', ['existencias', 'injecao-extracao', 'cavidades']],
 };
 const area = {};
 let readings = 0;
@@ -343,6 +347,51 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(Math.round(sum(ytd.map(x => x.total_mwh))) === kf.gas_transacionado_portugal_acumulado_ano_mwh, 'Gás · Mercado: year-to-date volume differs between the chart and the facts');
   check(g.factos_publicados.filter(x => x.valor != null && x.unidade).every(x => x.citacao), 'Gás: a published figure has no quote');
   check(g.fontes.every(f => f.url?.startsWith('https://')), 'Gás: a source has no link');
+}
+
+// Terminal de GNL: REN's monthly table ends on the month the portal shows, the year to date adds up, the day series stops
+// at the portal's day, and every published figure carries its words.
+{
+  const t = area.gnl, P = t.paginas;
+  const nf = P.navios.factos, ef = P.existencias.factos, cf = P.cisternas.factos;
+  const mon = t.meses[t.meses.length - 1];
+  check(mon.m === t.meta.mes, `GNL: monthly series ends on ${mon.m}, meta says ${t.meta.mes}`);
+  check(t.meses[0].m === '2010-01-01' && t.meses.length === (+mon.m.slice(0, 4) - 2010) * 12 + +mon.m.slice(5, 7), `GNL: ${t.meses.length} months from ${t.meses[0].m}`);
+  const ytd = t.meses.filter(x => x.m.slice(0, 4) === mon.m.slice(0, 4));
+  check(sum(ytd.map(x => x.navios)) === nf.navios_descarregados_no_ano_n, `GNL · Navios: the months add up to ${sum(ytd.map(x => x.navios))} ships, REN's year to date is ${nf.navios_descarregados_no_ano_n}`);
+  check(Math.abs(sum(ytd.map(x => x.descarga)) - nf.energia_descarregada_no_ano_gwh) <= ytd.length, 'GNL · Navios: monthly energy and REN\'s year to date differ');
+  check(Math.abs(sum(ytd.map(x => x.cisternas)) - cf.cisternas_no_ano_n) <= 0, 'GNL · Cisternas: monthly trucks and REN\'s year to date differ');
+  const y25 = t.anual.find(y => y.ano === 2025);
+  check(y25?.navios === nf.navios_2025_dados_tecnicos_n && y25?.cisternas === cf.cisternas_2025_dados_tecnicos_e_erse_n, 'GNL: 2025 ships or trucks differ from the publications');
+  const day = t.dias[t.dias.length - 1];
+  check(day.d === t.meta.dia, `GNL · Existências: daily series ends on ${day.d}, meta says ${t.meta.dia}`);
+  const yr = t.dias.filter(x => x.d.slice(0, 4) === day.d.slice(0, 4) && x.emissao != null);
+  check(Math.max(...yr.map(x => x.emissao)) === ef.maior_emissao_diaria_do_ano_gwh, 'GNL · Existências: the highest send-out differs between the chart and the facts');
+  const stockYear = t.existencias_anos.find(y => y.ano === +day.d.slice(0, 4));
+  check(stockYear && stockYear.gwh.length >= 334 && Math.max(...stockYear.gwh.filter(v => v != null)) === ef.existencias_maximas_do_ano_gwh, 'GNL · Existências: the year\'s stock curve and the facts differ');
+  check(t.existencias_anos.filter(y => y.ano < +day.d.slice(0, 4)).every(y => y.gwh.length === (y.ano % 4 === 0 ? 366 : 365)), 'GNL · Existências: a past year has a gap in its stock curve');
+  check(t.factos_publicados.filter(x => x.valor != null).every(x => x.citacao && x.url?.includes('#page=')), 'GNL: a published figure has no quote or page');
+  check(cf.ano_com_mais_cisternas_desde_2010 === t.anual.filter(y => y.meses === 12).reduce((a, b) => (b.cisternas > a.cisternas ? b : a)).ano, 'GNL · Cisternas: the record year differs between the chart and the facts');
+}
+
+// Armazenamento: the stock above 100% is explained by the commercial capacity, the 1 November values come from the day
+// series, and the cavities add up to the published total.
+{
+  const a = area.armazenamento, P = a.paginas;
+  const xf = P.existencias.factos, mf = P['injecao-extracao'].factos, vf = P.cavidades.factos;
+  const mon = a.meses[a.meses.length - 1];
+  check(mon.m === a.meta.mes && mon.existencias === xf.existencias_no_fim_do_mes_gwh, 'Armazenamento · Existências: the month\'s stock differs between the table and the facts');
+  const day = a.dias[a.dias.length - 1];
+  check(day.d === a.meta.dia, `Armazenamento: daily series ends on ${day.d}, meta says ${a.meta.dia}`);
+  const nov = a.novembro.find(n => n.ano === +day.d.slice(0, 4));
+  check(!nov || nov.pct === xf.enchimento_a_1_de_novembro_do_ano_pct, 'Armazenamento · Existências: the 1 November fill differs between the chart and the facts');
+  const ref = a.referencia.filter(r => r.ano >= 2015);
+  check(ref.every(r => Math.abs(r.gwh - xf.capacidade_comercial_gwh) <= 10), `Armazenamento: the Data Hub percentage no longer divides by ${xf.capacidade_comercial_gwh} GWh (${ref.map(r => r.gwh).join(', ')})`);
+  const ytd = a.meses.filter(x => x.m.slice(0, 4) === mon.m.slice(0, 4));
+  check(sum(ytd.map(x => x.injecao)) === mf.injecao_no_ano_gwh && sum(ytd.map(x => x.extracao)) === mf.extracao_no_ano_gwh, 'Armazenamento · Injeção e extração: monthly sums and REN\'s year to date differ');
+  check(sum(a.cavidades.map(x => x.gwh)) === vf.capacidade_das_cavidades_pdirg_gwh && a.cavidades.length === vf.cavidades_em_operacao_n, 'Armazenamento · Cavidades: the cavities do not add up to the published total');
+  check(a.enchimento.filter(y => y.ano < +day.d.slice(0, 4)).every(y => y.gwh.length === (y.ano % 4 === 0 ? 366 : 365)), 'Armazenamento: a past year has a gap in its fill curve');
+  check(a.factos_publicados.filter(x => x.valor != null).every(x => x.citacao && x.url?.includes('#page=')), 'Armazenamento: a published figure has no quote or page');
 }
 
 // ---------- Recorded agent answers ----------

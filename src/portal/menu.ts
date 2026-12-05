@@ -129,21 +129,21 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'terminal-gnl', name: 'Terminal de GNL de Sines', short: 'Terminal de GNL', icon: 'Ship', owner: 'REN Atlântico', sources: ['datahub'],
+        id: 'terminal-gnl', name: 'Terminal de GNL de Sines', short: 'Terminal de GNL', icon: 'Ship', owner: 'REN Atlântico', sources: ['datahub', 'oficial'],
         text: 'Receção, armazenamento e regaseificação de gás natural liquefeito em Sines.',
         tabs: [
-          { id: 'navios', label: 'Navios e descargas', text: 'Navios metaneiros, descargas e origem do GNL.' },
-          { id: 'existencias', label: 'Existências e regaseificação', text: 'O nível dos tanques e a emissão para a rede de transporte.' },
-          { id: 'cisternas', label: 'Expedição por cisterna', text: 'O carregamento de camiões-cisterna para clientes fora da rede.' },
+          { id: 'navios', label: 'Navios e descargas', text: 'Navios e energia descarregada desde 2010, a origem do GNL e os tempos de descarga.' },
+          { id: 'existencias', label: 'Existências e regaseificação', text: 'A emissão para a rede face às capacidades publicadas e os tanques ao longo do ano.' },
+          { id: 'cisternas', label: 'Expedição por cisterna', text: 'As cisternas carregadas em Sines desde 2010, a carga média e os atrasos de enchimento.' },
         ],
       },
       {
-        id: 'armazenamento', name: 'Armazenamento subterrâneo', short: 'Armazenamento', icon: 'Cylinder', owner: 'REN Armazenagem', sources: ['datahub'],
+        id: 'armazenamento', name: 'Armazenamento subterrâneo', short: 'Armazenamento', icon: 'Cylinder', owner: 'REN Armazenagem', sources: ['datahub', 'oficial'],
         text: 'As reservas de gás natural nas cavidades salinas do Carriço.',
         tabs: [
-          { id: 'existencias', label: 'Existências', text: 'O gás armazenado e a taxa de enchimento.' },
-          { id: 'injecao-extracao', label: 'Injeção e extração', text: 'Os movimentos diários de entrada e de saída do armazenamento.' },
-          { id: 'cavidades', label: 'Cavidades do Carriço', text: 'O estado e a capacidade de cada cavidade.' },
+          { id: 'existencias', label: 'Existências', text: 'O enchimento ao longo do ano, a 1 de novembro e face à capacidade comercial.' },
+          { id: 'injecao-extracao', label: 'Injeção e extração', text: 'Os movimentos de cada dia e o saldo de cada mês desde 2010, face às capacidades.' },
+          { id: 'cavidades', label: 'Cavidades do Carriço', text: 'A capacidade de cada cavidade, a história desde 2010 e as duas cavidades previstas.' },
         ],
       },
       {
