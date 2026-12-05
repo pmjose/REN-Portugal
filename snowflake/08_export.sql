@@ -229,6 +229,7 @@ pmon as (
   select m.MONTH, m.PT_AVG, m.ES_AVG, m.PT_VAZIO, m.PT_FORA_VAZIO, m.SPLIT_PCT, m.CAP_IMPORT_MW, m.CAP_EXPORT_MW,
     s.PT_WEIGHTED, s.HOURS_ZERO_OR_LESS, s.HOURS_NEGATIVE, s.HOURS_200_PLUS, s.PT_MIN, s.PT_MAX
   from CORE.REN_PRICE_MONTHLY m left join CORE.REN_PRICE_MONTHLY_STATS s on s.MONTH = m.MONTH
+  where m.MONTH <= (select MES from p)
 ),
 -- The variable part of the upward mFRR reserve (MPGGS art. 70): 2% of consumption + 10% of wind + 5% of solar, applied to
 -- each quarter-hour as it happened (the forecasts REN uses are not public), for the last 31 days.
@@ -299,6 +300,7 @@ select 'rede', object_construct_keep_null(
   'linhas', (select array_agg(object_construct_keep_null('inicial', INICIAL, 'final', FINAL, 'condutor', CONDUTOR, 'km', KM, 'kv', KV, 'mva_inverno', MVA_INVERNO, 'mva_verao', MVA_VERAO)) within group (order by KV desc, KM desc) from CORE.REN_RNT_LINES),
   'qualidade', (select array_agg(object_construct_keep_null('ano', YEAR, 'enf_mwh', ENF_MWH, 'tie_min', TIE_MIN, 'saifi', SAIFI, 'saidi_min', SAIDI_MIN, 'sari_min', SARI_MIN, 'maifi', MAIFI, 'tcd_pct', TCD_PCT, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_QOS),
   'qualidade_causas', (select array_agg(object_construct_keep_null('ano', YEAR, 'indicador', INDICADOR, 'proprias', PROPRIAS, 'excecionais', EXCECIONAIS)) within group (order by INDICADOR, YEAR) from CORE.REN_RNT_QOS_SPLIT),
+  'qualidade_factos', (select array_agg(object_construct_keep_null('nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL)) from CORE.REN_RNT_QOS_FACTS),
   'disponibilidade', (select array_agg(object_construct_keep_null('ano', YEAR, 'linhas', LINHAS_PCT, 'transformadores', TRANSFORMADORES_PCT, 'combinada', COMBINADA_PCT)) within group (order by YEAR) from CORE.REN_RNT_AVAILABILITY),
   'incidentes', (select array_agg(object_construct_keep_null('ano', YEAR, 'total', TOTAL, 'origem_mat', ORIGEM_MAT, 'origem_at', ORIGEM_AT_RNT, 'externas', REDES_EXTERNAS, 'defeitos_100km', DEFEITOS_100KM, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_INCIDENTS),
   'causas', (select array_agg(object_construct_keep_null('ano', YEAR, 'causa', CAUSA, 'pct', PCT, 'n', N, 'citacao', QUOTE, 'url', URL)) within group (order by YEAR) from CORE.REN_RNT_INCIDENT_CAUSES),
@@ -307,6 +309,7 @@ select 'rede', object_construct_keep_null(
   'capacidade_atribuivel', (select array_agg(object_construct_keep_null('ordem', ORD, 'descricao', DESCRICAO, 'mva', MVA, 'horizonte', HORIZONTE)) within group (order by ORD) from CORE.REN_RNT_CAPACITY_ATTRIBUTABLE),
   'capacidade_comprometida', (select array_agg(object_construct_keep_null('instalacao', INSTALACAO, 'mva', ATRIBUIDA_MVA, 'upp_upac_mva', UPP_UPAC_MVA, 'nota', NOTA)) within group (order by ATRIBUIDA_MVA desc) from CORE.REN_RNT_CAPACITY_COMMITTED),
   'leiloes', (select array_agg(object_construct_keep_null('procedimento', PROCEDIMENTO, 'lote', LOTE, 'mva', MVA, 'url', URL)) from CORE.REN_RNT_AUCTION_LOTS),
+  'leiloes_factos', (select array_agg(object_construct_keep_null('nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL)) from CORE.REN_RNT_AUCTION_FACTS),
   'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_RNT_SOURCES),
   'discrepancias', (select array_agg(object_construct_keep_null('tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_RNT_DISCREPANCIES),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS)) from CORE.REN_RNT_CHECKS)

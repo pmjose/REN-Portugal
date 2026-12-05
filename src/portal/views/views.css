@@ -63,6 +63,8 @@
 .v-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .v-card { min-width: 0; padding: 18px 20px; border-radius: 22px; background: var(--card-bg); box-shadow: var(--card-shadow); }
 .v-card.is-wide, .v-checks { grid-column: 1 / -1; }
+.v-card.is-tall { grid-row: span 2; }
+@media (max-width: 900px) { .v-card.is-tall { grid-row: auto; } }
 .v-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .v-card-title { display: flex; align-items: center; gap: 8px; font-size: 16.5px; font-weight: 850; letter-spacing: -0.01em; color: var(--ink); }
 .v-card-sub { margin-top: 3px; font-size: 12.5px; color: var(--faint); }
@@ -224,8 +226,36 @@
 .v-records td b { color: var(--ink); }
 .v-records .v-pill { margin-left: 6px; white-space: nowrap; }
 .v-records td:first-child { white-space: nowrap; }
+.v-attr td:first-child { white-space: normal; min-width: 220px; }
+.v-causes q { quotes: '«' '»'; color: var(--muted); }
 .v-bar-cell { position: relative; display: inline-block; width: 72px; height: 6px; margin-left: 8px; border-radius: 99px; background: var(--bg-soft); vertical-align: middle; overflow: hidden; }
 .v-bar-cell i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--ren-sky); }
+.v-src { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; font-size: 11.5px; color: var(--sky-ink); text-decoration: none; white-space: nowrap; }
+.v-src:hover { text-decoration: underline; }
+.v-lines td:nth-child(2), .v-lines th:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+.v-lines .v-pill { margin-left: 8px; }
+.v-disc ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.v-disc li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; padding: 9px 12px; border-radius: 12px; background: var(--bg-soft); font-size: 13px; }
+.v-disc li b { color: var(--ink); }
+.v-disc li span { color: var(--text); }
+@media (max-width: 900px) { .v-disc li { grid-template-columns: minmax(0, 1fr); } }
+.v-map { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
+.v-map-pt { fill: var(--bg-soft); stroke: var(--faint); stroke-width: 0.8; }
+.v-map-es { fill: none; stroke: var(--line); stroke-width: 0.8; }
+.v-map-sub { fill: var(--ink); stroke: var(--card-bg); stroke-width: 0.8; }
+.v-map-toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.v-map-toggles button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card-bg); color: var(--text); font-family: var(--font-display); font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.v-map-toggles button[aria-pressed='false'] { opacity: 0.45; }
+.v-map-toggles i { width: 16px; height: 3px; border-radius: 2px; }
+.v-timeline { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
+.v-timeline li { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 0 0 14px; }
+.v-timeline li::before { content: ''; position: absolute; left: 70px; top: 6px; bottom: -6px; width: 2px; background: var(--line); }
+.v-timeline li:last-child::before { display: none; }
+.v-timeline time { font-family: var(--font-display); font-size: 13px; font-weight: 850; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.v-timeline div { position: relative; padding-left: 16px; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+.v-timeline div::before { content: ''; position: absolute; left: -5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ren-sky); box-shadow: 0 0 0 3px var(--card-bg); }
+.v-timeline li.is-last div::before { background: var(--ren-lime); }
+.v-timeline small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--faint); }
 
 /* ---------- Agents: five in a row where they fit, otherwise as many as fit ---------- */
 .v-agents { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }

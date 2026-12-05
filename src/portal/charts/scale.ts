@@ -27,6 +27,13 @@ export const C = {
   ano2023: '#94A0AE',
 } as const;
 
+// Transmission lines by voltage, on the map and the charts.
+export const KV_COLOUR: Record<number, string> = { 400: '#EB5757', 220: '#2F7FD3', 150: '#7FA324' };
+
+// One colour per year on the year-by-year charts, the latest year the strongest.
+const YEAR_COLOURS = ['#B9C1CC', '#94A0AE', '#63C5F0', '#2F7FD3'];
+export const yearColour = (i: number, n: number) => YEAR_COLOURS[YEAR_COLOURS.length - n + i] ?? YEAR_COLOURS[0];
+
 export const SOURCE_LABEL: Record<string, string> = {
   hidrica: 'Hídrica', eolica: 'Eólica', solar: 'Solar', biomassa: 'Biomassa', gas: 'Gás natural',
   outra: 'Outra térmica', baterias: 'Baterias', importacao: 'Importação', saldo: 'Saldo importador', carvao: 'Carvão', bombagem: 'Bombagem',

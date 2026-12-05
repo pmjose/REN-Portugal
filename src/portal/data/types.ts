@@ -134,6 +134,14 @@ export type Mercado = {
   verificacao: AreaCheck[];
 };
 
+/** public/data/rnt-mapa.json: projected SVG paths of the 150, 220 and 400 kV lines mapped in OpenStreetMap. */
+export type RntMap = {
+  w: number; h: number; portugal: string; espanha: string;
+  linhas: { kv: 400 | 220 | 150; d: string; tracos: number; km_tracado: number }[];
+  subestacoes: { x: number; y: number; kv: number; nome: string | null }[];
+  fonte: { nome: string; licenca: string; url: string; obtido_em: Iso; servidor: string };
+};
+
 export type Rede = {
   meta: AreaMeta;
   paginas: Record<'ativos' | 'qualidade' | 'incidentes' | 'capacidade', Page>;
@@ -146,6 +154,7 @@ export type Rede = {
   qualidade: { ano: number; enf_mwh: number; tie_min: number; saifi: number; saidi_min: number; sari_min: number; maifi: number; tcd_pct: number; url: string }[];
   qualidade_causas: { ano: number; indicador: 'ENF_MWH' | 'TIE_MIN' | 'SAIFI' | 'SAIDI_MIN' | 'MAIFI'; proprias: number; excecionais: number }[];
   disponibilidade: { ano: number; linhas: number; transformadores: number; combinada: number }[];
+  qualidade_factos: PublishedFact[];
   incidentes: { ano: number; total: number; origem_mat: number; origem_at: number; externas: number; defeitos_100km: number; url: string }[];
   causas: { ano: number; causa: string; pct: number; n: N; citacao: string; url: string }[];
   apagao: { t: string; fonte: string; evento: string; url: string }[];
@@ -153,6 +162,7 @@ export type Rede = {
   capacidade_atribuivel: { ordem: number; descricao: string; mva: number; horizonte: string }[];
   capacidade_comprometida: { instalacao: string; mva: number; upp_upac_mva: number; nota: string | null }[];
   leiloes: { procedimento: string; lote: string; mva: number; url: string }[];
+  leiloes_factos: PublishedFact[];
   fontes: PublishedSource[];
   discrepancias: { tema: string; a: string; b: string }[];
   verificacao: AreaCheck[];

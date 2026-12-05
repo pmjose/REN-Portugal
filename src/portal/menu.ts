@@ -8,7 +8,7 @@ export type IconName =
   | 'Scale' | 'Leaf' | 'Users' | 'Handshake';
 
 /** Where an area's figures will come from in the content phase. */
-export type Source = 'datahub' | 'renpt' | 'exemplo';
+export type Source = 'datahub' | 'renpt' | 'oficial' | 'exemplo';
 
 export type Tab = { id: string; label: string; text: string };
 export type Area = { id: string; name: string; short: string; icon: IconName; owner: string; text: string; sources: Source[]; tabs: Tab[] };
@@ -48,6 +48,7 @@ export const portal = {
 export const SOURCES: Record<Source, { label: string; note: string }> = {
   datahub: { label: 'Data Hub REN', note: 'dados públicos do Data Hub da REN' },
   renpt: { label: 'Publicações da REN', note: 'números publicados pela REN' },
+  oficial: { label: 'Publicações oficiais', note: 'relatórios publicados pela REN, pela ERSE, pela DGEG e pela ENTSO-E' },
   exemplo: { label: 'Exemplo ilustrativo', note: 'dados ilustrativos, até à ligação aos sistemas da REN' },
 };
 
@@ -103,7 +104,7 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'mercado-eletrico', name: 'Mercado e interligações', short: 'Mercado e interligações', icon: 'ArrowLeftRight', owner: REN_ELETRICA, sources: ['datahub', 'exemplo'],
+        id: 'mercado-eletrico', name: 'Mercado e interligações', short: 'Mercado e interligações', icon: 'ArrowLeftRight', owner: REN_ELETRICA, sources: ['datahub', 'oficial'],
         text: 'O sistema português no mercado ibérico: preços, trocas com Espanha e serviços de sistema.',
         tabs: [
           { id: 'precos', label: 'Preços de mercado', text: 'Preços diários e mensais do mercado ibérico de eletricidade.' },

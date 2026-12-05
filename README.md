@@ -31,11 +31,11 @@ again.
 area and view counts are derived from it). Areas and views are named in REN's own terms (the Data Hub's balanço
 diário and mensal, RNT and RNTG, the Sines LNG terminal, Carriço storage, REN Portgás, RENTELECOM, PDIRT and PDIRGN,
 ERSE). Each area names the REN company that owns it and where its figures will come from: the public **Data Hub
-REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, or an **illustrative example** where the data
-sits in REN's internal systems.
+REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, **official publications** (REN, ERSE, DGEG and
+ENTSO-E reports), or an **illustrative example** where the data sits in REN's internal systems.
 
-**Visão geral** and **Eletricidade · Operação do sistema** run on real data (below). Every other view is marked
-*Em preparação* and shows the layout it will take, with no figures.
+**Visão geral**, **Eletricidade · Operação do sistema** and **Mercado e interligações** run on real data (below).
+Every other view is marked *Em preparação* and shows the layout it will take, with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -99,9 +99,23 @@ withheld from the export if a number still is not in the facts), recorded CoWork
   technologies), REN's utilisation (production ÷ power × hours), and the peak of each balance line beside its power.
 
 `REN_ELEC_CHECKS` compares 25 figures with REN's balance and market pages on every refresh (peaks within 10 MW,
-energies exact); the views show the comparison. `10_eletricidade.sql` and `11_rede.sql` (the transmission grid, from
-REN, ERSE, DGEG and ENTSO-E publications) run after `03_core.sql`; the views for *Mercado e interligações* and *Rede de
-transporte* are next.
+energies exact); the views show the comparison.
+
+## Eletricidade · Mercado e interligações
+
+- **Preços de mercado**: the monthly average in Portugal and Spain since 2011 as REN publishes it, the hours at or
+  below zero and at 200 €/MWh or more, the price at each hour of the day by year, and each day's price against the
+  renewable share of supply with its least-squares line. The consumption-weighted price is our own measure and says so.
+  Before 1 October 2025 the market had hourly periods; the hours count each 15-minute period as 0,25 h after that.
+- **Interligações com Espanha**: the commercial capacity in each direction since 2011, the average physical flows at
+  each hour of the day, every day's import and export for a year, and the ten lines with their source.
+- **Serviços de sistema**: balancing energy activated by product and direction (ERSE, 2024 and 2025), the variable part
+  of the upward mFRR reserve by the rule in ERSE's Manual de Procedimentos applied to the quarter-hours as they happened
+  (REN applies it to forecasts, which are not public), and the European balancing platforms.
+
+Figures quoted from publications are stored with their wording and link (`11_rede.sql`), and the pages link them.
+`10_eletricidade.sql` and `11_rede.sql` (the transmission grid and the published figures) run after `03_core.sql`;
+the *Rede de transporte* views are next.
 
 ## Content and sources
 

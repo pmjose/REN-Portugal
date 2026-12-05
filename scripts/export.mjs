@@ -77,11 +77,14 @@ writeFileSync('public/data/cowork.json', JSON.stringify(cowork));
 console.log(`export: visao-geral.json (${(JSON.stringify(doc).length / 1024).toFixed(0)} kB), cowork.json (${qaRows.length} answers in ${Object.keys(routes).length} pages)`);
 // Readings: group thousands as REN writes them (3099 becomes 3 099), leaving years and decimals alone.
 const groupThousands = s => s.replace(/(?<![\d,.])(\d)(\d{3})(?![\d])/g, (m, a, b) => (/^(19|20)\d\d$/.test(m) ? m : `${a} ${b}`));
+// …and without trailing zeros after the comma (37,90% becomes 37,9%; 380,00 €/MWh becomes 380 €/MWh).
+const trimZeros = s => s.replace(/(\d),(\d+)(?!\d)/g, (m, a, dec) => { const t = dec.replace(/0+$/, ''); return t ? `${a},${t}` : a; });
+const tidy = s => trimZeros(groupThousands(s));
 if (pagesFile) {
   for (const { NAME, DOC: d } of rowsOf(pagesFile)) {
     const area = asJson(d);
     for (const page of Object.values(area.paginas ?? {})) {
-      if (page?.leitura) page.leitura = { titulo: groupThousands(page.leitura.titulo), pontos: page.leitura.pontos.map(groupThousands) };
+      if (page?.leitura) page.leitura = { titulo: tidy(page.leitura.titulo), pontos: page.leitura.pontos.map(tidy) };
     }
     writeFileSync(`public/data/${NAME}.json`, JSON.stringify(area));
     console.log(`export: ${NAME}.json (${(JSON.stringify(area).length / 1024).toFixed(0)} kB)`);

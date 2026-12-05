@@ -220,6 +220,58 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(o.recordes.find(x => x.tipo === 'EOLICA')?.mw === rf.ponta_historica_eolica_mw && o.recordes.find(x => x.tipo === 'SOLAR')?.mw === rf.ponta_historica_solar_mw, 'Regimes: records table and facts differ');
 }
 
+// Mercado: the price, flow and system-services KPIs land on their charts.
+{
+  const m = area.mercado, P = m.paginas;
+  const pf = P.precos.factos, inf = P.interligacoes.factos, sf = P['servicos-sistema'].factos;
+  const last = m.precos[m.precos.length - 1];
+  check(last.m === m.meta.mes, `Preços: monthly series ends on ${last.m}, an unfinished month`);
+  check(last.pt === pf.preco_medio_mes_publicado_pela_ren_eur_mwh && last.ponderado === pf.preco_ponderado_pelo_consumo_mes_calculado_eur_mwh, 'Preços: the month price differs between the chart and the facts');
+  check(last.pt === doc.mes.factos.preco_medio_eur_mwh, `Preços: ${last.pt} €/MWh, the Cockpit Mês says ${doc.mes.factos.preco_medio_eur_mwh}`);
+  const ytd = m.precos.filter(p => +p.m.slice(0, 4) === m.meta.ano);
+  check(Math.round(sum(ytd.map(p => p.horas_nulo))) === pf.horas_preco_nulo_ou_negativo_ano && Math.round(sum(ytd.map(p => p.horas_200))) === pf.horas_preco_200_ou_mais_ano, 'Preços: the hours chart and the year-to-date facts differ');
+  const prof = m.perfil_precos.filter(p => p.ano === m.meta.ano);
+  const cheap = prof.reduce((a, b) => (b.pt < a.pt ? b : a));
+  check(cheap.hora === pf.hora_do_dia_mais_barata_em_media && cheap.pt === pf.preco_medio_hora_mais_barata_eur_mwh, `Preços: cheapest hour ${cheap.hora}h ${cheap.pt} vs facts ${pf.hora_do_dia_mais_barata_em_media}h`);
+  const flows = m.perfil_trocas.filter(p => p.ano === m.meta.ano);
+  const imp = flows.reduce((a, b) => (b.importacao > a.importacao ? b : a));
+  check(imp.hora === inf.hora_maior_importacao_media && Math.round(imp.importacao) === inf.importacao_media_maxima_mw, 'Interligações: peak import hour differs between the chart and the facts');
+  check(m.linhas.length === inf.linhas_interligacao, `Interligações: ${m.linhas.length} lines in the table, facts say ${inf.linhas_interligacao}`);
+  const low = m.precos.filter(p => p.m >= '2023-01-01').reduce((a, b) => (b.cap_importacao < a.cap_importacao ? b : a));
+  check(low.cap_importacao === inf.capacidade_importacao_minima_mw, 'Interligações: lowest capacity month differs between the chart and the facts');
+  const mfrr = m.regulacao.find(r => r.produto === 'mFRR' && r.ano === 2025);
+  check(mfrr?.subir_gwh === sf.mfrr_2025_subir_gwh && mfrr?.descer_gwh === sf.mfrr_2025_descer_gwh, 'Serviços de sistema: mFRR chart and facts differ');
+  const rd = m.reserva_mfrr[m.reserva_mfrr.length - 1];
+  check(rd.d === m.meta.dia, `Serviços de sistema: reserve series ends on ${rd.d}`);
+  const qmax = Math.max(...m.reserva_mfrr_dia.map(q => q.consumo + q.eolica + q.solar));
+  check(Math.abs(qmax - rd.max) <= 2, `Serviços de sistema: the day chart peaks at ${qmax} MW, the daily series says ${rd.max}`);
+  check(m.plataformas.filter(p => !p.ligada_em).map(p => p.plataforma).join() === sf.plataforma_por_ligar, 'Serviços de sistema: platform still to connect differs from the facts');
+}
+
+// Rede: the published figures behind each KPI agree with the tables they come from, and the map is there.
+{
+  const r = area.rede, P = r.paginas;
+  const af = P.ativos.factos, qf = P.qualidade.factos, inf = P.incidentes.factos, cf = P.capacidade.factos;
+  const inv = r.inventario[r.inventario.length - 1];
+  check(inv.ano === 2025 && inv.km === af.km_total_2025 && inv.subestacoes === af.subestacoes_2025 && inv.mva === af.potencia_transformacao_mva_2025, 'Linhas e subestações: inventory and facts differ');
+  check(r.subestacoes.filter(x => x.tipo === 'Subestação').length === inv.subestacoes, 'Linhas e subestações: substation list and inventory differ');
+  check(Math.abs(sum(r.linhas.map(l => l.km)) - inv.km) <= 1, `Linhas e subestações: circuits add up to ${sum(r.linhas.map(l => l.km)).toFixed(1)} km, the inventory says ${inv.km}`);
+  const tie = r.qualidade_causas.find(x => x.ano === 2025 && x.indicador === 'TIE_MIN');
+  check(tie && Math.round((tie.proprias + tie.excecionais) * 100) === Math.round(qf.tie_2025_total_erse_min * 100) && tie.proprias === qf.tie_2025_causas_proprias_min, 'Qualidade: TIE split and facts differ');
+  const av = r.disponibilidade[r.disponibilidade.length - 1];
+  check(av.ano === 2025 && av.combinada === qf.disponibilidade_combinada_2025_pct, 'Qualidade: availability chart and facts differ');
+  check(r.qualidade_factos.some(x => x.valor === qf.disponibilidade_referencia_pct && x.citacao) && r.qualidade_factos.some(x => x.valor === qf.sem_incumprimentos_padroes_individuais_desde && x.citacao), 'Qualidade: a quoted fact has no quote');
+  const inc = r.incidentes[r.incidentes.length - 1];
+  check(inc.total === inf.incidentes_com_impacto_na_rnt_2025 && inc.origem_mat === inf.incidentes_2025_com_origem_na_rede_de_muito_alta_tensao, 'Incidentes: chart and facts differ');
+  check(r.apagao[0]?.t.endsWith(inf.apagao_hora_impacto) && r.apagao[r.apagao.length - 1]?.t.endsWith(inf.apagao_reposicao_completa_hora), 'Incidentes: blackout chronology and facts differ');
+  check(sum(r.capacidade_atribuivel.map(a => a.mva)) === cf.capacidade_ainda_atribuivel_mva && sum(r.capacidade_comprometida.map(x => x.mva)) === cf.ja_comprometida_por_ligar_mva, 'Capacidade: tables and facts differ');
+  const lots = proc => sum(r.leiloes.filter(l => l.procedimento === proc).map(l => l.mva));
+  check(lots('Armazenamento autónomo') === cf.leilao_2026_armazenamento_lotes_mva && lots('Renovável com armazenamento') === cf.leilao_2026_renovavel_armazenamento_lotes_mva, 'Capacidade: auction lots and facts differ');
+  check(r.leiloes_factos.filter(x => x.valor != null).every(x => x.citacao && x.citacao.includes(String(x.valor))), 'Capacidade: an auction figure is not in its own quote');
+  const map = JSON.parse(readFileSync('public/data/rnt-mapa.json', 'utf8'));
+  check(map.linhas.length === 3 && map.linhas.every(l => l.d.length > 1000) && map.subestacoes.length >= 100 && map.fonte.licenca === 'ODbL 1.0', 'Rede: the OpenStreetMap map is incomplete or uncredited');
+}
+
 // ---------- Recorded agent answers ----------
 const ENGLISH = /\b(the|using|queries|values|table|separate|monthly|published|let me|I will|based on)\b/i;
 const answers = Object.values(cowork.routes).flat();

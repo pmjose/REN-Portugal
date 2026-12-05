@@ -20,7 +20,8 @@ insert into REN_RNT_SOURCES values
   ('EFR', 'Final Report on the Grid Incident in Spain and Portugal on 28 April 2025', 'ENTSO-E', '20 de março de 2026', 'https://eepublicdownloads.blob.core.windows.net/public-cdn-container/clean-documents/Publications/2025/iberian-blackout/Final%20Report%20on%20the%20Grid%20Incident%20in%20Spain%20and%20Portugal%20on%2028%20April%202025.pdf'),
   ('MPGGS', 'Manual de Procedimentos da Gestão Global do Sistema (Diretiva n.º 9/2025)', 'ERSE', '11 de setembro de 2025', 'https://www.erse.pt/media/q10chfti/mpggs_articulado-250911.pdf'),
   ('INAUG', 'Portugal e Espanha inauguram a nova interligação elétrica a 400 kV no Norte', 'REN', '2 de julho de 2026', 'https://www.ren.pt/pt-pt/media/noticias/portugal-e-espanha-inauguram-a-nova-interligacao-eletrica-a-400-kv-no-norte-um-projeto-estrategico-para-a-uniao-europeia'),
-  ('DGEG26', 'Procedimentos concorrenciais de 2026: armazenamento autónomo e renovável com armazenamento', 'DGEG', '22 de outubro de 2026', 'https://www.dgeg.gov.pt/media/j0xd1uxq/20261022_pp_aa.pdf'),
+  ('DGEG26', 'Programa do Procedimento de 2026: armazenamento autónomo', 'DGEG', '22 de outubro de 2026', 'https://www.dgeg.gov.pt/media/j0xd1uxq/20261022_pp_aa.pdf'),
+  ('DGEG26CS', 'Programa do Procedimento de 2026: centrais renováveis com armazenamento', 'DGEG', '22 de outubro de 2026', 'https://www.dgeg.gov.pt/media/e3ylo3up/20261022_pp_cs.pdf'),
   ('DGEGATA', 'Ata n.º 2 do júri dos procedimentos de 2026', 'DGEG', '27 de novembro de 2026', 'https://www.dgeg.gov.pt/media/lbnmdg32/20261127_ata-n-2.pdf');
 
 -- ---------- Inventory ----------
@@ -586,6 +587,12 @@ insert into REN_RNT_BLACKOUT values
   ('2025-04-28 22:00'::timestamp_ntz, 'REN', 'A REN já fez chegar energia a 85 das suas 89 subestações e estações de corte; faltam Trafaria, Divor, Estremoz e Portimão.', 'https://www.ren.pt/pt-pt/media/noticias/apenas-4-subestacoes-por-ligar-as-2200'),
   ('2025-04-28 23:22'::timestamp_ntz, 'ERSE', 'Reposição integral da rede de transporte (último ponto de entrega: subestação de Divor).', 'https://www.erse.pt/media/3ogjearr/ar_20260114_apagao28abr25_erse.pdf');
 
+-- Quality figures quoted from ERSE's 2025 report, with its wording, instead of typed in.
+create or replace table REN_RNT_QOS_FACTS (NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
+insert into REN_RNT_QOS_FACTS values
+  ('Valor de referência da taxa combinada de disponibilidade, 2022-2025', 97.5, '%', 'O valor de referência para este indicador encontra-se fixado em 97,5%, para o período regulatório 2022-2025', 'https://www.erse.pt/media/nb0pw52j/relat%C3%B3rio-qst-eletricidade_2025.pdf'),
+  ('Ano desde o qual a RNT cumpre os padrões individuais de continuidade', 2004, null, 'Não se registam incumprimentos dos padrões individuais de continuidade de serviço da RNT desde 2004.', 'https://www.erse.pt/media/nb0pw52j/relat%C3%B3rio-qst-eletricidade_2025.pdf');
+
 create or replace table REN_RNT_BLACKOUT_FACTS (NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
 insert into REN_RNT_BLACKOUT_FACTS values
   ('Energia não fornecida na rede de transporte', 55489.4, 'MWh', 'donde resultou uma energia não fornecida de 55 489,4 MWh', 'https://www.ren.pt/media/5nvpnsvp/qualidade-do-servico-rnt-2025.pdf'),
@@ -713,6 +720,13 @@ insert into REN_RNT_AUCTION_LOTS values
   ('Renovável com armazenamento', 'Abrantes', 300, 'https://www.dgeg.gov.pt/media/e3ylo3up/20261022_pp_cs.pdf'),
   ('Renovável com armazenamento', 'Rio Maior', 300, 'https://www.dgeg.gov.pt/media/e3ylo3up/20261022_pp_cs.pdf'),
   ('Renovável com armazenamento', 'Sines / Santo André', 200, 'https://www.dgeg.gov.pt/media/e3ylo3up/20261022_pp_cs.pdf');
+
+-- What each procedure can award in total (the lots add up to more, so they compete for it), and the deadline, as quoted.
+create or replace table REN_RNT_AUCTION_FACTS (NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
+insert into REN_RNT_AUCTION_FACTS values
+  ('Capacidade máxima do procedimento de armazenamento autónomo', 750, 'MVA', 'A capacidade objeto do Procedimento corresponde a uma capacidade máxima de 750 MVA, distribuída por diferentes localizações de ligação da RESP', 'https://www.dgeg.gov.pt/media/j0xd1uxq/20261022_pp_aa.pdf'),
+  ('Capacidade máxima do procedimento de renováveis com armazenamento', 300, 'MVA', 'limitado ao valor agregado para cada conjunto («Lote») de instalações da RNT e, no total, a 300 MVA', 'https://www.dgeg.gov.pt/media/e3ylo3up/20261022_pp_cs.pdf'),
+  ('Fim do prazo das candidaturas', null, null, 'terminando o prazo para a sua apresentação em 22 de dezembro de 2026', 'https://www.dgeg.gov.pt/media/lbnmdg32/20261127_ata-n-2.pdf');
 
 -- ---------- Interconnection with Spain ----------
 create or replace table REN_INTERCONNECTION_LINES (LINHA string, KV int, ZONA string, EM_SERVICO string, URL string)

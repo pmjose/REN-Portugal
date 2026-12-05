@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BadgeCheck, BookOpenCheck, ChevronDown, ChevronLeft, ChevronRight, Cpu, Database, ExternalLink, FileText, MessageSquareText, Sparkles } from 'lucide-react';
+import { BadgeCheck, BookOpenCheck, ChevronDown, ChevronLeft, ChevronRight, Cpu, Database, ExternalLink, FileText, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import type { AreaCheck, AreaMeta, Page, PublishedSource } from '../data/types';
 import { diaHora, hora, num, typeset } from '../data/fmt';
 import { useDoc } from '../data/store';
@@ -76,24 +76,50 @@ export function AreaFreshness({ meta, children, published }: { meta: AreaMeta; c
   );
 }
 
-/** Footer: the pipeline for Data Hub pages, or the list of documents for pages built from publications. */
-export function AreaProvenance({ meta, sources, ml }: { meta: AreaMeta; sources?: PublishedSource[]; ml?: boolean }) {
+/** Footer: the pipeline for Data Hub pages and the documents a page quotes (both when it uses both). */
+export function AreaProvenance({ meta, sources, ml, datahub }: { meta: AreaMeta; sources?: PublishedSource[]; ml?: boolean; datahub?: boolean }) {
   return (
     <footer className="v-prov">
-      {sources ? (
+      {(!sources || datahub) && (
+        <span><Database size={14} aria-hidden />Data Hub REN (API pública), carregado em <code>{meta.base_de_dados}</code> no Snowflake, região UE</span>
+      )}
+      {sources && (
         <span className="v-prov-docs">
-          <FileText size={14} aria-hidden />Fontes:
+          <FileText size={14} aria-hidden />{datahub ? 'Publicações:' : 'Fontes:'}
           {sources.map(s => (
             <a key={s.id} href={s.url} target="_blank" rel="noreferrer">{s.editor}, {s.titulo} ({s.publicado})<ExternalLink size={11} aria-hidden /></a>
           ))}
         </span>
-      ) : (
-        <span><Database size={14} aria-hidden />Data Hub REN (API pública), carregado em <code>{meta.base_de_dados}</code> no Snowflake, região UE</span>
       )}
       {ml && <span><Cpu size={14} aria-hidden />Previsão da ponta: Snowflake ML, treinado a {diaHora(meta.modelos_treinados_em)}</span>}
       <span><Sparkles size={14} aria-hidden />Leitura: Cortex AI, verificada contra os factos · Perguntas: <code>{meta.agente.split('.').pop()}</code></span>
     </footer>
   );
+}
+
+/** Where two official publications give different figures for the same thing, both shown as published. */
+export function DiscrepancyCard({ items, wide }: { items: { tema: string; a: string; b: string }[]; wide?: boolean }) {
+  if (!items.length) return null;
+  return (
+    <section className={`v-card v-disc${wide ? ' is-wide' : ''}`}>
+      <header className="v-card-head">
+        <div>
+          <h3 className="v-card-title"><Scale size={16} aria-hidden />Onde as fontes divergem</h3>
+          <p className="v-card-sub">Valores que não coincidem entre documentos oficiais, lado a lado como cada um os publica</p>
+        </div>
+      </header>
+      <ul>
+        {items.map(d => (
+          <li key={d.tema}><b>{d.tema}</b><span>{d.a}</span><span>{d.b}</span></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A link to the document a published figure comes from, named by its site. */
+export function SourceLink({ url }: { url: string }) {
+  return <a className="v-src" href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, '')}<ExternalLink size={10} aria-hidden /></a>;
 }
 
 /** Previous / next through a list of periods, with the current one in the middle. */

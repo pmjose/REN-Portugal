@@ -296,6 +296,7 @@ select 'operacao-eletrica/balanco-diario', object_construct(
   'consumo_gwh', (select GWH from d where TYPE = 'CONSUMO'),
   'consumo_ponta_mw', (select PEAK_MW from d where TYPE = 'CONSUMO'), 'consumo_ponta_hora', (select PEAK_AT from d where TYPE = 'CONSUMO'),
   'consumo_dia_equivalente_ano_anterior_gwh', (select EQ_DAY_GWH from d where TYPE = 'CONSUMO'),
+  'dia_equivalente_ano_anterior_texto', REN_DIA(dateadd(day, -364, (select DIA from p))) || ' de ' || year(dateadd(day, -364, (select DIA from p))),
   'consumo_acumulado_mes_gwh', (select MTD_GWH from d where TYPE = 'CONSUMO'),
   'consumo_acumulado_mes_var_pct', (select round(100 * (MTD_GWH / nullif(MTD_PREV_GWH, 0) - 1), 1) from d where TYPE = 'CONSUMO'),
   'producao_total_ponta_propria_mw', (select PEAK_MW from d where TYPE = 'PRODUCAO_TOTAL'),
@@ -390,19 +391,28 @@ select 'operacao-eletrica/regimes', object_construct(
 insert into REN_PAGE_FACTS
 with p as (select * from REN_PERIODS),
 s as (select * from CORE.REN_PRICE_MONTHLY_STATS where MONTH = (select MES from p)),
-ytd as (select sum(HOURS_ZERO_OR_LESS) Z, sum(HOURS_NEGATIVE) NG from CORE.REN_PRICE_MONTHLY_STATS where year(MONTH) = (select ANO from p) and MONTH <= (select MES from p)),
-ytd1 as (select sum(HOURS_ZERO_OR_LESS) Z from CORE.REN_PRICE_MONTHLY_STATS where year(MONTH) = (select ANO from p) - 1 and month(MONTH) <= month((select MES from p))),
-hp as (select HORA, PT_AVG from CORE.REN_PRICE_HOURLY_PROFILE where YEAR = (select ANO from p)),
+pm as (select * from CORE.REN_PRICE_MONTHLY where MONTH = (select MES from p)),
+ytd as (select sum(HOURS_ZERO_OR_LESS) Z, sum(HOURS_NEGATIVE) NG, sum(HOURS_200_PLUS) H200 from CORE.REN_PRICE_MONTHLY_STATS where year(MONTH) = (select ANO from p) and MONTH <= (select MES from p)),
+ytd1 as (select sum(HOURS_ZERO_OR_LESS) Z, sum(HOURS_200_PLUS) H200 from CORE.REN_PRICE_MONTHLY_STATS where year(MONTH) = (select ANO from p) - 1 and month(MONTH) <= month((select MES from p))),
+hp as (select HORA, PT_AVG, PCT_ZERO_OR_LESS from CORE.REN_PRICE_HOURLY_PROFILE where YEAR = (select ANO from p)),
+-- The year's highest market period in Portugal, with every period that reached it (ties are listed, not picked).
+qh as (select DAY, EUR_MWH from CORE.REN_PRICE_QH where ZONE = 'PT' and year(DAY) = (select ANO from p) and DAY <= last_day((select MES from p))),
+top as (select DAY from qh where EUR_MWH = (select max(EUR_MWH) from qh)),
 drv as (select regr_slope(PT_AVG, RENOVAVEL_PCT) SL, regr_r2(PT_AVG, RENOVAVEL_PCT) R2 from CORE.REN_PRICE_DRIVERS_DAILY where year(DAY) = (select ANO from p))
 select 'mercado-eletrico/precos', object_construct(
   'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p),
-  'preco_medio_mes_eur_mwh', (select PT_AVG from s), 'preco_ponderado_consumo_mes_eur_mwh', (select PT_WEIGHTED from s),
+  'preco_medio_mes_publicado_pela_ren_eur_mwh', (select PT_AVG from pm), 'preco_ponderado_pelo_consumo_mes_calculado_eur_mwh', (select PT_WEIGHTED from s),
   'horas_preco_nulo_ou_negativo_ano', round((select Z from ytd)), 'horas_preco_negativo_ano', round((select NG from ytd)),
   'horas_preco_nulo_ou_negativo_mesmo_periodo_ano_anterior', round((select Z from ytd1)),
-  'hora_mais_barata_ano', (select min_by(HORA, PT_AVG) from hp), 'preco_hora_mais_barata_eur_mwh', round((select min(PT_AVG) from hp), 2),
-  'hora_mais_cara_ano', (select max_by(HORA, PT_AVG) from hp), 'preco_hora_mais_cara_eur_mwh', round((select max(PT_AVG) from hp), 2),
+  'horas_preco_200_ou_mais_ano', round((select H200 from ytd)), 'horas_preco_200_ou_mais_mesmo_periodo_ano_anterior', round((select H200 from ytd1)),
+  'preco_maximo_ano_eur_mwh', (select max(EUR_MWH) from qh), 'preco_maximo_ano_periodos_n', (select count(*) from top),
+  'preco_maximo_ano_dias_texto', (select regexp_replace(listagg(D::string, ', ') within group (order by D), ', ([0-9]+)$', ' e \\1') || ' de ' || REN_MES_TEXTO(min(M))
+      from (select distinct day(DAY) D, date_trunc(month, DAY) M from top) having count(distinct M) = 1),
+  'hora_do_dia_mais_barata_em_media', (select min_by(HORA, PT_AVG) from hp), 'preco_medio_hora_mais_barata_eur_mwh', round((select min(PT_AVG) from hp), 2),
+  'pct_preco_nulo_ou_negativo_hora_mais_barata', (select min_by(PCT_ZERO_OR_LESS, PT_AVG) from hp),
+  'hora_do_dia_mais_cara_em_media', (select max_by(HORA, PT_AVG) from hp), 'preco_medio_hora_mais_cara_eur_mwh', round((select max(PT_AVG) from hp), 2),
   'variacao_preco_por_ponto_renovavel_eur_mwh', round((select SL from drv), 2), 'r2_preco_renovavel', round((select R2 from drv), 2)
-), array_construct('CORE.REN_PRICE_MONTHLY_STATS', 'CORE.REN_PRICE_HOURLY_PROFILE', 'CORE.REN_PRICE_DRIVERS_DAILY');
+), array_construct('CORE.REN_PRICE_MONTHLY', 'CORE.REN_PRICE_MONTHLY_STATS', 'CORE.REN_PRICE_HOURLY_PROFILE', 'CORE.REN_PRICE_QH', 'CORE.REN_PRICE_DRIVERS_DAILY');
 
 -- Mercado e interligações · Interligações com Espanha
 insert into REN_PAGE_FACTS
@@ -423,7 +433,11 @@ select 'mercado-eletrico/interligacoes', object_construct(
   'horas_do_dia_exportadoras_em_media_n', (select count_if(EXPORT_MW > IMPORT_MW) from hp),
   'linhas_interligacao', (select count(*) from CORE.REN_INTERCONNECTION_LINES),
   'saldo_importador_2025_gwh', (select sum(GWH) from CORE.REN_ELEC_BALANCE_MONTHLY where TYPE = 'SALDO_IMPORTADOR' and year(MONTH) = 2025),
-  'aumento_capacidade_nova_linha_mw', 1000, 'nova_linha_inaugurada_texto', '2 de julho de 2026', 'minimo_cimeira_iberica_mw', 3000
+  'aumento_capacidade_nova_linha_mw', 1000, 'nova_linha_inaugurada_texto', '2 de julho de 2026', 'minimo_cimeira_iberica_mw', 3000,
+  'capacidade_importacao_media_2025_publicada_mw', (select VALOR from CORE.REN_INTERCONNECTION_FACTS where NOME = 'Capacidade comercial média de importação em 2025 (dias úteis)'),
+  'capacidade_exportacao_media_2025_publicada_mw', (select VALOR from CORE.REN_INTERCONNECTION_FACTS where NOME = 'Capacidade comercial média de exportação em 2025'),
+  'pct_tempo_exportador_365d', (select round(avg(PCT_QH_EXPORTING)) from CORE.REN_EXCHANGE_DAILY where DAY > dateadd(day, -365, (select DIA from p)) and DAY <= (select DIA from p)),
+  'linhas_interligacao_400kv', (select count_if(KV = 400) from CORE.REN_INTERCONNECTION_LINES), 'linhas_interligacao_220kv', (select count_if(KV = 220) from CORE.REN_INTERCONNECTION_LINES)
 ), array_construct('CORE.REN_PRICE_MONTHLY', 'CORE.REN_EXCHANGE_HOURLY_PROFILE', 'CORE.REN_INTERCONNECTION_LINES', 'CORE.REN_INTERCONNECTION_FACTS');
 
 -- Mercado e interligações · Serviços de sistema
@@ -438,7 +452,7 @@ select 'mercado-eletrico/servicos-sistema', object_construct(
   'terre_2025_subir_gwh', (select SUBIR_GWH from b where PRODUTO = 'TERRE' and YEAR = 2025), 'terre_2025_descer_gwh', (select DESCER_GWH from b where PRODUTO = 'TERRE' and YEAR = 2025),
   'banda_secundaria_preco_jan_jul_2025_eur_mw_h', (select VALOR from f where NOME like 'Preço médio da banda%'),
   'afrr_cobertura_desvio_pct', (select VALOR from f where NOME like 'Cobertura do desvio%'),
-  'plataforma_por_ligar', 'PICASSO', 'terre_terminou_texto', '30 de dezembro de 2025',
+  'plataforma_por_ligar', 'PICASSO', 'plataforma_terre_terminou_a_texto', '30 de dezembro de 2025', 'plataforma_terre_ligada_desde_texto', '29 de setembro de 2020',
   'mfrr_nome', 'reserva de restabelecimento manual (mFRR)', 'terre_nome', 'reserva de substituição (TERRE)'
 ), array_construct('CORE.REN_SYSTEM_SERVICES_BALANCING', 'CORE.REN_SYSTEM_SERVICES_FACTS', 'CORE.REN_BALANCING_PLATFORMS');
 
@@ -474,9 +488,9 @@ select 'rede-transporte/qualidade', object_construct(
   'tie_2023_total_min', (select round(PROPRIAS + EXCECIONAIS, 2) from s where YEAR = 2023 and INDICADOR = 'TIE_MIN'),
   'tie_2023_eventos_excecionais_min', (select EXCECIONAIS from s where YEAR = 2023 and INDICADOR = 'TIE_MIN'),
   'disponibilidade_combinada_2025_pct', (select COMBINADA_PCT from a where YEAR = 2025), 'disponibilidade_combinada_2024_pct', (select COMBINADA_PCT from a where YEAR = 2024),
-  'disponibilidade_referencia_pct', 97.5, 'disponibilidade_linhas_2025_pct', (select LINHAS_PCT from a where YEAR = 2025),
+  'disponibilidade_referencia_pct', (select VALOR from CORE.REN_RNT_QOS_FACTS where NOME like 'Valor de referência%'), 'disponibilidade_linhas_2025_pct', (select LINHAS_PCT from a where YEAR = 2025),
   'disponibilidade_transformadores_2025_pct', (select TRANSFORMADORES_PCT from a where YEAR = 2025),
-  'sem_incumprimentos_padroes_individuais_desde', 2004
+  'sem_incumprimentos_padroes_individuais_desde', (select VALOR from CORE.REN_RNT_QOS_FACTS where NOME like 'Ano desde o qual%')
 ), array_construct('CORE.REN_RNT_QOS', 'CORE.REN_RNT_QOS_SPLIT', 'CORE.REN_RNT_AVAILABILITY');
 
 -- Rede de transporte · Incidentes
@@ -502,9 +516,12 @@ select 'rede-transporte/capacidade', object_construct(
   'tapada_outeiro_mva', (select MVA from a where ORD = 4),
   'ja_comprometida_por_ligar_mva', (select sum(ATRIBUIDA_MVA) from c), 'ja_comprometida_upp_upac_mva', (select sum(UPP_UPAC_MVA) from c),
   'instalacao_com_mais_capacidade_comprometida', (select max_by(INSTALACAO, ATRIBUIDA_MVA) from c), 'instalacao_com_mais_capacidade_comprometida_mva', (select max(ATRIBUIDA_MVA) from c),
-  'leilao_2026_armazenamento_limite_mva', 750, 'leilao_2026_renovavel_armazenamento_limite_mva', 300,
+  'leilao_2026_armazenamento_capacidade_maxima_mva', (select VALOR from CORE.REN_RNT_AUCTION_FACTS where NOME like '%armazenamento autónomo'),
+  'leilao_2026_armazenamento_lotes_mva', (select sum(MVA) from CORE.REN_RNT_AUCTION_LOTS where PROCEDIMENTO = 'Armazenamento autónomo'),
+  'leilao_2026_renovavel_armazenamento_capacidade_maxima_mva', (select VALOR from CORE.REN_RNT_AUCTION_FACTS where NOME like '%renováveis com armazenamento'),
+  'leilao_2026_renovavel_armazenamento_lotes_mva', (select sum(MVA) from CORE.REN_RNT_AUCTION_LOTS where PROCEDIMENTO = 'Renovável com armazenamento'),
   'leilao_2026_candidaturas_fecham_texto', '22 de dezembro de 2026'
-), array_construct('CORE.REN_RNT_CAPACITY_ATTRIBUTABLE', 'CORE.REN_RNT_CAPACITY_COMMITTED', 'CORE.REN_RNT_AUCTION_LOTS');
+), array_construct('CORE.REN_RNT_CAPACITY_ATTRIBUTABLE', 'CORE.REN_RNT_CAPACITY_COMMITTED', 'CORE.REN_RNT_AUCTION_LOTS', 'CORE.REN_RNT_AUCTION_FACTS');
 
 -- The readings: a title and two points per page, written from the page's facts only, then checked and rewritten once.
 create or replace table REN_PAGE_PROMPTS as
@@ -520,13 +537,13 @@ select ROUTE, FACTS, SOURCES,
       when 'operacao-eletrica/balanco-mensal' then 'O mês compara-se com o mesmo mês do ano anterior; o acumulado vai de janeiro ao fim do mês.'
       when 'operacao-eletrica/consumo' then 'A variação corrigida retira o efeito da temperatura e dos dias úteis; quando deres uma variação corrigida, diz que é corrigida, e no título prefere a variação em bruto com a corrigida ao lado. O perfil de primavera é o consumo médio de cada hora nos dias úteis de abril e maio: não são pontas.'
       when 'operacao-eletrica/regimes' then 'A utilização é a produção do mês a dividir pela potência instalada vezes as horas do mês (definição da REN).'
-      when 'mercado-eletrico/precos' then 'A REN não compra nem vende energia; a hora mais barata e a mais cara são médias por hora do dia em todo o ano.'
-      when 'mercado-eletrico/interligacoes' then 'As médias por hora são trocas físicas médias do ano; a capacidade é a capacidade comercial oferecida ao mercado.'
-      when 'mercado-eletrico/servicos-sistema' then 'mFRR é a reserva de restabelecimento manual; aFRR, a automática (a antiga regulação secundária); TERRE, a reserva de substituição. Usa estes nomes.'
+      when 'mercado-eletrico/precos' then 'A REN não compra nem vende energia. A hora do dia mais barata e a mais cara são a média de cada hora do dia ao longo do ano: escreve «em média, às 12h», nunca «a hora mais cara do ano». O preço médio do mês já está no Cockpit: começa pelo que só esta página mostra (as horas de preço nulo ou negativo, as horas a 200 €/MWh ou mais, o perfil do dia). O preço ponderado pelo consumo é um cálculo nosso, não da REN.'
+      when 'mercado-eletrico/interligacoes' then 'As médias por hora são trocas físicas médias do ano; a capacidade é a capacidade comercial oferecida ao mercado. A capacidade do mês já está no Cockpit: começa pelas trocas ao longo do dia, pelas linhas e pelos valores publicados de 2025.'
+      when 'mercado-eletrico/servicos-sistema' then 'mFRR é a reserva de restabelecimento manual; aFRR, a automática (a antiga regulação secundária); TERRE, a reserva de substituição. Usa estes nomes. A plataforma TERRE terminou a 30 de dezembro de 2025, depois de funcionar desde 29 de setembro de 2020.'
       when 'rede-transporte/ativos' then 'Os dados são do inventário publicado da RNT no fim de cada ano.'
       when 'rede-transporte/qualidade' then 'Em 2025, quase toda a ENF e o TIE vêm do apagão de 28 de abril, um evento excecional aprovado pela ERSE. Causas próprias (imputáveis à REN) e eventos excecionais são parcelas separadas do total: as causas próprias nunca são uma parte dos eventos excecionais.'
       when 'rede-transporte/incidentes' then 'Os incidentes são os incidentes com impacto na RNT, de todas as origens; os com origem na rede de muito alta tensão (MAT) são uma parte deles. A percentagem da causa principal é, nas palavras da REN, «dos incidentes com repercussão na RNT»: não a apliques só aos de origem MAT. O apagão teve origem em Espanha, segundo a ERSE e a ENTSO-E.'
-      when 'rede-transporte/capacidade' then 'A capacidade ainda atribuível e a já comprometida (atribuída, à espera de ligação) são conjuntos diferentes: nunca apresentes uma como parte da outra. PDIRT é o Plano de Desenvolvimento e Investimento da Rede de Transporte; o PDIRT 2025-2034 ainda está por aprovar, por isso os seus reforços são propostos. Não expandas outras siglas.'
+      when 'rede-transporte/capacidade' then 'A capacidade ainda atribuível e a já comprometida (atribuída, à espera de ligação) são conjuntos diferentes: nunca apresentes uma como parte da outra. PDIRT é o Plano de Desenvolvimento e Investimento da Rede de Transporte; o PDIRT 2025-2034 ainda está por aprovar, por isso os seus reforços são propostos. Nos leilões de 2026 da DGEG, os lotes de cada procedimento somam mais do que a capacidade máxima do procedimento: competem por ela. Não expandas outras siglas.'
       else '' end || '\n' ||
   '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro.\n' ||
   '- Voz institucional, sem primeira pessoa do singular. Sem nomes de empresas de tecnologia.\n' ||
@@ -636,7 +653,7 @@ create or replace view REN_V_UTILIZACAO as
 select MONTH MES, TYPE TECNOLOGIA, MW POTENCIA_MW, GWH PRODUCAO_GWH, UTIL_PCT UTILIZACAO_PCT from CORE.REN_ELEC_UTILISATION;
 
 create or replace view REN_V_PRECOS_MENSAIS as
-select s.MONTH MES, s.PT_AVG PRECO_MEDIO_PT, s.PT_WEIGHTED PRECO_PONDERADO_CONSUMO, s.HOURS_ZERO_OR_LESS HORAS_PRECO_NULO_OU_NEGATIVO,
+select s.MONTH MES, coalesce(m.PT_AVG, s.PT_AVG) PRECO_MEDIO_PT, s.PT_WEIGHTED PRECO_PONDERADO_CONSUMO, s.HOURS_ZERO_OR_LESS HORAS_PRECO_NULO_OU_NEGATIVO,
   s.HOURS_NEGATIVE HORAS_PRECO_NEGATIVO, s.HOURS_200_PLUS HORAS_PRECO_200_OU_MAIS, s.PT_MIN PRECO_MINIMO_PT, s.PT_MAX PRECO_MAXIMO_PT, s.SPLIT_PCT SEPARACAO_MERCADO_PCT,
   m.ES_AVG PRECO_MEDIO_ES, m.PT_VAZIO PRECO_VAZIO_PT, m.PT_FORA_VAZIO PRECO_FORA_VAZIO_PT, m.CAP_IMPORT_MW CAPACIDADE_IMPORTACAO_MW, m.CAP_EXPORT_MW CAPACIDADE_EXPORTACAO_MW
 from CORE.REN_PRICE_MONTHLY_STATS s left join CORE.REN_PRICE_MONTHLY m on m.MONTH = s.MONTH;
@@ -730,7 +747,7 @@ create or replace semantic view REN_INSIGHTS_SV
     pontas as REN_V_PONTAS primary key (DIA) comment = 'Ponta diária do consumo de eletricidade (MW e hora) desde 2023 e a previsão Snowflake ML da ponta para os próximos 14 dias, com intervalo de 80%',
     recordes as REN_V_RECORDES primary key (TIPO) comment = 'Ponta máxima de cada linha do balanço (MW, dia e hora) na série quarto-horária do Data Hub, que começa em 2023. Para o consumo, a eólica, a solar, a bombagem e a produção total coincidem com as pontas históricas que a REN publica, verificadas em cada atualização',
     utilizacao as REN_V_UTILIZACAO primary key (MES, TECNOLOGIA) comment = 'Utilização da potência instalada por tecnologia e mês, definição da REN: produção do mês / (potência x horas do mês), %',
-    precosm as REN_V_PRECOS_MENSAIS primary key (MES) comment = 'Preços do mercado diário por mês desde 2023: média (definição da REN), média ponderada pelo consumo, horas com preço nulo ou negativo, separação de mercado e capacidade de interligação',
+    precosm as REN_V_PRECOS_MENSAIS primary key (MES) comment = 'Preços do mercado diário por mês desde 2023: a média publicada pela REN, a média ponderada pelo consumo (cálculo nosso), horas com preço nulo ou negativo, separação de mercado e capacidade de interligação',
     perfilp as REN_V_PERFIL_PRECOS primary key (ANO, HORA) comment = 'Preço médio do mercado diário por hora do dia (hora de Lisboa) e ano',
     trocas as REN_V_TROCAS_DIARIAS primary key (DIA) comment = 'Trocas físicas com Espanha por dia: importação e exportação em GWh, pontas em MW, quartos de hora exportadores',
     perfilt as REN_V_PERFIL_TROCAS primary key (ANO, HORA) comment = 'Importação e exportação física média por hora do dia e ano, MW',
@@ -832,7 +849,8 @@ create or replace semantic view REN_INSIGHTS_SV
     perfilp.pp_ano as ANO, perfilp.pp_hora as HORA comment = 'Hora do dia, 0 a 23, hora de Lisboa',
     trocas.tr_dia as DIA,
     perfilt.pt_ano as ANO, perfilt.pt_hora as HORA comment = 'Hora do dia, 0 a 23, hora de Lisboa',
-    interlig.il_linha as LINHA, interlig.il_zona as ZONA, interlig.il_servico as EM_SERVICO comment = 'Ano ou data de entrada em serviço',
+    interlig.il_linha as LINHA, interlig.il_zona as ZONA, interlig.il_servico as EM_SERVICO comment = 'Data de entrada em serviço, ou 2025 para as linhas já em serviço no fim de 2025',
+    interlig.il_tensao as KV comment = 'Tensão da linha: 400 ou 220 kV (agrupe por esta coluna para contar as linhas por tensão)',
     rnt.rn_ano as ANO,
     subest.se_nome as NOME, subest.se_sigla as SIGLA, subest.se_ano as ANO_ENTRADA, subest.se_concelho as CONCELHO, subest.se_tensoes as TENSOES, subest.se_tipo as TIPO comment = 'Subestação ou Posto de corte',
     linhas.ln_linha as LINHA, linhas.ln_ini as INICIAL, linhas.ln_fim as FINAL, linhas.ln_kv as KV comment = '400, 220 ou 150 kV', linhas.ln_condutor as CONDUTOR,
@@ -956,7 +974,7 @@ create or replace agent REN_INSIGHTS_AGENT
     orchestration: auto
   instructions:
     response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia. Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
-    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE."
+    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
       - question: "Quantos dias de cobertura tem o GNL em Sines?"
