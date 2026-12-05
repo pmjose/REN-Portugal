@@ -43,10 +43,13 @@ with no figures.
 The *Cockpit executivo* (Hoje, Mês, Ano) and *Alertas e decisões* (Em aberto, Histórico) views show REN's own public
 figures, processed on Snowflake (`snowflake/`, run in order) and exported to two static files the portal reads:
 
-1. **Load** (`01_setup.sql`, `02_load.sql`): Python procedures fetch the REN Data Hub API (19 daily, monthly and yearly
-   endpoints, back to January 2023, and the electricity monthly and yearly ones back to 2011 with the
-   `electricity-history` scope) and Open-Meteo temperatures for Lisbon and Porto, through an external access
-   integration that allows only those hosts. The API sends no CORS headers, so the browser never calls it.
+1. **Load** (`01_setup.sql`, `02_load.sql`): Python procedures fetch the REN Data Hub API (20 daily, monthly and yearly
+   endpoints, back to January 2023; the electricity monthly and yearly ones back to 2011 with the `electricity-history`
+   scope, and the gas ones back to 2010 with `gas-history`, hour by hour from 2014), the CSV tables of the Data Hub
+   site that the API does not give (REN's monthly gas tables and the daily gas peak), ENTSOG's daily flows at REN's
+   gas points, MIBGAS's yearly trading and imbalance files, and Open-Meteo temperatures for Lisbon and Porto, through
+   an external access integration that allows only those hosts. The API sends no CORS headers, so the browser never
+   calls it.
 2. **Core** (`03_core.sql`): typed daily, quarter-hourly and monthly tables. Shares of supply follow REN's method
    (each source over renewables, non-renewables and net imports). `REN_CHECKS` compares 16 figures with REN's
    statistics of 2 December 2026 (for example 66 / 12 / 22% for November) and the Mês view shows the result.
@@ -59,13 +62,13 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
    from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
    The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
-6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 48 questions, phrased with the data's own dates,
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 57 questions, phrased with the data's own dates,
    which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
-7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade area and one for
-   CoWork.
+7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade and Gás area and
+   one for CoWork.
 
-`scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json` and
-`cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
+`scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json`, `gas.json`
+and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
 KPI landing on the chart beside it, alerts and their traces complete, every AI text grounded in its facts and written
 in European Portuguese, every answer present and free of English working notes. Decisions on alerts are simulated in
 the page and kept for the session.
@@ -135,6 +138,28 @@ adds up the 75 installations and 340 circuits of the Caracterização da RNT and
 Where two publications disagree (the number of switching posts, the blackout's TIE, the 2021 incidents), the pages
 show both values as published.
 
+## Gás · Gestão do sistema de gás
+
+Four views on the transmission network (`12_gas.sql`, after `03_core.sql`), with a Cortex AI reading, recorded CoWork
+questions and *Explicar* on the charts, as on the Eletricidade pages:
+
+- **Balanço diário**: any of the last 45 gas days (05:00 to 05:00): entries from Sines, Spain and Carriço and exits
+  to distribution, Spain and Carriço on a map of REN's pipelines as mapped in OpenStreetMap (`scripts/build-gas-map.mjs`
+  writes `public/data/gas-mapa.json`; © OpenStreetMap contributors, ODbL 1.0), consumption hour by hour by segment, and
+  the use of Sines's and the VIP Ibérico's published capacities.
+- **Balanço mensal**: entries and exits month by month, REN's own monthly table, and the supply by origin each year
+  since 2010. REN counts Spain in that breakdown as the net import of each day, which we confirmed in 200 of the 203
+  months: a month in which Portugal exported every day shows no Spanish supply even if gas came from Spain.
+- **Evolução do consumo**: consumption by segment each year since 2010, REN's 12-month variation, REN's record day
+  (without the truck-supplied UAG) and record hour, how much a cold working day adds (our regression), the average
+  gas day by year, and a Snowflake ML forecast of the conventional segment for 14 days with its backtest.
+- **Mercado**: the monthly gas price in Portugal and Spain beside the electricity price, trading in the Portuguese
+  zone of MIBGAS by product, and the day's price with the imbalance prices.
+
+`REN_GAS_CHECKS` compares our figures with REN's monthly tables, its daily table for the portal's day and the 2025
+Dados Técnicos on every refresh. Figures quoted from REN's reports and the PDIRG proposal are stored with their wording
+and page (`REN_GAS_PUBLISHED_FACTS`); where two of them disagree, the pages show both.
+
 ## Content and sources
 
 All text and figures of the story page live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos;
@@ -160,7 +185,7 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
 area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
 KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone; `qa/eletricidade.mjs` does the same for the
-Eletricidade views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart title
-repeats one shown on the Cockpit or on another page.
+Eletricidade and Gás views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
+title repeats one shown on the Cockpit or on another page.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

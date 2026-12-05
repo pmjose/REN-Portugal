@@ -6,7 +6,9 @@ use schema RAW;
 use warehouse REN_WH;
 
 -- SCOPE 'all' (the daily task) loads every endpoint; 'electricity-history' loads only the monthly and yearly electricity
--- endpoints, which REN serves back to 2011 (run once: call REN_LOAD_DATAHUB('2011-01-01', '2022-12-31', 'electricity-history')).
+-- endpoints, which REN serves back to 2011 (run once: call REN_LOAD_DATAHUB('2011-01-01', '2022-12-31', 'electricity-history'));
+-- 'gas-history' loads every gas endpoint, daily ones included, which REN serves back to January 2010
+-- (run once, a few years per call: call REN_LOAD_DATAHUB('2010-01-01', '2013-12-31', 'gas-history')).
 drop procedure if exists REN_LOAD_DATAHUB(date, date);
 create or replace procedure REN_LOAD_DATAHUB(START_DATE date, END_DATE date, SCOPE string default 'all')
 returns string
@@ -15,7 +17,7 @@ runtime_version = '3.11'
 packages = ('snowflake-snowpark-python', 'requests')
 handler = 'run'
 external_access_integrations = (REN_DATAHUB_EAI)
-comment = 'Loads REN Data Hub payloads for a date range: daily endpoints per day, monthly per month, yearly per year, plus the next day''s day-ahead prices; SCOPE electricity-history loads only the monthly and yearly electricity endpoints'
+comment = 'Loads REN Data Hub payloads for a date range: daily endpoints per day, monthly per month, yearly per year, plus the next day''s day-ahead prices; SCOPE electricity-history loads only the monthly and yearly electricity endpoints, gas-history every gas endpoint'
 as
 $$
 import datetime as dt
@@ -32,6 +34,7 @@ DAILY = [
     'electricity/ElectricityProductionBreakdownDaily',
     'electricity/ElectricityMarketPricesDaily',
     'gas/GasConsumptionSupplyDaily',
+    'gas/GasConsumptionBreakdownDaily',
     'gas/GasRNTGBalanceDaily',
     'gas/GasLNGTerminalBalanceDaily',
     'gas/GasUndergroundStorageBalanceDaily',
@@ -52,10 +55,12 @@ YEARLY = ['electricity/ElectricityConsumptionVariationYearly', 'gas/GasConsumpti
 
 
 def run(session, start_date, end_date, scope):
-    history = scope == 'electricity-history'
-    daily = [] if history else DAILY
-    monthly = [e for e in MONTHLY if e.startswith('electricity/')] if history else MONTHLY
-    yearly = [e for e in YEARLY if e.startswith('electricity/')] if history else YEARLY
+    # A history scope keeps only that family's endpoints (and gas history keeps its daily ones too).
+    family = {'electricity-history': 'electricity/', 'gas-history': 'gas/'}.get(scope)
+    keep = (lambda eps: [e for e in eps if e.startswith(family)]) if family else (lambda eps: eps)
+    daily = [] if scope == 'electricity-history' else keep(DAILY)
+    monthly = keep(MONTHLY)
+    yearly = keep(YEARLY)
     http = requests.Session()
     http.mount('https://', HTTPAdapter(pool_maxsize=16, max_retries=Retry(total=4, backoff_factor=0.8, status_forcelist=[429, 500, 502, 503, 504])))
     http.headers['User-Agent'] = 'REN-Insights-demo/1.0 (Snowflake)'
@@ -66,7 +71,7 @@ def run(session, start_date, end_date, scope):
         for ep in daily:
             jobs.append((ep, d.isoformat(), {'culture': 'pt-PT', 'date': d.isoformat()}))
     # Day-ahead prices are published the day before delivery.
-    if not history:
+    if not family:
         nxt = end_date + dt.timedelta(days=1)
         jobs.append(('electricity/ElectricityMarketPricesDaily', nxt.isoformat(), {'culture': 'pt-PT', 'date': nxt.isoformat()}))
     months = sorted({(d.year, d.month) for d in days})
@@ -153,4 +158,263 @@ def run(session, start_date, end_date):
         when not matched then insert (CITY, DAY, TMEAN, TMIN, TMAX, KIND, FETCHED_AT) values (s.CITY, s.DAY, s.TMEAN, s.TMIN, s.TMAX, s.KIND, current_timestamp())
     """).collect()
     return f'{len(rows)} weather rows loaded'
+$$;
+
+-- The Data Hub site exports a few figures the API leaves out: the day's peak hour by gas segment (model 2635, one
+-- day per call), REN's monthly gas tables with their year-to-date totals and published variations (2642 consumption
+-- and the month's peak hour, 3189 transmission network, 3190 LNG terminal with ship and truck counts, 2644 storage,
+-- 2648 market; one month per call) and the gas network inventory at the end of each year since 2010 (3894).
+drop procedure if exists REN_LOAD_DATAHUB_EXPORTS(date, date);
+create or replace procedure REN_LOAD_DATAHUB_EXPORTS(START_DATE date, END_DATE date, DAILY boolean default true)
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Loads REN Data Hub site CSV exports: daily gas consumption with the peak hour, REN''s monthly gas tables for each month in the range, and the gas network inventory for every year from 2010'
+as
+$$
+import calendar
+import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+URL = 'https://datahub.ren.pt/service/exports/csv'
+MONTHLY = [2642, 3189, 3190, 2644, 2648]
+
+
+def run(session, start_date, end_date, daily):
+    http = requests.Session()
+    http.mount('https://', HTTPAdapter(pool_maxsize=8, max_retries=Retry(total=4, backoff_factor=0.8, status_forcelist=[429, 500, 502, 503, 504])))
+    http.headers['User-Agent'] = 'Mozilla/5.0 (compatible; REN-Insights-demo/1.0)'
+    days = [start_date + dt.timedelta(days=i) for i in range((end_date - start_date).days + 1)]
+    # DAILY false skips the per-day exports, for a backfill of the monthly tables only.
+    jobs = [(2635, d.isoformat(), d.isoformat()) for d in days] if daily else []
+    # A month is asked for by its last day (or the range's last day for the month in progress).
+    for y, m in sorted({(d.year, d.month) for d in days}):
+        last = min(dt.date(y, m, calendar.monthrange(y, m)[1]), end_date)
+        jobs += [(model, f'{y}-{m:02d}', last.isoformat()) for model in MONTHLY]
+    jobs += [(3894, str(y), f'{y}-12-31') for y in range(2010, end_date.year + 1)]
+
+    def fetch(job):
+        model, period, day = job
+        try:
+            r = http.get(URL, params={'startDateString': day, 'endDateString': day, 'culture': 'pt-PT', 'country': 'PT', 'modelId': model}, timeout=40)
+            body = r.content.decode('utf-8-sig').strip() if r.status_code == 200 else ''
+            # A period not yet published comes back as a header with no rows.
+            return (model, period, body) if body.count('\n') >= 1 else None
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(6) as pool:
+        rows = [r for r in pool.map(fetch, jobs) if r]
+    if not rows:
+        return f'0 of {len(jobs)} exports loaded'
+    session.create_dataframe(rows, schema=['MODEL_ID', 'PERIOD', 'BODY']) \
+        .write.mode('overwrite').save_as_table('REN_INSIGHTS.RAW.REN_DATAHUB_CSV_INBOX', table_type='transient')
+    session.sql("""
+        merge into REN_INSIGHTS.RAW.REN_DATAHUB_CSV t using REN_INSIGHTS.RAW.REN_DATAHUB_CSV_INBOX s
+        on t.MODEL_ID = s.MODEL_ID and t.PERIOD = s.PERIOD
+        when matched then update set BODY = s.BODY, FETCHED_AT = current_timestamp()
+        when not matched then insert (MODEL_ID, PERIOD, BODY, FETCHED_AT) values (s.MODEL_ID, s.PERIOD, s.BODY, current_timestamp())
+    """).collect()
+    return f'{len(rows)} of {len(jobs)} exports loaded'
+$$;
+
+-- ENTSOG publishes, for each REN Gasodutos point, the daily physical flow, the gross calorific value and the firm
+-- technical capacity. Its API keeps a rolling five years; the daily task reloads the last 30 days, which ENTSOG revises.
+create or replace procedure REN_LOAD_ENTSOG(START_DATE date, END_DATE date)
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Loads ENTSOG Transparency Platform daily physical flow, GCV and firm technical capacity for VIP Iberico, Sines LNG and Carrico storage'
+as
+$$
+import datetime as dt
+
+import requests
+from requests.adapters import HTTPAdapter
+from snowflake.snowpark.types import DoubleType, StringType, StructField, StructType
+from urllib3.util.retry import Retry
+
+URL = 'https://transparency.entsog.eu/api/v1/operationaldatas'
+SCHEMA = StructType([StructField(c, DoubleType() if c == 'VALUE' else StringType()) for c in
+                     ['INDICATOR', 'POINT_KEY', 'POINT_LABEL', 'DIRECTION', 'GAS_DAY_TXT', 'VALUE', 'UNIT', 'FLOW_STATUS', 'UPDATED_TXT']])
+POINTS = ['PT-TSO-0001ITP-00286entry', 'PT-TSO-0001ITP-00286exit', 'PT-TSO-0001LNG-00026entry',
+          'PT-TSO-0001UGS-00010entry', 'PT-TSO-0001UGS-00010exit']
+
+
+def run(session, start_date, end_date):
+    http = requests.Session()
+    http.mount('https://', HTTPAdapter(max_retries=Retry(total=4, backoff_factor=1.5, status_forcelist=[429, 500, 502, 503, 504])))
+    rows, d = [], start_date
+    while d <= end_date:
+        e = min(d + dt.timedelta(days=59), end_date)
+        r = http.get(URL, params={'indicator': 'Physical Flow,GCV,Firm Technical', 'periodType': 'day', 'pointDirection': ','.join(POINTS),
+                                  'from': d.isoformat(), 'to': e.isoformat(), 'timezone': 'WET', 'limit': -1}, timeout=120)
+        if r.status_code == 200:
+            for x in r.json().get('operationaldatas', []):
+                v = x['value']
+                rows.append((x['indicator'], x['pointKey'], x['pointLabel'], x['directionKey'], x['periodFrom'][:10], None if v is None else float(v),
+                             x['unit'], x.get('flowStatus'), x.get('lastUpdateDateTime')))
+        d = e + dt.timedelta(days=1)
+    if not rows:
+        return '0 ENTSOG rows loaded'
+    session.create_dataframe(rows, schema=SCHEMA) \
+        .write.mode('overwrite').save_as_table('REN_INSIGHTS.RAW.REN_ENTSOG_INBOX', table_type='transient')
+    session.sql("""
+        merge into REN_INSIGHTS.RAW.REN_ENTSOG t
+        using (select INDICATOR, POINT_KEY, POINT_LABEL, DIRECTION, to_date(GAS_DAY_TXT) GAS_DAY, VALUE::float VALUE, UNIT, FLOW_STATUS,
+                      try_to_timestamp_tz(UPDATED_TXT) UPDATED_AT from REN_INSIGHTS.RAW.REN_ENTSOG_INBOX
+               qualify row_number() over (partition by INDICATOR, POINT_KEY, DIRECTION, GAS_DAY_TXT order by UPDATED_TXT desc) = 1) s
+        on t.INDICATOR = s.INDICATOR and t.POINT_KEY = s.POINT_KEY and t.DIRECTION = s.DIRECTION and t.GAS_DAY = s.GAS_DAY
+        when matched then update set VALUE = s.VALUE, UNIT = s.UNIT, FLOW_STATUS = s.FLOW_STATUS, UPDATED_AT = s.UPDATED_AT, FETCHED_AT = current_timestamp()
+        when not matched then insert (INDICATOR, POINT_KEY, POINT_LABEL, DIRECTION, GAS_DAY, VALUE, UNIT, FLOW_STATUS, UPDATED_AT, FETCHED_AT)
+          values (s.INDICATOR, s.POINT_KEY, s.POINT_LABEL, s.DIRECTION, s.GAS_DAY, s.VALUE, s.UNIT, s.FLOW_STATUS, s.UPDATED_AT, current_timestamp())
+    """).collect()
+    return f'{len(rows)} ENTSOG rows loaded'
+$$;
+
+-- MIBGAS publishes one Excel file per year with every trade and the imbalance prices. Only the Portuguese zone (VTP)
+-- is kept; the daily task reloads the current year's file.
+create or replace procedure REN_LOAD_MIBGAS(START_YEAR int, END_YEAR int)
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests', 'openpyxl')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Loads the Portuguese zone of the MIBGAS yearly data files: trades (sheet Trading Data PVB&VTP) and imbalance prices'
+as
+$$
+import io
+
+import openpyxl
+import requests
+from snowflake.snowpark.types import DoubleType, StringType, StructField, StructType
+
+TRADE_COLS = ['TRADING_DAY', 'PRODUCT', 'PLACE', 'AREA', 'FIRST_DAY', 'LAST_DAY', 'REFERENCE_PRICE', 'AUCTION_PRICE', 'LAST_PRICE', 'MAX_PRICE',
+              'MIN_PRICE', 'AUCTION_VOLUME_MWH', 'OTC_VOLUME_MWH', 'VOLUME_MWH']
+IMB_COLS = ['DAY', 'ZONE', 'WEIGHTED_AVERAGE_PRICE', 'TSO_HIGHEST_PURCHASE_PRICE', 'TSO_LOWEST_SALE_PRICE', 'MARGINAL_PURCHASE_PRICE',
+            'MARGINAL_SALES_PRICE', 'INTRADAY_REFERENCE_PRICE']
+
+
+def schema(cols, text):
+    return StructType([StructField(c, StringType() if c in text else DoubleType()) for c in cols])
+
+
+def day(v):
+    return v.date().isoformat() if hasattr(v, 'date') else None
+
+
+def num(v):
+    return float(v) if isinstance(v, (int, float)) else None
+
+
+# The files change their columns from year to year ("Daily Reference Price" in 2022, "Reference Price" later; an OTC
+# column only since 2023), so each field is found by its header, never by its position.
+TRADE_FIELDS = [
+    ('TRADING_DAY', lambda h: h.startswith('trading day')), ('PRODUCT', lambda h: h == 'product'),
+    ('PLACE', lambda h: h.startswith('place of delivery')), ('AREA', lambda h: h == 'area'),
+    ('FIRST_DAY', lambda h: h.startswith('first day')), ('LAST_DAY', lambda h: h.startswith('last day')),
+    ('REFERENCE_PRICE', lambda h: 'reference price' in h), ('AUCTION_PRICE', lambda h: 'auction price' in h),
+    ('LAST_PRICE', lambda h: h.startswith('last') and 'price' in h and 'delivery' not in h),
+    ('MAX_PRICE', lambda h: h.startswith('maximum')), ('MIN_PRICE', lambda h: h.startswith('minimum')),
+    ('AUCTION_VOLUME_MWH', lambda h: h.startswith('auction volume')), ('OTC_VOLUME_MWH', lambda h: h.startswith('otc volume')),
+    ('VOLUME_MWH', lambda h: 'volume traded' in h and not h.startswith('auction')),
+]
+IMB_FIELDS = [
+    ('DAY', lambda h: h == 'date'), ('ZONE', lambda h: h == 'zone'),
+    ('WEIGHTED_AVERAGE_PRICE', lambda h: h.startswith('weighted average price')),
+    ('TSO_HIGHEST_PURCHASE_PRICE', lambda h: h.startswith('tso highest purchase')), ('TSO_LOWEST_SALE_PRICE', lambda h: h.startswith('tso lowest sale')),
+    ('MARGINAL_PURCHASE_PRICE', lambda h: h.startswith('marginal purchase')), ('MARGINAL_SALES_PRICE', lambda h: h.startswith('marginal sale')),
+    ('INTRADAY_REFERENCE_PRICE', lambda h: 'reference price for intraday' in h),
+]
+
+
+def columns(header, fields):
+    names = [' '.join(str(h or '').replace('\xa0', ' ').lower().split()) for h in header]
+    used, out = set(), []
+    for _, match in fields:
+        i = next((i for i, h in enumerate(names) if i not in used and h and match(h)), None)
+        if i is not None:
+            used.add(i)
+        out.append(i)
+    return out
+
+
+def pick(row, idx, kinds):
+    vals = []
+    for i, k in zip(idx, kinds):
+        v = row[i] if i is not None and i < len(row) else None
+        vals.append(day(v) if k == 'd' else num(v) if k == 'n' else v)
+    return tuple(vals)
+
+
+def run(session, start_year, end_year):
+    trades, imb = [], []
+    tkinds = ['d', 's', 's', 's', 'd', 'd'] + ['n'] * 8
+    ikinds = ['d', 's'] + ['n'] * 6
+    for y in range(start_year, end_year + 1):
+        r = requests.get(f'https://www.mibgas.es/en/file-access/MIBGAS_Data_{y}.xlsx', params={'path': f'AGNO_{y}/XLS'}, timeout=180)
+        if r.status_code != 200 or not r.content.startswith(b'PK'):
+            continue
+        wb = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True, data_only=True)
+        if 'Trading Data PVB&VTP' in wb.sheetnames:
+            rows = wb['Trading Data PVB&VTP'].iter_rows(max_col=24, values_only=True)
+            idx = columns(next(rows), TRADE_FIELDS)
+            for x in rows:
+                t = pick(x, idx, tkinds)
+                if t[3] == 'PT' and t[1]:
+                    trades.append(t)
+        if 'Prices PVB&VTP Imbalances Rates' in wb.sheetnames:
+            rows = wb['Prices PVB&VTP Imbalances Rates'].iter_rows(max_col=12, values_only=True)
+            idx = columns(next(rows), IMB_FIELDS)
+            for x in rows:
+                t = pick(x, idx, ikinds)
+                if t[1] == 'PT' and t[0]:
+                    imb.append(t)
+    if trades:
+        session.create_dataframe(trades, schema=schema(TRADE_COLS, TRADE_COLS[:6])) \
+            .write.mode('overwrite').save_as_table('REN_INSIGHTS.RAW.REN_MIBGAS_TRADES_INBOX', table_type='transient')
+        session.sql("""
+            merge into REN_INSIGHTS.RAW.REN_MIBGAS_TRADES t
+            using (select to_date(TRADING_DAY) TRADING_DAY, PRODUCT, PLACE, AREA, to_date(FIRST_DAY) FIRST_DAY, to_date(LAST_DAY) LAST_DAY,
+                          REFERENCE_PRICE, AUCTION_PRICE, LAST_PRICE, MAX_PRICE, MIN_PRICE, AUCTION_VOLUME_MWH, OTC_VOLUME_MWH, VOLUME_MWH
+                   from REN_INSIGHTS.RAW.REN_MIBGAS_TRADES_INBOX
+                   qualify row_number() over (partition by TRADING_DAY, PRODUCT order by VOLUME_MWH desc nulls last) = 1) s
+            on t.TRADING_DAY = s.TRADING_DAY and t.PRODUCT = s.PRODUCT
+            when matched then update set PLACE = s.PLACE, AREA = s.AREA, FIRST_DAY = s.FIRST_DAY, LAST_DAY = s.LAST_DAY, REFERENCE_PRICE = s.REFERENCE_PRICE,
+              AUCTION_PRICE = s.AUCTION_PRICE, LAST_PRICE = s.LAST_PRICE, MAX_PRICE = s.MAX_PRICE, MIN_PRICE = s.MIN_PRICE,
+              AUCTION_VOLUME_MWH = s.AUCTION_VOLUME_MWH, OTC_VOLUME_MWH = s.OTC_VOLUME_MWH, VOLUME_MWH = s.VOLUME_MWH, FETCHED_AT = current_timestamp()
+            when not matched then insert (TRADING_DAY, PRODUCT, PLACE, AREA, FIRST_DAY, LAST_DAY, REFERENCE_PRICE, AUCTION_PRICE, LAST_PRICE, MAX_PRICE,
+              MIN_PRICE, AUCTION_VOLUME_MWH, OTC_VOLUME_MWH, VOLUME_MWH, FETCHED_AT)
+              values (s.TRADING_DAY, s.PRODUCT, s.PLACE, s.AREA, s.FIRST_DAY, s.LAST_DAY, s.REFERENCE_PRICE, s.AUCTION_PRICE, s.LAST_PRICE, s.MAX_PRICE,
+              s.MIN_PRICE, s.AUCTION_VOLUME_MWH, s.OTC_VOLUME_MWH, s.VOLUME_MWH, current_timestamp())
+        """).collect()
+    if imb:
+        session.create_dataframe(imb, schema=schema(IMB_COLS, IMB_COLS[:2])) \
+            .write.mode('overwrite').save_as_table('REN_INSIGHTS.RAW.REN_MIBGAS_IMBALANCE_INBOX', table_type='transient')
+        session.sql("""
+            merge into REN_INSIGHTS.RAW.REN_MIBGAS_IMBALANCE t
+            using (select to_date(DAY) DAY, ZONE, WEIGHTED_AVERAGE_PRICE, TSO_HIGHEST_PURCHASE_PRICE, TSO_LOWEST_SALE_PRICE, MARGINAL_PURCHASE_PRICE,
+                          MARGINAL_SALES_PRICE, INTRADAY_REFERENCE_PRICE from REN_INSIGHTS.RAW.REN_MIBGAS_IMBALANCE_INBOX
+                   qualify row_number() over (partition by DAY, ZONE order by DAY) = 1) s
+            on t.DAY = s.DAY and t.ZONE = s.ZONE
+            when matched then update set WEIGHTED_AVERAGE_PRICE = s.WEIGHTED_AVERAGE_PRICE, TSO_HIGHEST_PURCHASE_PRICE = s.TSO_HIGHEST_PURCHASE_PRICE,
+              TSO_LOWEST_SALE_PRICE = s.TSO_LOWEST_SALE_PRICE, MARGINAL_PURCHASE_PRICE = s.MARGINAL_PURCHASE_PRICE, MARGINAL_SALES_PRICE = s.MARGINAL_SALES_PRICE,
+              INTRADAY_REFERENCE_PRICE = s.INTRADAY_REFERENCE_PRICE, FETCHED_AT = current_timestamp()
+            when not matched then insert (DAY, ZONE, WEIGHTED_AVERAGE_PRICE, TSO_HIGHEST_PURCHASE_PRICE, TSO_LOWEST_SALE_PRICE, MARGINAL_PURCHASE_PRICE,
+              MARGINAL_SALES_PRICE, INTRADAY_REFERENCE_PRICE, FETCHED_AT)
+              values (s.DAY, s.ZONE, s.WEIGHTED_AVERAGE_PRICE, s.TSO_HIGHEST_PURCHASE_PRICE, s.TSO_LOWEST_SALE_PRICE, s.MARGINAL_PURCHASE_PRICE,
+              s.MARGINAL_SALES_PRICE, s.INTRADAY_REFERENCE_PRICE, current_timestamp())
+        """).collect()
+    return f'{len(trades)} PT trades and {len(imb)} PT imbalance days loaded'
 $$;

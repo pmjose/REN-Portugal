@@ -1,7 +1,7 @@
 // Builds public/data/visao-geral.json and public/data/cowork.json from the Snowflake export views, then runs
 // scripts/check-data.mjs on them. scripts/refresh.sh fetches the views with the Snowflake CLI and calls this:
 //   node scripts/export.mjs --doc /tmp/ren/doc.json --qa /tmp/ren/qa.json --pages /tmp/ren/pages.json
-// --pages (REN_EXPORT_PAGES) writes one file per Eletricidade area: operacao.json, mercado.json, rede.json.
+// --pages (REN_EXPORT_PAGES) writes one file per area: operacao.json, mercado.json, rede.json and gas.json.
 // (the CLI is run from the shell: its cached browser sign-in is not always available to a child of Node).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

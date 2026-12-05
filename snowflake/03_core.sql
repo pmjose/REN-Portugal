@@ -155,7 +155,9 @@ with cons as (
   where r.ENDPOINT = 'gas/GasConsumptionSupplyDaily' group by 1
 ), rntg as (
   select to_date(r.PERIOD) DAY,
-    max(r.PAYLOAD:"Existências":daily_Accumulation::float) RNTG_EXISTENCIAS_GWH,
+    -- The Data Hub writes 0 for the gas in the network on a few days a year since 2023: a network holding no gas is
+    -- impossible (it never falls below 248 GWh on any other day since 2010), so a zero is a missing value.
+    max(nullif(r.PAYLOAD:"Existências":daily_Accumulation::float, 0)) RNTG_EXISTENCIAS_GWH,
     max(iff(f.value:type = 'ENTRADAS_TGNL', f.value:daily_Accumulation::float, null)) RNTG_ENTRADA_TGNL_GWH,
     max(iff(f.value:type = 'ENTRADAS_INTERLIGACOES', f.value:daily_Accumulation::float, null)) RNTG_ENTRADA_INTERLIGACOES_GWH,
     max(iff(f.value:type = 'ENTRADAS_ARMAZENAMENTO_SUBTERRANEO', f.value:daily_Accumulation::float, null)) RNTG_ENTRADA_ARMAZENAMENTO_GWH,
@@ -220,17 +222,22 @@ select DAY,
   iff(count_if(KIND = 'fc') > 0, 'fc', 'obs') KIND
 from RAW.REN_WEATHER group by DAY having count(*) = 2;
 
--- Portuguese national holidays, 2023-2027 (Easter-based ones from each year's Easter Sunday).
+-- Portuguese national holidays, 2010-2027 (Easter-based ones from each year's Easter Sunday). Corpo de Deus, 5 October,
+-- 1 November and 1 December were suspended from 2013 to 2015 (Lei 23/2012) and restored in 2016 (Lei 8/2016).
 create or replace table REN_HOLIDAYS as
-with easter(Y, E) as (select * from values (2023, '2023-04-09'::date), (2024, '2024-03-31'::date), (2025, '2025-04-20'::date), (2026, '2026-04-05'::date), (2027, '2027-03-28'::date)),
+with easter(Y, E) as (select * from values (2010, '2010-04-04'::date), (2011, '2011-04-24'::date), (2012, '2012-04-08'::date),
+  (2013, '2013-03-31'::date), (2014, '2014-04-20'::date), (2015, '2015-04-05'::date), (2016, '2016-03-27'::date), (2017, '2017-04-16'::date),
+  (2018, '2018-04-01'::date), (2019, '2019-04-21'::date), (2020, '2020-04-12'::date), (2021, '2021-04-04'::date), (2022, '2022-04-17'::date),
+  (2023, '2023-04-09'::date), (2024, '2024-03-31'::date), (2025, '2025-04-20'::date), (2026, '2026-04-05'::date), (2027, '2027-03-28'::date)),
 fixed(MD, NAME) as (select * from values
   ('01-01', 'Ano Novo'), ('04-25', 'Dia da Liberdade'), ('05-01', 'Dia do Trabalhador'), ('06-10', 'Dia de Portugal'),
   ('08-15', 'Assunção de Nossa Senhora'), ('10-05', 'Implantação da República'), ('11-01', 'Dia de Todos os Santos'),
   ('12-01', 'Restauração da Independência'), ('12-08', 'Imaculada Conceição'), ('12-25', 'Natal'))
 select to_date(Y || '-' || MD) DAY, NAME from easter, fixed
+where not (Y between 2013 and 2015 and MD in ('10-05', '11-01', '12-01'))
 union all select dateadd(day, -2, E), 'Sexta-feira Santa' from easter
 union all select E, 'Domingo de Páscoa' from easter
-union all select dateadd(day, 60, E), 'Corpo de Deus' from easter;
+union all select dateadd(day, 60, E), 'Corpo de Deus' from easter where Y not between 2013 and 2015;
 
 create or replace table REN_CALENDAR as
 with d as (select dateadd(day, seq4(), '2023-01-01'::date) DAY from table(generator(rowcount => 1900)))
@@ -262,7 +269,8 @@ checks as (
   union all select 'Jan-Nov biomassa %', 5, round(100 * (select BI / (R + N + S) from ytd)), 0
   union all select 'Jan-Nov gás natural %', 13, round(100 * (select GN / (R + N + S) from ytd)), 0
   union all select 'Jan-Nov saldo importador %', 24, round(100 * (select S / (R + N + S) from ytd)), 0
-  union all select 'Nov consumo var. homóloga % x10', 17, round(10 * (select VAR_MES_PCT from c)), 0
+  -- REN revised November on 5 December 2026: +1,7% became +1,6%.
+  union all select 'Nov consumo var. homóloga % x10', 16, round(10 * (select VAR_MES_PCT from c)), 0
   union all select 'Nov consumo var. corrigida % x10', 39, round(10 * (select VAR_MES_CTWD_PCT from c)), 1
   union all select 'Jan-Nov consumo var. % x10', 28, round(10 * (select VAR_ANO_PCT from c)), 0
   union all select 'Jan-Nov consumo var. corrigida % x10', 26, round(10 * (select VAR_ANO_CTWD_PCT from c)), 0

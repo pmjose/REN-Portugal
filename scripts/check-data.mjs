@@ -100,9 +100,18 @@ function factValues(facts) {
   walk(facts);
   return vals;
 }
+// A number not in the facts, or written with a zero at the end (84,20 for 84,2)
 const ungrounded = (txt, facts) => {
   const vals = factValues(facts);
-  return (txt.match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) ?? []).filter(t => !vals.has(Math.round(+t.replace(/ /g, '').replace(',', '.') * 100) / 100));
+  // ... or with 4 or more digits and no thousands space (4254 for 4 254), unless it is a year.
+  const unspaced = t => /^\d{4,}(,|$)/.test(t) && !/^(199\d|20\d\d)$/.test(t);
+  return (txt.match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) ?? []).filter(t => !vals.has(Math.round(+t.replace(/ /g, '').replace(',', '.') * 100) / 100) || /,\d*0$/.test(t) || unspaced(t));
+};
+// Our calculations (facts named _calculado or _calculada) written in a text that never says they are calculated.
+const unlabelled = (txt, facts) => {
+  if (/calcul|cálculo/i.test(txt)) return [];
+  const calc = new Set(Object.entries(facts ?? {}).filter(([k, v]) => k.includes('calculad') && typeof v === 'number').map(([, v]) => Math.round(Math.abs(v) * 100) / 100));
+  return (txt.match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) ?? []).filter(t => calc.has(Math.round(+t.replace(/ /g, '').replace(',', '.') * 100) / 100));
 };
 // A number written with MWh or GWh must come from a fact with that unit in its name (55 490,4 MWh is not 55 490,4 GWh).
 const unitSlips = (txt, facts) => {
@@ -159,11 +168,12 @@ for (const x of open) {
   }
 }
 
-// ---------- Eletricidade: one file per area, each page with its facts, reading and recorded questions ----------
+// ---------- Eletricidade and Gás: one file per area, each page with its facts, reading and recorded questions ----------
 const AREAS = {
   operacao: ['operacao-eletrica', ['balanco-diario', 'balanco-mensal', 'consumo', 'regimes']],
   mercado: ['mercado-eletrico', ['precos', 'interligacoes', 'servicos-sistema']],
   rede: ['rede-transporte', ['ativos', 'qualidade', 'incidentes', 'capacidade']],
+  gas: ['sistema-gas', ['balanco-diario', 'balanco-mensal', 'consumo', 'mercado']],
 };
 const area = {};
 let readings = 0;
@@ -184,6 +194,8 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
       check(!bad.length, `${route}/${t}: reading numbers not in its facts: ${bad.join(', ')}`);
       const slips = unitSlips(txt, p.factos);
       check(!slips.length, `${route}/${t}: reading writes a figure with the wrong unit: ${slips.join(', ')}`);
+      const ours = unlabelled(txt, p.factos);
+      check(!ours.length, `${route}/${t}: reading gives our calculation as a plain figure: ${ours.join(', ')}`);
       lint(`${route}/${t} reading`, txt);
     }
     check(cowork.routes[`${route}/${t}`]?.length >= 2, `no question set for ${route}/${t}`);
@@ -282,6 +294,55 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(r.leiloes_factos.filter(x => x.valor != null).every(x => x.citacao && x.citacao.includes(String(x.valor))), 'Capacidade: an auction figure is not in its own quote');
   const map = JSON.parse(readFileSync('public/data/rnt-mapa.json', 'utf8'));
   check(map.linhas.length === 3 && map.linhas.every(l => l.d.length > 1000) && map.subestacoes.length >= 100 && map.fonte.licenca === 'ODbL 1.0', 'Rede: the OpenStreetMap map is incomplete or uncredited');
+}
+
+// Sistema de gás: every KPI lands on its chart, the series stop where the portal does, and nothing repeats the Cockpit.
+{
+  const g = area.gas, P = g.paginas;
+  const df = P['balanco-diario'].factos, mf = P['balanco-mensal'].factos, cf = P.consumo.factos, kf = P.mercado.factos;
+  const day = g.dias[g.dias.length - 1];
+  check(day.d === g.meta.dia, `Gás · Balanço diário: series ends on ${day.d}, meta says ${g.meta.dia}`);
+  check(Math.abs(day.e_sines + day.e_espanha + day.e_carrico - df.entradas_na_rede_gwh) < 0.01 && Math.abs(day.s_grms + day.s_espanha + day.s_carrico - df.saidas_da_rede_gwh) < 0.01,
+    'Gás · Balanço diário: entries or exits differ between the chart and the facts');
+  const hrs = g.horas.find(h => h.d === day.d);
+  check(hrs && hrs.t.length >= 23 && hrs.t.length <= 25, `Gás · Balanço diário: ${hrs?.t.length} hours on ${day.d}`);
+  if (hrs) check(Math.max(...hrs.total) === df.hora_de_maior_consumo_mw, `Gás · Balanço diário: hourly chart peaks at ${Math.max(...hrs.total)} MW, the facts say ${df.hora_de_maior_consumo_mw}`);
+  // The day is published in whole GWh and the hours are measured separately: up to 3% apart in late 2026.
+  if (hrs) check(Math.abs(sum(hrs.total) / 1000 / day.consumo - 1) < 0.05, `Gás · Balanço diário: the hours add up to ${(sum(hrs.total) / 1000).toFixed(1)} GWh, the day is ${day.consumo} GWh`);
+  check(day.acumulado_mes === df.consumo_acumulado_mes_gwh, 'Gás · Balanço diário: month-to-date differs between the series and the facts');
+  check(df.consumo_gwh === undefined && df.gnl_existencias_pct === undefined, 'Gás · Balanço diário: a Cockpit figure (day consumption or LNG stock) is in the facts');
+
+  const mon = g.meses[g.meses.length - 1];
+  check(mon.m === g.meta.mes, `Gás · Balanço mensal: series ends on ${mon.m}, meta says ${g.meta.mes}`);
+  check(g.meses[0].m === '2010-01-01' && g.meses.length === (+mon.m.slice(0, 4) - 2010) * 12 + +mon.m.slice(5, 7), `Gás · Balanço mensal: ${g.meses.length} months from ${g.meses[0].m}`);
+  check(Math.abs(mon.e_sines + mon.e_espanha + mon.e_carrico - mf.entradas_na_rede_gwh) < 0.01 && mon.s_espanha === mf.saidas_espanha_gwh, 'Gás · Balanço mensal: chart and facts differ');
+  const orig = g.origem.filter(o => o.m === mon.m);
+  check(Math.abs(sum(orig.map(o => o.pct)) - 100) <= 0.2, `Gás · Balanço mensal: origins add up to ${sum(orig.map(o => o.pct))}%`);
+  check(orig[0]?.origem === mf.origem_principal_do_aprovisionamento && orig[0]?.pct === mf.origem_principal_do_aprovisionamento_pct, 'Gás · Balanço mensal: main origin differs between the chart and the facts');
+  const quadro = g.quadro_mensal.find(q => q.modelo === 2642 && q.rotulo === 'CONSUMO TOTAL');
+  check(quadro?.v2 === mon.consumo, `Gás · Balanço mensal: REN's table says ${quadro?.v2} GWh, the series ${mon.consumo}`);
+
+  const full = g.anual.filter(y => y.meses === 12);
+  const top = full.reduce((a, b) => (b.consumo > a.consumo ? b : a));
+  check(top.ano === cf.ano_de_maior_consumo_desde_2010 && top.consumo === cf.maior_consumo_anual_desde_2010_gwh, 'Gás · Consumo: the year of largest consumption differs between the chart and the facts');
+  const v = g.variacoes[g.variacoes.length - 1];
+  check(v.m === g.meta.mes && v.var_12m === cf.consumo_var_12_meses_pct, 'Gás · Consumo: 12-month variation differs from the facts');
+  const sLast = g.sensibilidade[g.sensibilidade.length - 1];
+  check(sLast.ano === g.meta.ano && sLast.gwh_por_grau_dia === cf.gwh_por_grau_dia_aquecimento_ano_calculado, 'Gás · Consumo: temperature sensitivity differs from the facts');
+  const rec = g.recordes.find(r => r.tipo === 'CONSUMO_DIA');
+  check(rec?.valor === cf.dia_de_maior_consumo_desde_2010_gwh, 'Gás · Consumo: record day differs from the facts');
+  const fc = g.previsao.filter(x => x.prev != null);
+  check(fc.length === 14 && fc[0].d > day.d, `Gás · Consumo: ${fc.length} forecast days, first ${fc[0]?.d}`);
+  check(Math.max(...fc.map(x => x.prev)) === cf.previsao_convencional_maior_dia_14d_gwh, 'Gás · Consumo: highest forecast differs from the fact');
+  check(fc.every(x => x.min <= x.prev && x.prev <= x.max), 'Gás · Consumo: a forecast lies outside its own interval');
+  check(g.previsao.filter(x => x.backtest != null).length === 14, 'Gás · Consumo: the backtest does not cover 14 days');
+
+  const mk = g.mercado_mensal[g.mercado_mensal.length - 1];
+  check(mk.m === g.meta.mes && mk.pt === kf.preco_medio_gas_portugal_mes_eur_mwh, 'Gás · Mercado: month price differs between the chart and the facts');
+  const ytd = g.mercado_mensal.filter(x => +x.m.slice(0, 4) === g.meta.ano);
+  check(Math.round(sum(ytd.map(x => x.total_mwh))) === kf.gas_transacionado_portugal_acumulado_ano_mwh, 'Gás · Mercado: year-to-date volume differs between the chart and the facts');
+  check(g.factos_publicados.filter(x => x.valor != null && x.unidade).every(x => x.citacao), 'Gás: a published figure has no quote');
+  check(g.fontes.every(f => f.url?.startsWith('https://')), 'Gás: a source has no link');
 }
 
 // ---------- Recorded agent answers ----------

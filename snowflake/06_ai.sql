@@ -199,9 +199,65 @@ def f(txt, facts):
     walk(facts or {})
     bad = []
     for tok in re.findall(r'\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?', txt or ''):
-        if round(float(tok.replace(' ', '').replace(',', '.')), 2) not in vals:
+        # A decimal written with a zero at the end (84,20) is not how the fact is written, even when the value matches;
+        # nor is a number of 4 or more digits without the thousands space (4254 for 4 254), unless it is a year.
+        whole = tok.split(',')[0]
+        if (round(float(tok.replace(' ', '').replace(',', '.')), 2) not in vals or re.search(r',\d*0$', tok)
+                or (re.fullmatch(r'\d{4,}', whole) and not (len(whole) == 4 and 1990 <= int(whole) <= 2099 and ',' not in tok))):
             bad.append(tok)
     return bad
+$$;
+
+-- A figure we calculate (its fact's name says _calculado or _calculada) must be called a calculation wherever it is
+-- written. REN_UNLABELLED lists the numbers of such facts in a text that never says so.
+create or replace function REN_UNLABELLED(TXT string, FACTS variant)
+returns array
+language python
+runtime_version = '3.11'
+handler = 'f'
+as
+$$
+import re
+
+
+def f(txt, facts):
+    if re.search(r'calcul|cálculo', txt or '', re.I):
+        return []
+    calc = {round(abs(float(v)), 2) for k, v in (facts or {}).items() if 'calculad' in k and isinstance(v, (int, float)) and not isinstance(v, bool)}
+    out = []
+    for tok in re.findall(r'\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?', txt or ''):
+        if round(float(tok.replace(' ', '').replace(',', '.')), 2) in calc:
+            out.append(tok)
+    return out
+$$;
+
+-- The facts as the prompts show them: plain JSON with every number in its shortest form (98.3, not 9.83e+01 or 98.30,
+-- and 634, not 634.0), so the model copies the digits the checks expect.
+create or replace function REN_FACTS_TEXT(FACTS variant)
+returns string
+language python
+runtime_version = '3.11'
+handler = 'f'
+as
+$$
+import json
+from decimal import Decimal
+
+
+def clean(x):
+    if isinstance(x, Decimal):
+        x = float(x)
+    if isinstance(x, float):
+        return int(x) if x.is_integer() else round(x, 6)
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [clean(v) for v in x]
+    return x
+
+
+def f(facts):
+    return json.dumps(clean(facts), ensure_ascii=False)
 $$;
 
 create or replace table REN_BRIEF_PROMPTS as
@@ -221,7 +277,7 @@ select SCOPE, FACTS, SOURCES,
   '- "titulo": a mensagem principal, uma frase até 110 caracteres.\n' ||
   '- "pontos": exatamente 3 frases curtas, cada uma com números, até 230 caracteres cada.\n' ||
   '- "a_acompanhar": o que acompanhar a seguir, uma frase até 170 caracteres.\n' ||
-  'Factos (JSON):\n' || to_varchar(FACTS) PROMPT
+  'Factos (JSON):\n' || REN_FACTS_TEXT(FACTS) PROMPT
 from REN_FACTS;
 
 create or replace table REN_BRIEFS as
@@ -245,8 +301,8 @@ from REN_BRIEFS;
 
 update REN_BRIEFS b set
   BRIEF = AI_COMPLETE(model => 'claude-sonnet-4-5',
-    prompt => b.PROMPT || '\nNa versão anterior escreveste números que não estão nos factos: ' || array_to_string(c.BAD, '; ')
-      || '. Reescreve sem esses números, usando só valores exatos dos factos.',
+    prompt => b.PROMPT || '\nNa versão anterior escreveste números que não estão nos factos, com zeros à direita ou sem o espaço nos milhares: ' || array_to_string(c.BAD, '; ')
+      || '. Reescreve usando só valores exatos dos factos, escritos como em Portugal (4 254; 98,3).',
     response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING), a_acompanhar STRING)),
   RETRIES = 1, GENERATED_AT = current_timestamp()
 from REN_BRIEFS_CHECK c
@@ -254,8 +310,8 @@ where c.SCOPE = b.SCOPE and array_size(c.BAD) > 0;
 
 update REN_BRIEFS b set
   BRIEF = AI_COMPLETE(model => 'claude-sonnet-4-5',
-    prompt => b.PROMPT || '\nAs versões anteriores tinham números que não estão nos factos, por exemplo: ' || array_to_string(c.BAD, '; ')
-      || '. Reescreve copiando cada número tal como está nos factos, sem arredondar e sem fazer contas.',
+    prompt => b.PROMPT || '\nAs versões anteriores tinham números que não estão nos factos ou mal escritos, por exemplo: ' || array_to_string(c.BAD, '; ')
+      || '. Reescreve copiando cada número tal como está nos factos, com espaço nos milhares, sem zeros à direita, sem arredondar e sem fazer contas.',
     response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING), a_acompanhar STRING)),
   RETRIES = 2, GENERATED_AT = current_timestamp()
 from REN_BRIEFS_CHECK c
@@ -267,7 +323,7 @@ select ALERT_ID, object_construct('titulo', TITLE, 'resumo', SUMMARY, 'acao', AC
   'És um analista da REN. Em português de Portugal (nunca do Brasil, ortografia do Acordo de 1990), escreve uma frase, até 230 caracteres, sobre porque é que este alerta importa para a REN. '
     || 'A REN opera as redes de transporte e gere o sistema elétrico e de gás; não compra nem vende energia. Liga a consequência a esse papel, sem exagerar riscos. '
     || 'Cada número tem de estar no alerta, escrito como em Portugal (vírgula decimal, espaço nos milhares, sem zeros à direita); não calcules números novos. Não repitas o título. Não inventes causas. Sem primeira pessoa do singular.\nAlerta (JSON):\n'
-    || to_varchar(FACTS) PROMPT,
+    || REN_FACTS_TEXT(FACTS) PROMPT,
   AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(porque_importa STRING)) R,
   0 RETRIES, current_timestamp() GENERATED_AT
 from REN_ALERTS where IS_OPEN;
@@ -279,8 +335,8 @@ where R:porque_importa is null;
 
 update REN_ALERT_AI a set
   R = AI_COMPLETE(model => 'claude-sonnet-4-5',
-    prompt => a.PROMPT || '\nNa versão anterior escreveste números que não estão no alerta: ' || array_to_string(REN_UNGROUNDED(a.R:porque_importa::string, a.FACTS), '; ')
-      || '. Reescreve sem esses números.',
+    prompt => a.PROMPT || '\nNa versão anterior escreveste números que não estão no alerta ou mal escritos (zeros à direita, sem espaço nos milhares): ' || array_to_string(REN_UNGROUNDED(a.R:porque_importa::string, a.FACTS), '; ')
+      || '. Reescreve com os números exatos do alerta, escritos como em Portugal (4 254; 98,3), ou sem eles.',
     response_format => TYPE OBJECT(porque_importa STRING)),
   RETRIES = 1, GENERATED_AT = current_timestamp()
 where array_size(REN_UNGROUNDED(a.R:porque_importa::string, a.FACTS)) > 0;
@@ -541,16 +597,133 @@ select 'rede-transporte/capacidade', object_construct(
   'leilao_2026_candidaturas_fecham_texto', '22 de dezembro de 2026'
 ), array_construct('CORE.REN_RNT_CAPACITY_ATTRIBUTABLE', 'CORE.REN_RNT_CAPACITY_COMMITTED', 'CORE.REN_RNT_AUCTION_LOTS', 'CORE.REN_RNT_AUCTION_FACTS');
 
+-- ---------- Gás: the pages of Gestão do sistema de gás ----------
+-- The Cockpit already gives the day's and the month's gas consumption, its variation and the LNG and storage levels:
+-- these facts leave them out, so each reading starts from what only its page shows.
+
+-- Sistema de gás · Balanço diário: the transmission network's entries and exits on the portal's day
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+b as (select * from CORE.REN_GAS_BALANCE_DAILY where DAY = (select DIA from p)),
+mtd as (select * from CORE.REN_GAS_MTD where DAY = (select DIA from p)),
+e as (select * from CORE.REN_GAS_ENTSOG_DAILY where DAY = (select DIA from p))
+select 'sistema-gas/balanco-diario', object_construct(
+  'dia_texto', REN_DIA_SEMANA((select DIA from p)) || ', ' || REN_DIA((select DIA from p)), 'ano', year((select DIA from p)),
+  'ano_anterior', year((select DIA from p)) - 1,
+  'entradas_na_rede_gwh', (select ENTRADAS_GWH from b),
+  'entradas_terminal_sines_gwh', (select RNTG_ENTRADA_TGNL_GWH from b),
+  'entradas_espanha_gwh', (select RNTG_ENTRADA_INTERLIGACOES_GWH from b),
+  'entradas_carrico_extracao_gwh', (select RNTG_ENTRADA_ARMAZENAMENTO_GWH from b),
+  'saidas_da_rede_gwh', (select SAIDAS_GWH from b),
+  'saidas_distribuicao_e_clientes_grms_gwh', (select RNTG_SAIDA_GRMS_GWH from b),
+  'saidas_espanha_gwh', (select RNTG_SAIDA_INTERLIGACOES_GWH from b),
+  'saidas_carrico_injecao_gwh', (select RNTG_SAIDA_ARMAZENAMENTO_GWH from b),
+  'existencias_na_rede_de_transporte_gwh', (select RNTG_EXISTENCIAS_GWH from b),
+  'hora_de_maior_consumo_mw', (select PEAK_MW from b),
+  'hora_de_maior_consumo_texto', (select 'entre as ' || to_number(left(PEAK_HORA, 2)) || 'h e as ' || mod(to_number(left(PEAK_HORA, 2)) + 1, 24) || 'h' from b),
+  'consumo_acumulado_mes_gwh', (select MTD_GWH from mtd), 'consumo_acumulado_mes_ano_anterior_gwh', (select MTD_PREV_GWH from mtd),
+  'consumo_acumulado_mes_var_pct', (select round(100 * (MTD_GWH / nullif(MTD_PREV_GWH, 0) - 1), 1) from mtd),
+  'capacidade_rececao_sines_gwh_d', (select VALOR from CORE.REN_GAS_PUBLISHED_FACTS where ID = 'SINES_RECECAO'),
+  'capacidade_importacao_vip_iberico_gwh_d', (select VALOR from CORE.REN_GAS_PUBLISHED_FACTS where ID = 'VIP_IMPORTACAO'),
+  'capacidade_exportacao_vip_iberico_gwh_d', (select VALOR from CORE.REN_GAS_PUBLISHED_FACTS where ID = 'VIP_EXPORTACAO')
+), array_construct('CORE.REN_GAS_BALANCE_DAILY', 'CORE.REN_GAS_HOURLY', 'CORE.REN_GAS_ENTSOG_DAILY', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
+-- Sistema de gás · Balanço mensal: the last month REN published, against the same month of the year before
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+m as (select * from CORE.REN_GAS_MONTHLY where MONTH = (select MES from p)),
+m1 as (select * from CORE.REN_GAS_MONTHLY where MONTH = dateadd(year, -1, (select MES from p))),
+-- The year to date as REN's monthly balance table publishes it (V2 this year, V4 the same period a year before).
+t as (select * from CORE.REN_GAS_PUBLISHED_MONTHLY where MODEL_ID = 3189 and MONTH = (select MES from p) and LABEL = 'Interligações'),
+ytd as (select max(iff(GRUPO = 'SAÍDAS', V2, null)) EXP, max(iff(GRUPO = 'ENTRADAS', V2, null)) IMP from t),
+ytd1 as (select max(iff(GRUPO = 'SAÍDAS', V4, null)) EXP, max(iff(GRUPO = 'ENTRADAS', V4, null)) IMP from t),
+o as (select * from CORE.REN_GAS_ORIGIN_MONTHLY where MONTH = (select MES from p)),
+o0 as (select PCT from CORE.REN_GAS_ORIGIN_MONTHLY where MONTH = '2010-01-01' and ORIGEM = 'Interligações Espanha')
+select 'sistema-gas/balanco-mensal', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'mes_ano_anterior_texto', REN_MES_TEXTO(dateadd(year, -1, (select MES from p))), 'ano', (select ANO from p),
+  'entradas_na_rede_gwh', (select ENTRADAS_GWH from m), 'entradas_terminal_sines_gwh', (select ENTRADA_TGNL_GWH from m),
+  'entradas_espanha_gwh', (select ENTRADA_INTERLIGACOES_GWH from m), 'entradas_carrico_extracao_gwh', (select ENTRADA_ARMAZENAMENTO_GWH from m),
+  'saidas_espanha_gwh', (select SAIDA_INTERLIGACOES_GWH from m), 'saidas_espanha_mes_ano_anterior_gwh', (select SAIDA_INTERLIGACOES_GWH from m1),
+  'saidas_distribuicao_e_clientes_grms_gwh', (select SAIDA_GRMS_GWH from m),
+  'peso_de_sines_nas_entradas_pct_calculado', (select round(100 * ENTRADA_TGNL_GWH / nullif(ENTRADAS_GWH, 0), 1) from m),
+  'ponta_do_mes_mw', (select PEAK_MW from m), 'ponta_do_mes_dia_texto', (select REN_DIA(PEAK_DAY) from m),
+  'saidas_espanha_acumulado_ano_gwh', (select EXP from ytd), 'saidas_espanha_acumulado_ano_anterior_gwh', (select EXP from ytd1),
+  'entradas_espanha_acumulado_ano_gwh', (select IMP from ytd), 'entradas_espanha_acumulado_ano_anterior_gwh', (select IMP from ytd1),
+  'aprovisionamento_mes_gwh', (select max(APROVISIONAMENTO_GWH) from o),
+  'origem_principal_do_aprovisionamento', (select max_by(ORIGEM, PCT) from o), 'origem_principal_do_aprovisionamento_pct', (select max(PCT) from o),
+  'origens_do_aprovisionamento_n', (select count(*) from o),
+  'pct_espanha_no_aprovisionamento_janeiro_2010', (select PCT from o0)
+), array_construct('CORE.REN_GAS_MONTHLY', 'CORE.REN_GAS_ORIGIN_MONTHLY', 'CORE.REN_GAS_PUBLISHED_MONTHLY');
+
+-- Sistema de gás · Evolução do consumo: REN's variations, the long series, records, temperature and the forecast
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+v as (select * from CORE.REN_GAS_VARIATIONS where MONTH = (select MES from p)),
+y as (select * from CORE.REN_GAS_YEARLY where MONTHS = 12),
+r as (select * from CORE.REN_GAS_RECORDS),
+s as (select * from CORE.REN_GAS_TEMP_SENSITIVITY),
+fc as (select DAY, FORECAST from ML.REN_GAS_FC order by FORECAST desc, DAY limit 1),
+bt as (select round(avg(APE), 1) MAPE from ML.REN_GAS_BT)
+select 'sistema-gas/consumo', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p),
+  'consumo_var_12_meses_pct', (select VAR_12M_PCT from v),
+  'consumo_convencional_var_12_meses_pct', (select CONV_VAR_12M_PCT from v), 'consumo_eletrico_var_12_meses_pct', (select ELET_VAR_12M_PCT from v),
+  'consumo_ano_completo_mais_recente', (select max(YEAR) from y),
+  'consumo_ano_completo_mais_recente_gwh', (select CONSUMO_GWH from y where YEAR = (select max(YEAR) from y)),
+  'ano_de_maior_consumo_desde_2010', (select max_by(YEAR, CONSUMO_GWH) from y), 'maior_consumo_anual_desde_2010_gwh', (select max(CONSUMO_GWH) from y),
+  'ano_de_menor_consumo_desde_2010', (select min_by(YEAR, CONSUMO_GWH) from y), 'menor_consumo_anual_desde_2010_gwh', (select min(CONSUMO_GWH) from y),
+  'dia_de_maior_consumo_desde_2010_gwh', (select VALUE from r where KIND = 'CONSUMO_DIA'),
+  'dia_de_maior_consumo_desde_2010_texto', (select listagg(REN_DIA(to_date(f.value::string)) || ' de ' || year(to_date(f.value::string)), ' e ') from r, lateral flatten(split(r.DAYS, ',')) f where r.KIND = 'CONSUMO_DIA'),
+  'hora_de_maior_consumo_desde_2014_mw', (select VALUE from r where KIND = 'PONTA_HORA'),
+  'hora_de_maior_consumo_desde_2014_texto', (select listagg(REN_DIA(to_date(split_part(f.value::string, ' ', 1))) || ' de ' || year(to_date(split_part(f.value::string, ' ', 1)))
+      || ', entre as ' || to_number(left(split_part(f.value::string, ' ', 2), 2)) || 'h e as ' || mod(to_number(left(split_part(f.value::string, ' ', 2), 2)) + 1, 24) || 'h', ' e ')
+    from r, lateral flatten(split(r.DAYS, ',')) f where r.KIND = 'PONTA_HORA'),
+  'gwh_por_grau_dia_aquecimento_ano_calculado', (select GWH_PER_HDD from s where YEAR = (select ANO from p)),
+  'gwh_por_grau_dia_aquecimento_2010_calculado', (select GWH_PER_HDD from s where YEAR = 2010),
+  'gwh_por_grau_dia_aquecimento_minimo_calculado', (select min(GWH_PER_HDD) from s), 'gwh_por_grau_dia_aquecimento_minimo_ano', (select min_by(YEAR, GWH_PER_HDD) from s),
+  'gwh_por_grau_dia_aquecimento_maximo_calculado', (select max(GWH_PER_HDD) from s), 'gwh_por_grau_dia_aquecimento_maximo_ano', (select max_by(YEAR, GWH_PER_HDD) from s),
+  'previsao_convencional_maior_dia_14d_gwh', (select FORECAST from fc), 'previsao_convencional_maior_dia_14d_texto', (select REN_DIA_SEMANA(DAY) || ', ' || REN_DIA(DAY) from fc),
+  'modelo_convencional_erro_backtest_14d_pct', (select MAPE from bt)
+), array_construct('CORE.REN_GAS_VARIATIONS', 'CORE.REN_GAS_YEARLY', 'CORE.REN_GAS_RECORDS', 'CORE.REN_GAS_TEMP_SENSITIVITY', 'ML.REN_GAS_FC', 'ML.REN_GAS_BT');
+
+-- Sistema de gás · Mercado: the Portuguese zone of the Iberian gas market and REN's balancing on it
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+m as (select * from CORE.REN_GAS_MARKET_MONTHLY where MONTH = (select MES from p)),
+ytd as (select sum(TOTAL_MWH) V from CORE.REN_GAS_MARKET_MONTHLY where year(MONTH) = (select ANO from p) and MONTH <= (select MES from p)),
+ytd1 as (select sum(TOTAL_MWH) V from CORE.REN_GAS_MARKET_MONTHLY where year(MONTH) = (select ANO from p) - 1 and month(MONTH) <= month((select MES from p))),
+yr as (select avg(PT_EUR_MWH) GAS, avg(ELEC_PT_EUR_MWH) EL, corr(PT_EUR_MWH, ELEC_PT_EUR_MWH) R
+       from CORE.REN_GAS_MARKET_MONTHLY where MONTH >= '2021-03-01' and MONTH <= (select MES from p)),
+pk as (select max(PT_EUR_MWH) MX, max_by(MONTH, PT_EUR_MWH) MXM from CORE.REN_GAS_MARKET_MONTHLY where MONTH <= (select MES from p)),
+pf as (select * from CORE.REN_GAS_PUBLISHED_FACTS)
+select 'sistema-gas/mercado', object_construct(
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p), 'periodo_acumulado_texto', 'janeiro a ' || REN_MES_TEXTO((select MES from p)),
+  'preco_medio_gas_portugal_mes_eur_mwh', (select PT_EUR_MWH from m), 'preco_medio_gas_espanha_mes_eur_mwh', (select ES_EUR_MWH from m),
+  'preco_medio_eletricidade_portugal_mes_eur_mwh', (select ELEC_PT_EUR_MWH from m),
+  'preco_mensal_mais_alto_gas_portugal_eur_mwh', (select MX from pk), 'preco_mensal_mais_alto_gas_portugal_mes_texto', (select REN_MES_TEXTO(MXM) from pk),
+  'correlacao_mensal_preco_gas_eletricidade_desde_marco_2021_calculada', (select round(R, 2) from yr),
+  'gas_transacionado_portugal_acumulado_ano_mwh', (select round(V) from ytd), 'gas_transacionado_portugal_acumulado_ano_anterior_mwh', (select round(V) from ytd1),
+  'dias_do_mes_com_negociacao_do_produto_diario', (select DIAS_COM_NEGOCIACAO_DIARIA from m),
+  'gas_transacionado_mibgas_2025_publicado_pela_ren_mwh', (select VALOR from pf where ID = 'MIBGAS_VOLUME_2025'),
+  'agentes_inscritos_mibgas_fim_2025', (select VALOR from pf where ID = 'MIBGAS_AGENTES_2025'),
+  'acoes_de_compensacao_compra_2025_n', (select VALOR from pf where ID = 'COMPENSACAO_COMPRA_N'), 'acoes_de_compensacao_compra_2025_mwh', (select VALOR from pf where ID = 'COMPENSACAO_COMPRA_MWH'),
+  'acoes_de_compensacao_venda_2025_n', (select VALOR from pf where ID = 'COMPENSACAO_VENDA_N'), 'acoes_de_compensacao_venda_2025_mwh', (select VALOR from pf where ID = 'COMPENSACAO_VENDA_MWH'),
+  'capacidade_interligacao_importacao_gwh_d', (select VALOR from pf where ID = 'VIP_IMPORTACAO'), 'capacidade_interligacao_exportacao_gwh_d', (select VALOR from pf where ID = 'VIP_EXPORTACAO')
+), array_construct('CORE.REN_GAS_MARKET_MONTHLY', 'CORE.REN_GAS_MARKET_DAILY', 'CORE.REN_GAS_PUBLISHED_FACTS', 'RAW.REN_MIBGAS_TRADES');
+
 -- The readings: a title and two points per page, written from the page's facts only, then checked and rewritten once.
 create or replace table REN_PAGE_PROMPTS as
 select ROUTE, FACTS, SOURCES,
-  'És o analista da REN que escreve a leitura curta da página «' || ROUTE || '» do portal REN Insights. A REN opera as redes de transporte e gere o sistema elétrico; não compra nem vende energia.\n' ||
+  'És o analista da REN que escreve a leitura curta da página «' || ROUTE || '» do portal REN Insights. ' ||
+  iff(ROUTE like 'sistema-gas/%',
+      'A REN opera a rede de transporte de gás e é o Gestor Técnico Global do sistema nacional de gás; só compra ou vende gás nas ações de compensação que equilibram a rede.\n',
+      'A REN opera as redes de transporte e gere o sistema elétrico; não compra nem vende energia.\n') ||
   'Regras, sem exceção:\n' ||
   '- Português de Portugal, nunca do Brasil, com a ortografia do Acordo de 1990 (eletricidade, elétrico, ação; nunca electricidade, acção).\n' ||
   '- Cada número que escreveres tem de ser igual a um valor dos factos, com a mesma precisão. Não calcules diferenças, rácios nem percentagens novas.\n' ||
-  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3). Unidades: GWh, MW, MVA, km, €/MWh, %, minutos. Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir; uma hora do dia que nos factos é um número inteiro (11) escreve-se 11h.\n' ||
+  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3): o facto 45007 escreve-se 45 007 e 9686.6 escreve-se 9 686,6. Unidades: GWh, GWh/d, MW, MWh, MVA, km, €/MWh, %, minutos. Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir; uma hora do dia que nos factos é um número inteiro (11) escreve-se 11h.\n' ||
   '- Copia cada número exatamente como está nos factos, sem arredondar (169,16 e não 169,2) e sem fazer contas: somas, diferenças e médias que não estejam nos factos não podem aparecer.\n' ||
-  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _mva é MVA, _min é minutos): nunca a troques.\n' ||
+  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _gwh_d é GWh/d, _mva é MVA, _min é minutos, _eur_mwh é €/MWh): nunca a troques.\n' ||
   '- Usa cada facto com o significado do seu nome: um valor de potência instalada não é um crescimento, a ponta de uma linha não é a ponta do consumo, uma média não é um máximo.\n' ||
   '- ' || case ROUTE
       when 'operacao-eletrica/balanco-diario' then 'Cada ponta é o máximo dessa linha no dia, à sua própria hora; só a ponta do consumo é a ponta do sistema. Usa os nomes das linhas do balanço da REN: hídrica (não hidráulica), eólica, solar, bombagem, saldo importador.'
@@ -564,12 +737,16 @@ select ROUTE, FACTS, SOURCES,
       when 'rede-transporte/qualidade' then 'Os padrões individuais de continuidade de serviço são limites por ponto de entrega (número e duração das interrupções); escreve «padrões individuais de continuidade de serviço». Em 2025, quase toda a ENF e o TIE vêm do apagão de 28 de abril, um evento excecional aprovado pela ERSE. Causas próprias (imputáveis à REN) e eventos excecionais são parcelas separadas do total: as causas próprias nunca são uma parte dos eventos excecionais. Quando deres o TIE ou a ENF total de 2025, diz que vêm do apagão; os padrões individuais são outro indicador: não os ponhas na mesma frase que o TIE.'
       when 'rede-transporte/incidentes' then 'A hora da reposição completa (23:22) é da ERSE; as 12 horas são a duração que a ENTSO-E publica com as suas próprias horas: nunca as juntes na mesma frase nem atribuas uma à outra fonte. Os incidentes são os incidentes com impacto na RNT, de todas as origens; os com origem na rede de muito alta tensão (MAT) são uma parte deles: escreve-os como parte do total («N dos M incidentes tiveram origem na rede de muito alta tensão»). A percentagem da causa principal é, nas palavras da REN, «dos incidentes com repercussão na RNT»: não a apliques só aos de origem MAT. O apagão teve origem em Espanha, segundo a ERSE e a ENTSO-E.'
       when 'rede-transporte/capacidade' then 'A capacidade ainda atribuível e a já atribuída à espera de ligação são conjuntos diferentes: nunca apresentes uma como parte da outra. A já atribuída tem duas parcelas que se somam, centros produtores e UPP/UPAC: nunca escrevas uma como parte da outra. PDIRT é o Plano de Desenvolvimento e Investimento da Rede de Transporte; o PDIRT 2025-2034 ainda está por aprovar, por isso os seus reforços são propostos. As cinco parcelas (Sines, PDIRT, Tapada do Outeiro, descativações) já estão dentro do total da capacidade ainda atribuível: nunca as somes ao total. Nos leilões de 2026 da DGEG, os lotes de cada procedimento somam mais do que a capacidade máxima do procedimento: competem por ela. As instalações com capacidade atribuída por ligar são instalações da RNT onde essa capacidade se vai ligar, não projetos em curso: escreve «repartida por N instalações da RNT, com mais capacidade em Alqueva». Não expandas outras siglas.'
+      when 'sistema-gas/balanco-diario' then 'O dia de gás vai das 5h às 5h do dia seguinte. As entradas na rede de transporte vêm do terminal de Sines, de Espanha (VIP Ibérico) e da extração do Carriço; as saídas vão para a distribuição e os clientes ligados à rede (GRMS), para Espanha e para a injeção no Carriço. A hora de maior consumo é em MW, a energia em GWh. As capacidades são diárias, em GWh/d: nunca as compares com MW. Cada entrada e cada saída tem o seu próprio número e a sua própria frase curta: escreve «16 GWh para Espanha; 16 GWh para injeção no Carriço», nunca «16 GWh para Espanha e 16 GWh para injeção» nem «16 GWh para Espanha e injeção».'
+      when 'sistema-gas/balanco-mensal' then 'O mês compara-se com o mesmo mês do ano anterior; o acumulado vai de janeiro ao fim do mês. O peso de Sines é um cálculo nosso sobre as entradas na rede de transporte, não um valor publicado pela REN: diz que é calculado. O aprovisionamento por origem é como a REN o publica: o GNL descarregado em Sines por país e, em Interligações Espanha, só o saldo importador de cada dia com Espanha. Num mês em que Portugal exporta mais do que importa todos os dias, Espanha não aparece como origem, mesmo que tenha entrado gás de Espanha: nunca escrevas que não entrou gás de Espanha. Cada entrada e cada saída tem o seu próprio número: nunca juntes duas num só número.'
+      when 'sistema-gas/consumo' then 'As variações _12_meses_ são as publicadas pela REN para os últimos 12 meses («em 12 meses»). O dia de maior consumo segue a definição da REN: o consumo servido pela rede, sem as unidades autónomas de gaseificação abastecidas por camião. A sensibilidade à temperatura é um cálculo nosso sobre o segmento convencional: escreve sempre a unidade inteira, «GWh por grau-dia de aquecimento», e diz que é calculada. A previsão é do Snowflake ML para o segmento convencional, não para o consumo total.'
+      when 'sistema-gas/mercado' then 'Os preços são do mercado diário de gás (MIBGAS) e o volume é o gás negociado na zona portuguesa. A correlação entre o preço do gás e o da eletricidade é um cálculo nosso sobre médias mensais: escreve-a com vírgula decimal e diz que é calculada. As ações de compensação são as compras e vendas de gás da REN, como Gestor Técnico Global, para equilibrar a rede.'
       else '' end || '\n' ||
-  '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro.\n' ||
+  '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro. Não escrevas «o mais alto», «o mais baixo», «recorde» ou «máximo» sem um facto com máximo, mínimo ou recorde no nome que o diga.\n' ||
   '- Voz institucional, sem primeira pessoa do singular. Sem nomes de empresas de tecnologia.\n' ||
   '- "titulo": a leitura principal, uma frase até 100 caracteres.\n' ||
   '- "pontos": exatamente 2 frases curtas, cada uma com números, até 200 caracteres cada.\n' ||
-  'Factos (JSON):\n' || to_varchar(FACTS) PROMPT
+  'Factos (JSON):\n' || REN_FACTS_TEXT(FACTS) PROMPT
 from REN_PAGE_FACTS;
 
 create or replace table REN_PAGE_READINGS as
@@ -583,21 +760,26 @@ where READING:titulo is null;
 update REN_PAGE_READINGS set READING = AI_COMPLETE(model => 'claude-sonnet-4-5', prompt => PROMPT, response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))), GENERATED_AT = current_timestamp()
 where READING:titulo is null;
 
+-- BAD: numbers that are not in the facts (or written with a zero at the end); UNLABELLED: our calculations not called ours.
 create or replace view REN_PAGE_READINGS_CHECK as
-select ROUTE, REN_UNGROUNDED(READING:titulo::string || ' ' || array_to_string(READING:pontos, ' '), FACTS) BAD from REN_PAGE_READINGS;
+select ROUTE, array_cat(REN_UNGROUNDED(TXT, FACTS), REN_UNLABELLED(TXT, FACTS)) BAD, REN_UNLABELLED(TXT, FACTS) UNLABELLED
+from (select ROUTE, FACTS, READING:titulo::string || ' ' || array_to_string(READING:pontos, ' ') TXT from REN_PAGE_READINGS);
 
 update REN_PAGE_READINGS r set
   READING = AI_COMPLETE(model => 'claude-sonnet-4-5',
-    prompt => r.PROMPT || '\nNa versão anterior escreveste números que não estão nos factos: ' || array_to_string(c.BAD, '; ') || '. Reescreve sem esses números, usando só valores exatos dos factos.',
+    prompt => r.PROMPT || '\nNa versão anterior '
+      || iff(array_size(c.BAD) > array_size(c.UNLABELLED), 'escreveste números que não estão nos factos, com zeros à direita ou sem o espaço nos milhares: ' || array_to_string(array_except(c.BAD, c.UNLABELLED), '; ') || '. ', '')
+      || iff(array_size(c.UNLABELLED) > 0, 'escreveste valores calculados por nós sem dizer que são calculados: ' || array_to_string(c.UNLABELLED, '; ') || '. ', '')
+      || 'Reescreve usando só valores exatos dos factos, com espaço nos milhares (4 254), sem zeros à direita, e diz «calculado» junto de cada valor cujo facto termina em _calculado ou _calculada.',
     response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))),
   RETRIES = 1, GENERATED_AT = current_timestamp()
 from REN_PAGE_READINGS_CHECK c
 where c.ROUTE = r.ROUTE and array_size(c.BAD) > 0;
 
--- Still a number outside the facts: one more rewrite, then the export withholds whatever is left.
+-- Still a problem: one more rewrite, then the export withholds whatever is left.
 update REN_PAGE_READINGS r set
   READING = AI_COMPLETE(model => 'claude-sonnet-4-5',
-    prompt => r.PROMPT || '\nAs versões anteriores tinham números que não estão nos factos, por exemplo: ' || array_to_string(c.BAD, '; ') || '. Reescreve copiando cada número tal como está nos factos, sem arredondar e sem fazer contas.',
+    prompt => r.PROMPT || '\nAs versões anteriores tinham números que não estão nos factos, mal escritos ou valores calculados sem o dizer, por exemplo: ' || array_to_string(c.BAD, '; ') || '. Reescreve copiando cada número tal como está nos factos, com espaço nos milhares (4 254), sem arredondar, sem zeros à direita e sem fazer contas, e diz que é calculado cada valor cujo facto termina em _calculado ou _calculada.',
     response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))),
   RETRIES = 2, GENERATED_AT = current_timestamp()
 from REN_PAGE_READINGS_CHECK c
@@ -750,7 +932,38 @@ select YEAR ANO, GWH_PER_HDD GWH_POR_GRAU_DIA_AQUECIMENTO, R2_HDD R2, GWH_PER_CD
 create or replace view REN_V_FACTOS_PUBLICADOS as
 select 'Interligações' TEMA, NOME, VALOR, UNIDADE, URL FONTE from CORE.REN_INTERCONNECTION_FACTS
 union all select 'Serviços de sistema', NOME, VALOR, UNIDADE, URL from CORE.REN_SYSTEM_SERVICES_FACTS
-union all select 'Apagão de 28 de abril de 2025', NOME, VALOR, UNIDADE, URL from CORE.REN_RNT_BLACKOUT_FACTS where VALOR is not null;
+union all select 'Apagão de 28 de abril de 2025', NOME, VALOR, UNIDADE, URL from CORE.REN_RNT_BLACKOUT_FACTS where VALOR is not null
+union all select 'Gás', NOME, VALOR, UNIDADE, URL from CORE.REN_GAS_PUBLISHED_FACTS;
+
+-- Gás · Gestão do sistema de gás (rede de transporte, consumo por segmento, origem, mercado)
+create or replace view REN_V_GAS_BALANCO_DIARIO as
+select DAY DIA, ENTRADAS_GWH, RNTG_ENTRADA_TGNL_GWH ENTRADA_SINES_GWH, RNTG_ENTRADA_INTERLIGACOES_GWH ENTRADA_ESPANHA_GWH,
+  RNTG_ENTRADA_ARMAZENAMENTO_GWH ENTRADA_CARRICO_GWH, SAIDAS_GWH, RNTG_SAIDA_GRMS_GWH SAIDA_GRMS_GWH, RNTG_SAIDA_INTERLIGACOES_GWH SAIDA_ESPANHA_GWH,
+  RNTG_SAIDA_ARMAZENAMENTO_GWH SAIDA_CARRICO_GWH, RNTG_EXISTENCIAS_GWH EXISTENCIAS_REDE_GWH, PEAK_MW HORA_MAIOR_CONSUMO_MW, PEAK_HORA HORA_MAIOR_CONSUMO
+from CORE.REN_GAS_BALANCE_DAILY;
+
+create or replace view REN_V_GAS_HORAS as
+select DAY DIA, HORA, TOTAL_MW CONSUMO_MW, ELETRICO_MW, DISTRIBUICAO_MW, AP_MW CLIENTES_AP_MW, UAG_MW from CORE.REN_GAS_HOURLY;
+
+create or replace view REN_V_GAS_BALANCO_MENSAL as
+select MONTH MES, CONSUMO_GWH, ELETRICO_GWH, CONVENCIONAL_GWH, DISTRIBUICAO_GWH, AP_GWH, UAG_GWH,
+  ENTRADA_TGNL_GWH ENTRADA_SINES_GWH, ENTRADA_INTERLIGACOES_GWH ENTRADA_ESPANHA_GWH, ENTRADA_ARMAZENAMENTO_GWH ENTRADA_CARRICO_GWH,
+  SAIDA_GRMS_GWH, SAIDA_INTERLIGACOES_GWH SAIDA_ESPANHA_GWH, SAIDA_ARMAZENAMENTO_GWH SAIDA_CARRICO_GWH, PEAK_MW PONTA_MW, PEAK_DAY DIA_PONTA
+from CORE.REN_GAS_MONTHLY;
+
+create or replace view REN_V_GAS_ORIGEM as
+select MONTH MES, ORIGEM, PCT, GWH, APROVISIONAMENTO_GWH from CORE.REN_GAS_ORIGIN_MONTHLY;
+
+create or replace view REN_V_GAS_ANUAL as
+select YEAR ANO, MONTHS MESES, CONSUMO_GWH, ELETRICO_GWH, CONVENCIONAL_GWH from CORE.REN_GAS_YEARLY;
+
+create or replace view REN_V_GAS_TEMPERATURA as
+select YEAR ANO, GWH_PER_HDD GWH_POR_GRAU_DIA_AQUECIMENTO, R2, DAYS DIAS_UTEIS from CORE.REN_GAS_TEMP_SENSITIVITY;
+
+create or replace view REN_V_GAS_MERCADO as
+select MONTH MES, PT_EUR_MWH PRECO_GAS_PT, ES_EUR_MWH PRECO_GAS_ES, ELEC_PT_EUR_MWH PRECO_ELETRICIDADE_PT, TOTAL_MWH NEGOCIADO_PT_MWH,
+  DIARIO_MWH, INTRADIARIO_MWH, FIM_DE_SEMANA_MWH, CAP_IMPORTACAO_GWH, CAP_EXPORTACAO_GWH
+from CORE.REN_GAS_MARKET_MONTHLY;
 
 create or replace view REN_V_CAPACIDADE_ATRIBUIVEL as
 select ORD ORDEM, DESCRICAO ORIGEM, MVA, HORIZONTE from CORE.REN_RNT_CAPACITY_ATTRIBUTABLE;
@@ -794,7 +1007,14 @@ create or replace semantic view REN_INSIGHTS_SV
     sensib as REN_V_SENSIBILIDADE_TEMPERATURA primary key (ANO) comment = 'Sensibilidade do consumo de um dia útil à temperatura, por ano: GWh por grau-dia de aquecimento (base 16 °C) e de arrefecimento (base 22 °C), regressão sobre os dias úteis',
     publicados as REN_V_FACTOS_PUBLICADOS primary key (NOME) comment = 'Valores publicados pela REN, ERSE e ENTSO-E: custo dos serviços de sistema, capacidade de interligação de 2025, margens da reserva mFRR e números do apagão de 2025',
     atribuivel as REN_V_CAPACIDADE_ATRIBUIVEL primary key (ORDEM) comment = 'Capacidade de receção de nova produção que ainda pode ser atribuída na RNT, por origem, MVA (Caracterização da RNT de 2025); diferente da capacidade já comprometida',
-    plataformas as REN_V_PLATAFORMAS primary key (PLATAFORMA) comment = 'Plataformas europeias de energia de balanço: produto, data de ligação de Portugal e estado'
+    plataformas as REN_V_PLATAFORMAS primary key (PLATAFORMA) comment = 'Plataformas europeias de energia de balanço: produto, data de ligação de Portugal e estado',
+    gbal as REN_V_GAS_BALANCO_DIARIO primary key (DIA) comment = 'Balanço diário da rede de transporte de gás desde 2010, GWh: entradas (terminal de Sines, Espanha pelo VIP Ibérico, extração do Carriço), saídas (GRMS para a distribuição e clientes, Espanha, injeção no Carriço), existências na rede e a hora de maior consumo (MW, desde 2014). O dia de gás vai das 5h às 5h',
+    ghoras as REN_V_GAS_HORAS primary key (DIA, HORA) comment = 'Consumo de gás hora a hora desde 2014, MW médios por segmento: produção de eletricidade, distribuição (GRMS), clientes de alta pressão e UAG. HORA é o início da hora (05:00 é a primeira do dia de gás)',
+    gbm as REN_V_GAS_BALANCO_MENSAL primary key (MES) comment = 'Balanço mensal do gás desde janeiro de 2010, GWh: consumo por segmento, entradas e saídas da rede de transporte e a ponta horária do mês (MW, desde 2014)',
+    gorigem as REN_V_GAS_ORIGEM primary key (MES, ORIGEM) comment = 'Aprovisionamento por origem em cada mês desde 2010, como a REN o publica, % e GWh: o GNL descarregado em Sines por país e, em Interligações Espanha, só a soma do saldo importador diário com Espanha (nos dias em que Portugal exporta mais do que importa conta zero). Para o gás que entrou de Espanha use o balanço da rede de transporte',
+    ganual as REN_V_GAS_ANUAL primary key (ANO) comment = 'Consumo anual de gás desde 2010 por segmento, GWh; MESES = 12 nos anos completos',
+    gtemp as REN_V_GAS_TEMPERATURA primary key (ANO) comment = 'Sensibilidade do consumo de gás convencional de um dia útil à temperatura, por ano desde 2010: GWh por grau-dia de aquecimento (base 16 °C), cálculo nosso',
+    gmercado as REN_V_GAS_MERCADO primary key (MES) comment = 'Mercado de gás por mês desde março de 2021: preço médio em Portugal e Espanha publicado pela REN, preço médio da eletricidade em Portugal, gás negociado na zona portuguesa do MIBGAS (MWh) e capacidade de interligação do mês (GWh)'
   )
   facts (
     elec.consumo_f as CONSUMO_GWH, elec.corrigido_f as CONSUMO_CORRIGIDO_GWH, elec.hidrica_f as HIDRICA_GWH, elec.eolica_f as EOLICA_GWH,
@@ -837,7 +1057,18 @@ create or replace semantic view REN_INSIGHTS_SV
     primavera.pv_consumo_f as CONSUMO_MW, primavera.pv_solar_f as SOLAR_MW,
     sensib.sb_hdd_f as GWH_POR_GRAU_DIA_AQUECIMENTO, sensib.sb_cdd_f as GWH_POR_GRAU_DIA_ARREFECIMENTO, sensib.sb_r2_f as R2,
     publicados.pb_valor_f as VALOR,
-    atribuivel.at_mva_f as MVA
+    atribuivel.at_mva_f as MVA,
+    gbal.gb_ent_f as ENTRADAS_GWH, gbal.gb_sines_f as ENTRADA_SINES_GWH, gbal.gb_esp_in_f as ENTRADA_ESPANHA_GWH, gbal.gb_car_in_f as ENTRADA_CARRICO_GWH,
+    gbal.gb_sai_f as SAIDAS_GWH, gbal.gb_grms_f as SAIDA_GRMS_GWH, gbal.gb_esp_out_f as SAIDA_ESPANHA_GWH, gbal.gb_car_out_f as SAIDA_CARRICO_GWH,
+    gbal.gb_exist_f as EXISTENCIAS_REDE_GWH, gbal.gb_ponta_f as HORA_MAIOR_CONSUMO_MW,
+    ghoras.gh_total_f as CONSUMO_MW, ghoras.gh_el_f as ELETRICO_MW, ghoras.gh_di_f as DISTRIBUICAO_MW, ghoras.gh_ap_f as CLIENTES_AP_MW,
+    gbm.gm2_consumo_f as CONSUMO_GWH, gbm.gm2_el_f as ELETRICO_GWH, gbm.gm2_conv_f as CONVENCIONAL_GWH, gbm.gm2_sines_f as ENTRADA_SINES_GWH,
+    gbm.gm2_esp_in_f as ENTRADA_ESPANHA_GWH, gbm.gm2_esp_out_f as SAIDA_ESPANHA_GWH, gbm.gm2_grms_f as SAIDA_GRMS_GWH, gbm.gm2_ponta_f as PONTA_MW,
+    gorigem.go_pct_f as PCT, gorigem.go_gwh_f as GWH,
+    ganual.ga_consumo_f as CONSUMO_GWH, ganual.ga_el_f as ELETRICO_GWH, ganual.ga_conv_f as CONVENCIONAL_GWH, ganual.ga_meses_f as MESES,
+    gtemp.gt_hdd_f as GWH_POR_GRAU_DIA_AQUECIMENTO,
+    gmercado.gx_pt_f as PRECO_GAS_PT, gmercado.gx_es_f as PRECO_GAS_ES, gmercado.gx_el_f as PRECO_ELETRICIDADE_PT, gmercado.gx_vol_f as NEGOCIADO_PT_MWH,
+    gmercado.gx_cimp_f as CAP_IMPORTACAO_GWH, gmercado.gx_cexp_f as CAP_EXPORTACAO_GWH
   )
   dimensions (
     elec.dia as DIA comment = 'Dia de operação',
@@ -897,7 +1128,14 @@ create or replace semantic view REN_INSIGHTS_SV
     publicados.pb_tema as TEMA comment = 'Interligações, Serviços de sistema ou Apagão de 28 de abril de 2025', publicados.pb_nome as NOME comment = 'O valor publicado, com o ano',
     publicados.pb_unidade as UNIDADE, publicados.pb_fonte as FONTE comment = 'Endereço do documento',
     atribuivel.at_ordem as ORDEM, atribuivel.at_origem as ORIGEM comment = 'De onde vem a capacidade', atribuivel.at_horizonte as HORIZONTE comment = 'Quando fica disponível',
-    plataformas.pl_nome as PLATAFORMA, plataformas.pl_produto as PRODUTO, plataformas.pl_ligada as LIGADA_EM, plataformas.pl_terminada as TERMINADA_EM, plataformas.pl_estado as ESTADO
+    plataformas.pl_nome as PLATAFORMA, plataformas.pl_produto as PRODUTO, plataformas.pl_ligada as LIGADA_EM, plataformas.pl_terminada as TERMINADA_EM, plataformas.pl_estado as ESTADO,
+    gbal.gb_dia as DIA comment = 'Dia de gás (das 5h às 5h do dia seguinte)', gbal.gb_hora as HORA_MAIOR_CONSUMO comment = 'Início da hora de maior consumo (hh:mm)',
+    ghoras.gh_dia as DIA comment = 'Dia de gás', ghoras.gh_hora as HORA comment = 'Início da hora, hh:mm, hora de Lisboa',
+    gbm.gm2_mes as MES comment = 'Primeiro dia do mês', gbm.gm2_dia_ponta as DIA_PONTA comment = 'Dia da ponta horária do mês',
+    gorigem.go_mes as MES comment = 'Primeiro dia do mês', gorigem.go_origem as ORIGEM comment = 'País de origem do GNL, ou Interligações Espanha (o saldo importador diário com Espanha)',
+    ganual.ga_ano as ANO,
+    gtemp.gt_ano as ANO,
+    gmercado.gx_mes as MES comment = 'Primeiro dia do mês'
   )
   metrics (
     elec.consumo_total as sum(elec.consumo_f) comment = 'Consumo de eletricidade no período, GWh',
@@ -990,7 +1228,25 @@ create or replace semantic view REN_INSIGHTS_SV
     primavera.pv_consumo as avg(primavera.pv_consumo_f) comment = 'Consumo médio a essa hora, MW (filtre um ano e uma hora)',
     sensib.sb_hdd as avg(sensib.sb_hdd_f) comment = 'GWh a mais num dia útil por cada grau-dia de aquecimento (filtre um ano)',
     publicados.pb_valor as max(publicados.pb_valor_f) comment = 'Valor publicado (filtre um NOME)',
-    atribuivel.at_mva as sum(atribuivel.at_mva_f) comment = 'Capacidade ainda atribuível, MVA'
+    atribuivel.at_mva as sum(atribuivel.at_mva_f) comment = 'Capacidade ainda atribuível, MVA',
+    gbal.gb_entradas as sum(gbal.gb_ent_f) comment = 'Gás que entrou na rede de transporte, GWh',
+    gbal.gb_sines as sum(gbal.gb_sines_f) comment = 'Entradas pelo terminal de GNL de Sines, GWh', gbal.gb_espanha_in as sum(gbal.gb_esp_in_f) comment = 'Entradas de Espanha (VIP Ibérico), GWh',
+    gbal.gb_carrico_in as sum(gbal.gb_car_in_f) comment = 'Entradas por extração do Carriço, GWh',
+    gbal.gb_saidas as sum(gbal.gb_sai_f) comment = 'Gás que saiu da rede de transporte, GWh', gbal.gb_grms as sum(gbal.gb_grms_f) comment = 'Saídas para a distribuição e clientes (GRMS), GWh',
+    gbal.gb_espanha_out as sum(gbal.gb_esp_out_f) comment = 'Saídas para Espanha, GWh', gbal.gb_carrico_out as sum(gbal.gb_car_out_f) comment = 'Saídas para injeção no Carriço, GWh',
+    gbal.gb_ponta as max(gbal.gb_ponta_f) comment = 'Maior consumo horário de gás no período, MW',
+    ghoras.gh_consumo as max(ghoras.gh_total_f) comment = 'Consumo de gás numa hora, MW (filtre um dia e uma hora; max dá a hora de maior consumo)',
+    ghoras.gh_eletrico as max(ghoras.gh_el_f) comment = 'Gás para produção de eletricidade numa hora, MW (filtre um dia e uma hora)',
+    gbm.gm2_consumo as sum(gbm.gm2_consumo_f) comment = 'Consumo de gás, GWh', gbm.gm2_eletrico as sum(gbm.gm2_el_f) comment = 'Gás para produção de eletricidade, GWh',
+    gbm.gm2_convencional as sum(gbm.gm2_conv_f) comment = 'Gás no segmento convencional, GWh', gbm.gm2_sines as sum(gbm.gm2_sines_f) comment = 'Entradas pelo terminal de Sines, GWh',
+    gbm.gm2_espanha_in as sum(gbm.gm2_esp_in_f) comment = 'Entradas de Espanha, GWh', gbm.gm2_espanha_out as sum(gbm.gm2_esp_out_f) comment = 'Saídas para Espanha, GWh',
+    gbm.gm2_ponta as max(gbm.gm2_ponta_f) comment = 'Ponta horária do mês, MW',
+    gorigem.go_pct as max(gorigem.go_pct_f) comment = 'Peso da origem no gás que entrou no mês, % (filtre um mês e uma origem)', gorigem.go_gwh as sum(gorigem.go_gwh_f) comment = 'Gás dessa origem, GWh',
+    ganual.ga_consumo as sum(ganual.ga_consumo_f) comment = 'Consumo anual de gás, GWh (filtre um ano)',
+    gtemp.gt_hdd as avg(gtemp.gt_hdd_f) comment = 'GWh de gás convencional a mais num dia útil por cada grau-dia de aquecimento (filtre um ano)',
+    gmercado.gx_pt as avg(gmercado.gx_pt_f) comment = 'Preço médio do gás em Portugal, €/MWh (filtre um mês)',
+    gmercado.gx_el as avg(gmercado.gx_el_f) comment = 'Preço médio da eletricidade em Portugal, €/MWh (filtre um mês)',
+    gmercado.gx_vol as sum(gmercado.gx_vol_f) comment = 'Gás negociado na zona portuguesa do MIBGAS, MWh'
   )
   comment = 'REN Insights: dados públicos do Data Hub REN (eletricidade, mercado e gás), previsões Snowflake ML e alertas dos agentes';
 
@@ -1003,8 +1259,8 @@ create or replace agent REN_INSIGHTS_AGENT
   models:
     orchestration: auto
   instructions:
-    response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia. Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
-    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
+    response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia (no gás, como Gestor Técnico Global, só compra e vende nas ações de compensação que equilibram a rede). Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
+    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. No gás, o dia de gás vai das 5h às 5h do dia seguinte e as horas são as do início de cada hora; a energia é em GWh e a hora de maior consumo em MW. Para entradas e saídas da rede de transporte usa o balanço diário ou mensal do gás; para a hora de maior consumo e o peso de cada segmento numa hora usa a tabela horária do gás. O dia de maior consumo de gás segue a definição da REN: consumo menos as UAG, abastecidas por camião. Na origem do aprovisionamento, Interligações Espanha é só o saldo importador diário: quando não aparece, não digas que não entrou gás de Espanha; o gás que entrou de Espanha está no balanço da rede de transporte. A sensibilidade do gás à temperatura e o peso de Sines nas entradas são cálculos nossos: diz que são calculados. Os preços do gás são do mercado diário do MIBGAS publicados pela REN; o volume negociado é da zona portuguesa do MIBGAS. Os valores de 2025 publicados nos relatórios da REN estão nos factos publicados (tema Gás); quando dois documentos diferem, diz os dois. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
       - question: "Quantos dias de cobertura tem o GNL em Sines?"

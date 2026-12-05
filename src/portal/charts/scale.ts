@@ -25,7 +25,23 @@ export const C = {
   carvao: '#5B6472',
   bombagem: '#5468D4',
   ano2023: '#94A0AE',
+  // Gás: where gas enters and leaves the transmission network, and the consumption segments (as on the Cockpit:
+  // electricity generation in the gas orange, the conventional segment in blue).
+  sines: '#63C5F0',
+  espanha: '#E9A23B',
+  carrico: '#8E7CE6',
+  grms: '#2F7FD3',
+  eletrico: '#F2994A',
+  distribuicao: '#2F7FD3',
+  ap: '#86A93A',
+  uag: '#B9C1CC',
 } as const;
+
+// The origin of the gas that entered the system (REN's breakdown), one colour per country.
+export const ORIGIN_COLOUR: Record<string, string> = {
+  'Nigéria': '#2F7FD3', 'Estados Unidos': '#63C5F0', 'Qatar': '#8E7CE6', 'Rússia': '#EB5757', 'Trinidade e Tobago': '#86A93A',
+  'Argélia': '#F2C94C', 'Noruega': '#5468D4', 'Egito': '#D98C5F', 'Interligações Espanha': '#E9A23B', 'Outros': '#B9C1CC',
+};
 
 // Transmission lines by voltage, on the map and the charts.
 export const KV_COLOUR: Record<number, string> = { 400: '#EB5757', 220: '#2F7FD3', 150: '#7FA324' };

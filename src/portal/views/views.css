@@ -243,6 +243,8 @@
 .v-map-pt { fill: var(--bg-soft); stroke: var(--faint); stroke-width: 0.8; }
 .v-map-es { fill: none; stroke: var(--line); stroke-width: 0.8; }
 .v-map-sub { fill: var(--ink); stroke: var(--card-bg); stroke-width: 0.8; }
+.v-map-label { fill: var(--ink); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--card-bg); stroke-width: 3px; stroke-linejoin: round; }
+.v-map-label .is-value { fill: var(--muted); font-size: 11px; font-weight: 500; }
 .v-map-toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .v-map-toggles button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card-bg); color: var(--text); font-family: var(--font-display); font-size: 12.5px; font-weight: 800; cursor: pointer; }
 .v-map-toggles button[aria-pressed='false'] { opacity: 0.45; }

@@ -1,7 +1,7 @@
 -- REN_INSIGHTS: the daily refresh as a Snowflake task graph. Every morning at 07:00 (Lisbon) the root task fetches this
--- repository from GitHub and loads the last days from the REN Data Hub and Open-Meteo; the child tasks then run the
--- same versioned scripts as scripts/refresh.sh, straight from the repository: CORE, the Eletricidade tables and the
--- published grid figures, ML (retrained daily), agents
+-- repository from GitHub and loads the last days from the REN Data Hub (its API and its site's tables), Open-Meteo,
+-- ENTSOG and MIBGAS; the child tasks then run the same versioned scripts as scripts/refresh.sh, straight from the
+-- repository: CORE, the Eletricidade tables and the published grid figures, the Gás tables, ML (retrained daily), agents
 -- and alerts, Cortex AI briefs, the recorded Cortex Agent answers and the export views. A finalizer records the outcome.
 -- The portal reads the export as static JSON, so publishing stays a separate step: EXPORT_ONLY=1 scripts/refresh.sh.
 -- Run from the repo root: snow sql -c SFSEEUROPE-PJOSE_AWS3 --enable-templating NONE -f snowflake/09_task.sql
@@ -38,13 +38,28 @@ create or replace task REN_REFRESH
   user_task_timeout_ms = 3600000
   suspend_task_after_num_failures = 3
   task_auto_retry_attempts = 1
-  comment = 'REN Insights daily refresh: fetch the repository and load the REN Data Hub and Open-Meteo'
+  comment = 'REN Insights daily refresh: fetch the repository and load the REN Data Hub, Open-Meteo, ENTSOG and MIBGAS'
 as
 execute immediate $$
 begin
   alter git repository REN_INSIGHTS.AI.REN_REPO fetch;
   call REN_INSIGHTS.RAW.REN_LOAD_DATAHUB(dateadd(day, -10, current_date()), dateadd(day, -1, current_date()));
   call REN_INSIGHTS.RAW.REN_LOAD_WEATHER(dateadd(day, -10, current_date()), dateadd(day, -1, current_date()));
+  -- The gas sources outside the Data Hub API: if one of them is down, the refresh goes on and the Gás pages keep the
+  -- last data loaded, with its date.
+  begin
+    call REN_INSIGHTS.RAW.REN_LOAD_DATAHUB_EXPORTS(dateadd(day, -10, current_date()), dateadd(day, -1, current_date()));
+  exception when other then null;
+  end;
+  begin
+    -- ENTSOG revises recent days, so the last 30 are reloaded.
+    call REN_INSIGHTS.RAW.REN_LOAD_ENTSOG(dateadd(day, -30, current_date()), dateadd(day, -1, current_date()));
+  exception when other then null;
+  end;
+  begin
+    call REN_INSIGHTS.RAW.REN_LOAD_MIBGAS(year(dateadd(day, -10, current_date())), year(current_date()));
+  exception when other then null;
+  end;
 end;
 $$;
 
@@ -68,6 +83,13 @@ create or replace task REN_REFRESH_RNT
   after REN_REFRESH_CORE
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/11_rede.sql;
 
+-- The Gás tables: hourly profiles, balances, records, temperature, ENTSOG flows and the market, checked against REN's tables.
+create or replace task REN_REFRESH_GAS
+  warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 900000
+  comment = 'REN Insights: Gás balances, hourly profiles, records, ENTSOG flows and the gas market, checked against REN''s monthly tables'
+  after REN_REFRESH_CORE
+as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/12_gas.sql;
+
 -- The models retrain every day (about 20 minutes on XSMALL): a Snowflake ML forecast starts where its training data
 -- ends, so retraining is what keeps D+1 the day after the last day REN published.
 create or replace task REN_REFRESH_ML
@@ -85,7 +107,7 @@ as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/05_a
 create or replace task REN_REFRESH_AI
   warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 1800000
   comment = 'REN Insights: facts, Cortex AI briefs and page readings checked against the facts, semantic view and Cortex Agent'
-  after REN_REFRESH_ALERTS, REN_REFRESH_RNT
+  after REN_REFRESH_ALERTS, REN_REFRESH_RNT, REN_REFRESH_GAS
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/06_ai.sql;
 
 create or replace task REN_REFRESH_QA

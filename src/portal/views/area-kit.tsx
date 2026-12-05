@@ -77,7 +77,7 @@ export function AreaFreshness({ meta, children, published }: { meta: AreaMeta; c
 }
 
 /** Footer: the pipeline for Data Hub pages and the documents a page quotes (both when it uses both). */
-export function AreaProvenance({ meta, sources, ml, datahub }: { meta: AreaMeta; sources?: PublishedSource[]; ml?: boolean; datahub?: boolean }) {
+export function AreaProvenance({ meta, sources, ml, datahub }: { meta: AreaMeta; sources?: PublishedSource[]; ml?: boolean | string; datahub?: boolean }) {
   return (
     <footer className="v-prov">
       {(!sources || datahub) && (
@@ -91,7 +91,7 @@ export function AreaProvenance({ meta, sources, ml, datahub }: { meta: AreaMeta;
           ))}
         </span>
       )}
-      {ml && <span><Cpu size={14} aria-hidden />Previsão da ponta: Snowflake ML, treinado a {diaHora(meta.modelos_treinados_em)}</span>}
+      {ml && <span><Cpu size={14} aria-hidden />{typeof ml === 'string' ? ml : 'Previsão da ponta'}: Snowflake ML, treinado a {diaHora(meta.modelos_treinados_em)}</span>}
       <span><Sparkles size={14} aria-hidden />Leitura: Cortex AI, verificada contra os factos · Perguntas: <code>{meta.agente.split('.').pop()}</code></span>
     </footer>
   );

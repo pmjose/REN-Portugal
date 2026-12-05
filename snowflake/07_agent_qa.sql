@@ -68,6 +68,16 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'rede-transporte/incidentes', 2, 'apagao', 'Como decorreu a reposição do sistema português depois do apagão de 28 de abril de 2025?' from d
   union all select 'rede-transporte/capacidade', 1, 'atribuivel', 'Quanta capacidade de injeção na RNT ainda pode ser atribuída e de onde vem?' from d
   union all select 'rede-transporte/capacidade', 2, 'comprometida', 'Que instalações da RNT têm mais capacidade comprometida com nova produção que ainda não está ligada?' from d
+  -- Gás · Gestão do sistema de gás
+  union all select 'sistema-gas/balanco-diario', 1, 'entradas-saidas', 'De onde veio o gás que entrou na rede de transporte a ' || DIA || ' e para onde saiu?' from d
+  union all select 'sistema-gas/balanco-diario', 2, 'horas-gas', 'A que hora foi o maior consumo de gás a ' || DIA || ' e quanto pesou a produção de eletricidade nessa hora?' from d
+  union all select 'sistema-gas/balanco-mensal', 1, 'balanco-gas-mes', 'Quanto gás saiu para Espanha em ' || MES_TEXTO || ' e como compara com ' || MES1_TEXTO || '?' from d
+  union all select 'sistema-gas/balanco-mensal', 2, 'origem-gas', 'Qual foi a origem do aprovisionamento de gás em ' || MES_TEXTO || ' e quanto pesou Espanha em janeiro de 2010?' from d
+  union all select 'sistema-gas/consumo', 1, 'anual-gas', 'Qual foi o ano de maior consumo de gás desde 2010 e quanto se consumiu em 2025?' from d
+  union all select 'sistema-gas/consumo', 2, 'temperatura-gas', 'Quanto aumenta o consumo de gás convencional de um dia útil por cada grau-dia de aquecimento em ' || ANO || ' e em 2010?' from d
+  union all select 'sistema-gas/consumo', 3, 'previsao-gas', 'Qual é o consumo de gás convencional previsto para os próximos 14 dias e em que dia é o maior?' from d
+  union all select 'sistema-gas/mercado', 1, 'precos-gas', 'Qual foi o preço médio do gás em Portugal em ' || MES_TEXTO || ' e como compara com o preço da eletricidade?' from d
+  union all select 'sistema-gas/mercado', 2, 'volumes-gas', 'Quanto gás foi negociado na zona portuguesa do MIBGAS de janeiro a ' || MES_TEXTO || ', face ao mesmo período de ' || ANO1 || '?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

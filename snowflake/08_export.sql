@@ -315,6 +315,65 @@ select 'rede', object_construct_keep_null(
   'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_RNT_SOURCES),
   'discrepancias', (select array_agg(object_construct_keep_null('tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_RNT_DISCREPANCIES),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS)) from CORE.REN_RNT_CHECKS)
+)
+union all
+-- Gás · Gestão do sistema de gás: the daily series stop at the portal's day, the monthly ones at the last month REN closed.
+select 'gas', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'sistema-gas'),
+  'dias', (select array_agg(object_construct_keep_null('d', DAY, 'consumo', CONSUMO_GWH, 'eletrico', MERCADO_ELETRICO_GWH, 'convencional', MERCADO_CONVENCIONAL_GWH,
+      'e_sines', RNTG_ENTRADA_TGNL_GWH, 'e_espanha', RNTG_ENTRADA_INTERLIGACOES_GWH, 'e_carrico', RNTG_ENTRADA_ARMAZENAMENTO_GWH,
+      's_grms', RNTG_SAIDA_GRMS_GWH, 's_espanha', RNTG_SAIDA_INTERLIGACOES_GWH, 's_carrico', RNTG_SAIDA_ARMAZENAMENTO_GWH, 'existencias', RNTG_EXISTENCIAS_GWH,
+      'ponta_mw', PEAK_MW, 'ponta_hora', PEAK_HORA, 'acumulado_mes', MTD_GWH, 'equivalente', EQ_CONSUMO_GWH)) within group (order by DAY)
+      from CORE.REN_GAS_BALANCE_DAILY where DAY > dateadd(day, -45, (select DIA from p)) and DAY <= (select DIA from p)),
+  'acumulado_mes', (select array_agg(object_construct_keep_null('d', DAY, 'gwh', MTD_GWH, 'ano_anterior', MTD_PREV_GWH)) within group (order by DAY)
+      from CORE.REN_GAS_MTD where DAY > dateadd(day, -45, (select DIA from p)) and DAY <= (select DIA from p)),
+  'horas', (select array_agg(object_construct_keep_null('d', DAY, 't', T, 'total', TOT, 'eletrico', EL, 'distribuicao', DI, 'ap', AP, 'uag', UA)) within group (order by DAY)
+      from (select DAY, array_agg(HORA) within group (order by I) T, array_agg(TOTAL_MW) within group (order by I) TOT, array_agg(ELETRICO_MW) within group (order by I) EL,
+              array_agg(DISTRIBUICAO_MW) within group (order by I) DI, array_agg(AP_MW) within group (order by I) AP, array_agg(UAG_MW) within group (order by I) UA
+            from CORE.REN_GAS_HOURLY where DAY > dateadd(day, -45, (select DIA from p)) and DAY <= (select DIA from p) group by DAY)),
+  'meses', (select array_agg(object_construct_keep_null('m', MONTH, 'consumo', CONSUMO_GWH, 'eletrico', ELETRICO_GWH, 'convencional', CONVENCIONAL_GWH,
+      'distribuicao', DISTRIBUICAO_GWH, 'ap', AP_GWH, 'uag', UAG_GWH, 'e_sines', ENTRADA_TGNL_GWH, 'e_espanha', ENTRADA_INTERLIGACOES_GWH,
+      'e_carrico', ENTRADA_ARMAZENAMENTO_GWH, 's_grms', SAIDA_GRMS_GWH, 's_espanha', SAIDA_INTERLIGACOES_GWH, 's_carrico', SAIDA_ARMAZENAMENTO_GWH,
+      'ponta_mw', PEAK_MW, 'ponta_dia', PEAK_DAY)) within group (order by MONTH) from CORE.REN_GAS_MONTHLY where MONTH <= (select MES from p)),
+  'origem', (select array_agg(object_construct_keep_null('m', MONTH, 'origem', ORIGEM, 'pct', PCT, 'gwh', GWH)) within group (order by MONTH, PCT desc)
+      from CORE.REN_GAS_ORIGIN_MONTHLY where MONTH <= (select MES from p)),
+  -- REN's own monthly tables for the month shown: transmission balance (3189) and consumption with year to date (2642).
+  'quadro_mensal', (select array_agg(object_construct_keep_null('modelo', MODEL_ID, 'linha', LINE, 'grupo', GRUPO, 'rotulo', LABEL, 'v1', V1, 'v2', V2, 'v3', V3, 'v4', V4, 'v5', V5, 'v6', V6))
+      within group (order by MODEL_ID, LINE) from CORE.REN_GAS_PUBLISHED_MONTHLY where MONTH = (select MES from p) and MODEL_ID in (2642, 3189) and LABEL <> ''),
+  'anual', (select array_agg(object_construct_keep_null('ano', YEAR, 'meses', MONTHS, 'consumo', CONSUMO_GWH, 'eletrico', ELETRICO_GWH, 'convencional', CONVENCIONAL_GWH,
+      'distribuicao', DISTRIBUICAO_GWH, 'ap', AP_GWH, 'uag', UAG_GWH)) within group (order by YEAR) from CORE.REN_GAS_YEARLY),
+  'variacoes', (select array_agg(object_construct_keep_null('m', MONTH, 'consumo', CONSUMO_GWH, 'var_mes', VAR_MES_PCT, 'var_ano', VAR_ANO_PCT, 'var_12m', VAR_12M_PCT,
+      'conv_var_12m', CONV_VAR_12M_PCT, 'elet_var_12m', ELET_VAR_12M_PCT)) within group (order by MONTH) from CORE.REN_GAS_VARIATIONS where MONTH <= (select MES from p)),
+  'pontas_anuais', (select array_agg(object_construct_keep_null('ano', YEAR, 'dia_maximo_gwh', DIA_MAXIMO_GWH, 'dia_maximo', DIA_MAXIMO, 'ponta_mw', PONTA_MW, 'ponta_dia', PONTA_DIA,
+      'ponta_hora', PONTA_HORA)) within group (order by YEAR) from CORE.REN_GAS_YEAR_PEAKS),
+  'recordes', (select array_agg(object_construct_keep_null('tipo', KIND, 'unidade', UNIT, 'valor', VALUE, 'quando', DAYS, 'desde', SINCE)) from CORE.REN_GAS_RECORDS),
+  'perfil', (select array_agg(object_construct_keep_null('ano', YEAR, 'hora', HORA, 'ordem', ORD, 'total', TOTAL_MW, 'eletrico', ELETRICO_MW, 'distribuicao', DISTRIBUICAO_MW, 'ap', AP_MW))
+      within group (order by YEAR, ORD) from CORE.REN_GAS_PROFILE_HOURLY where DAYS >= 300 or YEAR = (select ANO from p)),
+  'sensibilidade', (select array_agg(object_construct_keep_null('ano', YEAR, 'gwh_por_grau_dia', GWH_PER_HDD, 'gwh_a_16', GWH_AT_16C, 'r2', R2, 'dias', DAYS)) within group (order by YEAR) from CORE.REN_GAS_TEMP_SENSITIVITY),
+  'dias_temperatura', (select array_agg(object_construct_keep_null('d', DAY, 'convencional', CONVENCIONAL_GWH, 't', TMEAN)) within group (order by DAY) from CORE.REN_GAS_TEMP_DAYS where DAY <= (select DIA from p)),
+  -- The conventional segment: what happened, what the model would have said (backtest) and the next 14 days.
+  'previsao', (select array_agg(object_construct_keep_null('d', DAY, 'real', REAL, 'backtest', BT, 'prev', PREV, 'min', LO, 'max', HI)) within group (order by DAY)
+      from (select d.DAY, g.MERCADO_CONVENCIONAL_GWH REAL, b.FORECAST BT, f.FORECAST PREV, f.LOWER_BOUND LO, f.UPPER_BOUND HI
+            from (select DAY from CORE.REN_GAS_DAILY where DAY > dateadd(day, -45, (select DIA from p)) and DAY <= (select DIA from p) union select DAY from ML.REN_GAS_FC) d
+            left join CORE.REN_GAS_DAILY g on g.DAY = d.DAY and g.DAY <= (select DIA from p)
+            left join ML.REN_GAS_BT b on b.DAY = d.DAY
+            left join ML.REN_GAS_FC f on f.DAY = d.DAY)),
+  'modelo', (select object_construct_keep_null('modelo', MODEL, 'algoritmo', ALGORITHM, 'dias_treino', TRAIN_DAYS, 'treino_desde', TRAIN_FROM, 'treino_ate', TRAIN_TO,
+      'mape_pct', MAPE_PCT, 'cobertura_pct', COVERAGE_PCT, 'variaveis', FEATURES) from ML.REN_MODELS where MODEL = 'REN_GAS_FORECAST'),
+  'mercado_mensal', (select array_agg(object_construct_keep_null('m', MONTH, 'pt', PT_EUR_MWH, 'es', ES_EUR_MWH, 'eletricidade', ELEC_PT_EUR_MWH,
+      'cap_importacao_gwh', CAP_IMPORTACAO_GWH, 'cap_exportacao_gwh', CAP_EXPORTACAO_GWH, 'diario_mwh', DIARIO_MWH, 'intradiario_mwh', INTRADIARIO_MWH,
+      'fim_de_semana_mwh', FIM_DE_SEMANA_MWH, 'total_mwh', TOTAL_MWH, 'dias_negociacao_diaria', DIAS_COM_NEGOCIACAO_DIARIA)) within group (order by MONTH)
+      from CORE.REN_GAS_MARKET_MONTHLY where MONTH <= (select MES from p)),
+  'mercado_diario', (select array_agg(object_construct_keep_null('d', DAY, 'pt', PT_EUR_MWH, 'es', ES_EUR_MWH, 'diario_mwh', DA_MWH, 'intradiario', WD_REF_EUR_MWH, 'intradiario_mwh', WD_MWH,
+      'desequilibrio_compra', IMB_COMPRA, 'desequilibrio_venda', IMB_VENDA, 'eletricidade', ELEC_PT_EUR_MWH)) within group (order by DAY)
+      from CORE.REN_GAS_MARKET_DAILY where DAY > dateadd(day, -365, (select DIA from p)) and DAY <= (select DIA_PRECOS from p)),
+  'capacidades', (select array_agg(object_construct_keep_null('ponto', POINT_LABEL, 'sentido', DIRECTION, 'gwh_d', GWH_D, 'desde', VALID_FROM)) from CORE.REN_GAS_CAPACITY),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_GAS_PUBLISHED_FACTS where PAGINA = 'sistema-gas'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_GAS_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_GAS_DISCREPANCIES where PAGINA like 'sistema-gas/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA, 'mes', MES, 'dia', DIA))
+      from CORE.REN_GAS_CHECKS)
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

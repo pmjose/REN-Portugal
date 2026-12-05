@@ -119,13 +119,13 @@ export const groups: Group[] = [
     label: 'Gás',
     areas: [
       {
-        id: 'sistema-gas', name: 'Gestão do sistema de gás (RNTG)', short: 'Sistema de gás', icon: 'Waypoints', owner: 'REN Gasodutos', sources: ['datahub'],
+        id: 'sistema-gas', name: 'Gestão do sistema de gás (RNTG)', short: 'Sistema de gás', icon: 'Waypoints', owner: 'REN Gasodutos', sources: ['datahub', 'oficial'],
         text: 'A Rede Nacional de Transporte de Gás: entradas, saídas e equilíbrio do sistema, todos os dias.',
         tabs: [
-          { id: 'balanco-diario', label: 'Balanço diário', text: 'Entradas por Sines, pelo armazenamento e pelas interligações, e saídas por segmento.' },
-          { id: 'balanco-mensal', label: 'Balanço mensal', text: 'O mês do sistema de gás, comparado com o ano anterior.' },
-          { id: 'consumo', label: 'Evolução do consumo', text: 'O consumo de gás nos segmentos de produção de eletricidade e convencional.' },
-          { id: 'mercado', label: 'Mercado', text: 'Preços do mercado ibérico de gás.' },
+          { id: 'balanco-diario', label: 'Balanço diário', text: 'Entradas e saídas da rede de transporte, hora a hora e no mapa da rede.' },
+          { id: 'balanco-mensal', label: 'Balanço mensal', text: 'O mês na rede de transporte, o quadro mensal da REN e a origem do gás desde 2010.' },
+          { id: 'consumo', label: 'Evolução do consumo', text: 'O consumo de gás desde 2010 por segmento, o peso do frio e a previsão do Snowflake ML.' },
+          { id: 'mercado', label: 'Mercado', text: 'Preços e negociação do gás na zona portuguesa do MIBGAS e os preços de desequilíbrio.' },
         ],
       },
       {

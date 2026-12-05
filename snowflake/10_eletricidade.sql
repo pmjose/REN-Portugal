@@ -205,30 +205,31 @@ select q.DAY, round(sum(q.IMPORTACAO) / 4000, 1) IMPORT_GWH, round(sum(q.EXPORTA
 from REN_ELEC_QH_WIDE q left join REN_PRICE_SPLIT_DAILY s on s.DAY = q.DAY
 group by q.DAY, s.SPLIT_PCT;
 
--- ---------- Checks against REN's own Data Hub pages, as published on 4 December 2026 ----------
+-- ---------- Checks against REN's own Data Hub pages, as published on 5 December 2026 ----------
 -- Balanço diário of 3 December 2026, Balanço mensal of November 2026 (with the historical peaks beside the installed
--- power), and Mercado of November 2026. Peaks are compared in MW (tolerance 10 MW: REN's table rounds the 15-minute
+-- power), and Mercado of November 2026. REN revised 3 December and November on 5 December (the 3 December peaks rose by
+-- about 17 MW): the values below are the revised ones, read from the pages and their CSV exports that day. Peaks are compared in MW (tolerance 10 MW: REN's table rounds the 15-minute
 -- values it adds); energies in whole GWh, as the API publishes them, so a sum of N rounded months may differ by N GWh.
 create or replace view REN_ELEC_CHECKS as
 with d as (select * from REN_ELEC_BALANCE_DAILY where DAY = '2026-12-03'),
 m as (select * from REN_ELEC_BALANCE_MONTHLY where MONTH = '2026-11-01'),
 r as (select * from REN_ELEC_RECORDS),
 checks as (
-  select 'Balanço diário 03/12 · ponta do consumo (MW)' CHECK_NAME, 9064 EXPECTED, (select PEAK_MW from d where TYPE = 'CONSUMO') ACTUAL, 10 TOL, 'datahub.ren.pt/pt/eletricidade/balanco-diario' SOURCE
-  union all select 'Balanço diário 03/12 · ponta da produção total (MW)', 9937, (select PEAK_MW from d where TYPE = 'PRODUCAO_TOTAL'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
-  union all select 'Balanço diário 03/12 · ponta da produção renovável (MW)', 7058, (select PEAK_MW from d where TYPE = 'PRODUCAO_RENOVAVEL'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
-  union all select 'Balanço diário 03/12 · ponta hídrica (MW)', 6015, (select PEAK_MW from d where TYPE = 'HIDRICA'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
-  union all select 'Balanço diário 03/12 · ponta solar (MW)', 2466, (select PEAK_MW from d where TYPE = 'SOLAR'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
+  select 'Balanço diário 03/12 · ponta do consumo (MW)' CHECK_NAME, 9082 EXPECTED, (select PEAK_MW from d where TYPE = 'CONSUMO') ACTUAL, 10 TOL, 'datahub.ren.pt/pt/eletricidade/balanco-diario' SOURCE
+  union all select 'Balanço diário 03/12 · ponta da produção total (MW)', 9951, (select PEAK_MW from d where TYPE = 'PRODUCAO_TOTAL'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
+  union all select 'Balanço diário 03/12 · ponta da produção renovável (MW)', 7072, (select PEAK_MW from d where TYPE = 'PRODUCAO_RENOVAVEL'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
+  union all select 'Balanço diário 03/12 · ponta hídrica (MW)', 6010, (select PEAK_MW from d where TYPE = 'HIDRICA'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
+  union all select 'Balanço diário 03/12 · ponta solar (MW)', 2459, (select PEAK_MW from d where TYPE = 'SOLAR'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
   union all select 'Balanço diário 03/12 · ponta do consumo para armazenamento (MW)', 1726, (select PEAK_MW from d where TYPE = 'CONSUMO_ARMAZENAMENTO'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
-  union all select 'Balanço diário 03/12 · ponta do saldo importador (MW)', 3566, (select PEAK_MW from d where TYPE = 'SALDO_IMPORTADOR'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
+  union all select 'Balanço diário 03/12 · ponta do saldo importador (MW)', 3577, (select PEAK_MW from d where TYPE = 'SALDO_IMPORTADOR'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
   union all select 'Balanço diário 03/12 · consumo, dia equivalente de 2025 (GWh)', 177, (select EQ_DAY_GWH from d where TYPE = 'CONSUMO'), 0, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
   union all select 'Balanço diário 03/12 · consumo acumulado no mês (GWh)', 487, (select MTD_GWH from d where TYPE = 'CONSUMO'), 0, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
   union all select 'Balanço diário 03/12 · variação mensal do consumo (% x10)', -20, (select round(1000 * (MTD_GWH / MTD_PREV_GWH - 1)) from d where TYPE = 'CONSUMO'), 1, 'datahub.ren.pt/pt/eletricidade/balanco-diario'
-  union all select 'Balanço mensal nov · ponta do consumo (MW)', 8905, (select PEAK_MW from m where TYPE = 'CONSUMO'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
-  union all select 'Balanço mensal nov · ponta da produção total (MW)', 10181, (select PEAK_MW from m where TYPE = 'PRODUCAO_TOTAL'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
+  union all select 'Balanço mensal nov · ponta do consumo (MW)', 8894, (select PEAK_MW from m where TYPE = 'CONSUMO'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
+  union all select 'Balanço mensal nov · ponta da produção total (MW)', 10180, (select PEAK_MW from m where TYPE = 'PRODUCAO_TOTAL'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
   union all select 'Balanço mensal nov · ponta eólica (MW)', 4773, (select PEAK_MW from m where TYPE = 'EOLICA'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
   union all select 'Balanço mensal nov · ponta do saldo importador (MW)', 5860, (select PEAK_MW from m where TYPE = 'SALDO_IMPORTADOR'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
-  union all select 'Balanço mensal nov · consumo acumulado 2026 (GWh)', 49403, (select YTD_GWH from m where TYPE = 'CONSUMO'), 0, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
+  union all select 'Balanço mensal nov · consumo acumulado 2026 (GWh)', 49400, (select YTD_GWH from m where TYPE = 'CONSUMO'), 11, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
   union all select 'Balanço mensal nov · consumo acumulado 2025 (GWh)', 48056, (select PREV_YTD_GWH from m where TYPE = 'CONSUMO'), 0, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
   union all select 'Balanço mensal nov · saldo importador acumulado 2026 (GWh)', 11884, (select YTD_GWH from m where TYPE = 'SALDO_IMPORTADOR'), 11, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'
   union all select 'Ponta histórica do consumo (MW), 20/01/2026 19:45', 10265, (select RECORD_MW from r where TYPE = 'CONSUMO'), 10, 'datahub.ren.pt/pt/eletricidade/balanco-mensal'

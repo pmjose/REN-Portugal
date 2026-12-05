@@ -167,3 +167,53 @@ export type Rede = {
   discrepancias: { tema: string; a: string; b: string }[];
   verificacao: AreaCheck[];
 };
+
+// ---------- Gás: public/data/gas.json (REN_EXPORT_PAGES, Gestão do sistema de gás) ----------
+export type GasDay = {
+  d: Iso; consumo: N; eletrico: N; convencional: N; e_sines: N; e_espanha: N; e_carrico: N; s_grms: N; s_espanha: N; s_carrico: N;
+  existencias: N; ponta_mw: N; ponta_hora: string | null; acumulado_mes: N; equivalente: N;
+};
+export type GasMonth = {
+  m: Iso; consumo: N; eletrico: N; convencional: N; distribuicao: N; ap: N; uag: N; e_sines: N; e_espanha: N; e_carrico: N;
+  s_grms: N; s_espanha: N; s_carrico: N; ponta_mw: N; ponta_dia: Iso | null;
+};
+/** One line of a monthly table as REN's Data Hub exports it (v1..v6 in the table's own column order). */
+export type GasTableLine = { modelo: number; linha: number; grupo: string | null; rotulo: string; v1: N; v2: N; v3: N; v4: N; v5: N; v6: N };
+
+export type Gas = {
+  meta: AreaMeta;
+  paginas: Record<'balanco-diario' | 'balanco-mensal' | 'consumo' | 'mercado', Page>;
+  dias: GasDay[];
+  acumulado_mes: { d: Iso; gwh: N; ano_anterior: N }[];
+  horas: { d: Iso; t: string[]; total: N[]; eletrico: N[]; distribuicao: N[]; ap: N[]; uag: N[] }[];
+  meses: GasMonth[];
+  origem: { m: Iso; origem: string; pct: number; gwh: number }[];
+  quadro_mensal: GasTableLine[];
+  anual: { ano: number; meses: number; consumo: number; eletrico: number; convencional: number; distribuicao: N; ap: N; uag: N }[];
+  variacoes: { m: Iso; consumo: N; var_mes: N; var_ano: N; var_12m: N; conv_var_12m: N; elet_var_12m: N }[];
+  pontas_anuais: { ano: number; dia_maximo_gwh: number; dia_maximo: Iso; ponta_mw: N; ponta_dia: Iso | null; ponta_hora: string | null }[];
+  recordes: { tipo: 'CONSUMO_DIA' | 'ELETRICO_DIA' | 'CONVENCIONAL_DIA' | 'PONTA_HORA'; unidade: string; valor: number; quando: string; desde: Iso }[];
+  perfil: { ano: number; hora: string; ordem: number; total: N; eletrico: N; distribuicao: N; ap: N }[];
+  sensibilidade: { ano: number; gwh_por_grau_dia: N; gwh_a_16: N; r2: N; dias: number }[];
+  dias_temperatura: { d: Iso; convencional: N; t: N }[];
+  previsao: { d: Iso; real: N; backtest: N; prev: N; min: N; max: N }[];
+  modelo: { modelo: string; algoritmo: string; dias_treino: number; treino_desde: Iso; treino_ate: Iso; mape_pct: N; cobertura_pct: N; variaveis: string } | null;
+  mercado_mensal: {
+    m: Iso; pt: N; es: N; eletricidade: N; cap_importacao_gwh: N; cap_exportacao_gwh: N; diario_mwh: N; intradiario_mwh: N;
+    fim_de_semana_mwh: N; total_mwh: N; dias_negociacao_diaria: N;
+  }[];
+  mercado_diario: { d: Iso; pt: N; es: N; diario_mwh: N; intradiario: N; intradiario_mwh: N; desequilibrio_compra: N; desequilibrio_venda: N; eletricidade: N }[];
+  capacidades: { ponto: string; sentido: 'entry' | 'exit'; gwh_d: number; desde: Iso }[];
+  factos_publicados: (PublishedFact & { id: string })[];
+  fontes: PublishedSource[];
+  discrepancias: { pagina: string; tema: string; a: string; b: string }[];
+  verificacao: (AreaCheck & { pagina: string; mes: Iso; dia: Iso })[];
+};
+
+/** public/data/gas-mapa.json: REN's gas transmission pipelines as mapped in OpenStreetMap, and the network's entry points. */
+export type GasMap = {
+  w: number; h: number; portugal: string; espanha: string;
+  gasodutos: { d: string; tracos: number; km_tracado: number };
+  pontos: { id: 'sines' | 'campo-maior' | 'valenca' | 'carrico'; nome: string; x: number; y: number }[];
+  fonte: { nome: string; licenca: string; url: string; obtido_em: Iso; servidor: string };
+};
