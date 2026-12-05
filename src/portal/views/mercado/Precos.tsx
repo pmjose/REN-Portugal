@@ -1,5 +1,5 @@
 import { useMercado } from '../../data/store';
-import { factNum, factStr, mes, mesNome, num, pct, signed } from '../../data/fmt';
+import { factNum, factStr, mes, mesNome, num, pct, qty, signed } from '../../data/fmt';
 import { HourlyPriceChart, MonthlyPriceChart, PriceExtremesChart, PriceRenewablesChart } from '../../charts/mercado';
 import { C, yearColour } from '../../charts/scale';
 import { Legend } from '../../charts/kit';
@@ -34,11 +34,11 @@ export default function Precos() {
       <ReadingCard page={page} />
 
       <div className="v-kpis">
-        <Kpi label="Horas de preço nulo ou negativo" scope={ytd} value={num(n('horas_preco_nulo_ou_negativo_ano'))} unit="horas"
-          delta={{ text: `${year - 1}: ${num(n('horas_preco_nulo_ou_negativo_mesmo_periodo_ano_anterior'))} horas no mesmo período`, tone: 'warn' }}
-          note={`Das quais ${num(n('horas_preco_negativo_ano'))} com preço negativo`} />
-        <Kpi label="Horas a 200 €/MWh ou mais" scope={ytd} value={num(n('horas_preco_200_ou_mais_ano'))} unit="horas"
-          delta={{ text: `${year - 1}: ${num(n('horas_preco_200_ou_mais_mesmo_periodo_ano_anterior'))} horas no mesmo período`, tone: 'warn' }}
+        <Kpi label="Horas de preço nulo ou negativo" scope={ytd} value={qty(n('horas_preco_nulo_ou_negativo_ano'))} unit="horas"
+          delta={{ text: `${year - 1}: ${qty(n('horas_preco_nulo_ou_negativo_mesmo_periodo_ano_anterior'))} horas no mesmo período`, tone: 'warn' }}
+          note={`Das quais ${qty(n('horas_preco_negativo_ano'))} com preço negativo`} />
+        <Kpi label="Horas a 200 €/MWh ou mais" scope={ytd} value={qty(n('horas_preco_200_ou_mais_ano'))} unit="horas"
+          delta={{ text: `${year - 1}: ${qty(n('horas_preco_200_ou_mais_mesmo_periodo_ano_anterior'))} horas no mesmo período`, tone: 'warn' }}
           note={`Máximo do ano: ${num(n('preco_maximo_ano_eur_mwh'))} €/MWh em ${num(n('preco_maximo_ano_periodos_n'))} quartos de hora, a ${factStr(f, 'preco_maximo_ano_dias_texto')}`} />
         <Kpi label="Preço ponderado pelo consumo" scope={mes(last.m)} value={num(last.ponderado, 2)} unit="€/MWh"
           delta={{ text: `${signed(last.ponderado != null && last.pt != null ? last.ponderado - last.pt : null, 2)} €/MWh face à média simples (${num(last.pt, 2)})`, tone: 'neutral' }}

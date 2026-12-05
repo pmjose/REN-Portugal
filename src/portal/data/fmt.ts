@@ -15,6 +15,8 @@ const nf = (d: number) => {
 /** A number, or a dash when REN has not published it (never a zero). */
 export const num = (x: number | null | undefined, d = 0) => (x == null || Number.isNaN(x) ? '—' : nf(d).format(x));
 export const pct = (x: number | null | undefined, d = 1) => (x == null ? '—' : `${num(x, d)}%`);
+/** A measured quantity as REN writes it: up to two decimals, no trailing zeros (923,5 horas; 606,23 minutos; 40 849 MVA). */
+export const qty = (x: number | null | undefined) => (x == null || Number.isNaN(x) ? '—' : nf(2).format(x).replace(/,00$/, '').replace(/(,\d)0$/, '$1'));
 /** With an explicit sign and a true minus. */
 export const signed = (x: number | null | undefined, d = 1) => (x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), d)}`);
 /** AI text as it is set on screen: no line break inside «9 064» or between a number and its unit. */

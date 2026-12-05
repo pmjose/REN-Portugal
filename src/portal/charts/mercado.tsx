@@ -1,6 +1,6 @@
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis, ZAxis } from 'recharts';
 import type { Mercado } from '../data/types';
-import { diaCurto, diaSemana, mes, mesCurto, num, pct } from '../data/fmt';
+import { diaCurto, diaSemana, mes, mesCurto, num, pct, qty } from '../data/fmt';
 import { C, axisProps, finite, niceScale, reduceMotion, yearColour } from './scale';
 import { Tip, type TipContent } from './kit';
 
@@ -41,9 +41,9 @@ type Extreme = { m: string; alto: number | null; nulo: number | null; negativo: 
 const extremeTip = (p: Extreme): TipContent => ({
   title: `${mes(p.m)} · horas`,
   rows: [
-    { name: 'A 200 €/MWh ou mais', value: num(p.alto, 2).replace(/,00$/, ''), color: C.gas, strong: true },
-    { name: 'Preço nulo', value: num(p.nulo == null ? null : -p.nulo, 2).replace(/,00$/, ''), color: C.anterior },
-    { name: 'Preço negativo', value: num(p.negativo == null ? null : -p.negativo, 2).replace(/,00$/, ''), color: C.alerta },
+    { name: 'A 200 €/MWh ou mais', value: qty(p.alto), color: C.gas, strong: true },
+    { name: 'Preço nulo', value: qty(p.nulo == null ? null : -p.nulo), color: C.anterior },
+    { name: 'Preço negativo', value: qty(p.negativo == null ? null : -p.negativo), color: C.alerta },
   ],
 });
 

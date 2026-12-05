@@ -104,6 +104,16 @@ const ungrounded = (txt, facts) => {
   const vals = factValues(facts);
   return (txt.match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) ?? []).filter(t => !vals.has(Math.round(+t.replace(/ /g, '').replace(',', '.') * 100) / 100));
 };
+// A number written with MWh or GWh must come from a fact with that unit in its name (55 490,4 MWh is not 55 490,4 GWh).
+const unitSlips = (txt, facts) => {
+  const by = { mwh: new Set(), gwh: new Set() };
+  for (const [k, v] of Object.entries(facts ?? {})) if (typeof v === 'number') for (const u of ['mwh', 'gwh']) if (k.endsWith(`_${u}`)) by[u].add(Math.round(v * 100) / 100);
+  return [...txt.matchAll(/(\d{1,3}(?: \d{3})*(?:,\d+)?)\s*(MWh|GWh)\b/g)].filter(([, n, u]) => {
+    const x = Math.round(+n.replace(/ /g, '').replace(',', '.') * 100) / 100;
+    const other = u === 'MWh' ? by.gwh : by.mwh;
+    return other.has(x) && !(u === 'MWh' ? by.mwh : by.gwh).has(x);
+  }).map(m => m[0]);
+};
 const lint = (where, txt) => {
   const br = words(txt, BR), old = words(txt, PRE_AO90), v = vendors(txt);
   check(!br.length, `${where}: Brazilian-Portuguese word(s) ${br.join(', ')}`);
@@ -172,6 +182,8 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
       const txt = [r.titulo, ...r.pontos].join(' ');
       const bad = ungrounded(txt, p.factos);
       check(!bad.length, `${route}/${t}: reading numbers not in its facts: ${bad.join(', ')}`);
+      const slips = unitSlips(txt, p.factos);
+      check(!slips.length, `${route}/${t}: reading writes a figure with the wrong unit: ${slips.join(', ')}`);
       lint(`${route}/${t} reading`, txt);
     }
     check(cowork.routes[`${route}/${t}`]?.length >= 2, `no question set for ${route}/${t}`);
@@ -229,7 +241,7 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(last.pt === pf.preco_medio_mes_publicado_pela_ren_eur_mwh && last.ponderado === pf.preco_ponderado_pelo_consumo_mes_calculado_eur_mwh, 'Preços: the month price differs between the chart and the facts');
   check(last.pt === doc.mes.factos.preco_medio_eur_mwh, `Preços: ${last.pt} €/MWh, the Cockpit Mês says ${doc.mes.factos.preco_medio_eur_mwh}`);
   const ytd = m.precos.filter(p => +p.m.slice(0, 4) === m.meta.ano);
-  check(Math.round(sum(ytd.map(p => p.horas_nulo))) === pf.horas_preco_nulo_ou_negativo_ano && Math.round(sum(ytd.map(p => p.horas_200))) === pf.horas_preco_200_ou_mais_ano, 'Preços: the hours chart and the year-to-date facts differ');
+  check(Math.abs(sum(ytd.map(p => p.horas_nulo)) - pf.horas_preco_nulo_ou_negativo_ano) < 0.01 && Math.abs(sum(ytd.map(p => p.horas_200)) - pf.horas_preco_200_ou_mais_ano) < 0.01, 'Preços: the hours chart and the year-to-date facts differ');
   const prof = m.perfil_precos.filter(p => p.ano === m.meta.ano);
   const cheap = prof.reduce((a, b) => (b.pt < a.pt ? b : a));
   check(cheap.hora === pf.hora_do_dia_mais_barata_em_media && cheap.pt === pf.preco_medio_hora_mais_barata_eur_mwh, `Preços: cheapest hour ${cheap.hora}h ${cheap.pt} vs facts ${pf.hora_do_dia_mais_barata_em_media}h`);
@@ -263,8 +275,8 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(r.qualidade_factos.some(x => x.valor === qf.disponibilidade_referencia_pct && x.citacao) && r.qualidade_factos.some(x => x.valor === qf.sem_incumprimentos_padroes_individuais_desde && x.citacao), 'Qualidade: a quoted fact has no quote');
   const inc = r.incidentes[r.incidentes.length - 1];
   check(inc.total === inf.incidentes_com_impacto_na_rnt_2025 && inc.origem_mat === inf.incidentes_2025_com_origem_na_rede_de_muito_alta_tensao, 'Incidentes: chart and facts differ');
-  check(r.apagao[0]?.t.endsWith(inf.apagao_hora_impacto) && r.apagao[r.apagao.length - 1]?.t.endsWith(inf.apagao_reposicao_completa_hora), 'Incidentes: blackout chronology and facts differ');
-  check(sum(r.capacidade_atribuivel.map(a => a.mva)) === cf.capacidade_ainda_atribuivel_mva && sum(r.capacidade_comprometida.map(x => x.mva)) === cf.ja_comprometida_por_ligar_mva, 'Capacidade: tables and facts differ');
+  check(r.apagao[0]?.t.endsWith(inf.apagao_hora_impacto) && r.apagao[r.apagao.length - 1]?.t.endsWith(inf.apagao_reposicao_completa_hora_segundo_a_erse), 'Incidentes: blackout chronology and facts differ');
+  check(sum(r.capacidade_atribuivel.map(a => a.mva)) === cf.capacidade_ainda_atribuivel_mva && sum(r.capacidade_comprometida.map(x => x.mva + x.upp_upac_mva)) === cf.ja_atribuida_por_ligar_total_mva, 'Capacidade: tables and facts differ');
   const lots = proc => sum(r.leiloes.filter(l => l.procedimento === proc).map(l => l.mva));
   check(lots('Armazenamento autónomo') === cf.leilao_2026_armazenamento_lotes_mva && lots('Renovável com armazenamento') === cf.leilao_2026_renovavel_armazenamento_lotes_mva, 'Capacidade: auction lots and facts differ');
   check(r.leiloes_factos.filter(x => x.valor != null).every(x => x.citacao && x.citacao.includes(String(x.valor))), 'Capacidade: an auction figure is not in its own quote');

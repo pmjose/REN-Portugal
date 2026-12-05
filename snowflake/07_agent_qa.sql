@@ -67,7 +67,7 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'rede-transporte/incidentes', 1, 'incidentes', 'Quantos incidentes com impacto na RNT houve em 2025 e qual foi a principal origem?' from d
   union all select 'rede-transporte/incidentes', 2, 'apagao', 'Como decorreu a reposição do sistema português depois do apagão de 28 de abril de 2025?' from d
   union all select 'rede-transporte/capacidade', 1, 'atribuivel', 'Quanta capacidade de injeção na RNT ainda pode ser atribuída e de onde vem?' from d
-  union all select 'rede-transporte/capacidade', 2, 'comprometida', 'Que subestações têm mais capacidade comprometida com nova produção que ainda não está ligada?' from d
+  union all select 'rede-transporte/capacidade', 2, 'comprometida', 'Que instalações da RNT têm mais capacidade comprometida com nova produção que ainda não está ligada?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

@@ -14,6 +14,10 @@ const VIEWS: Record<string, LazyExoticComponent<ComponentType>> = {
   'mercado-eletrico/precos': lazy(() => import('./mercado/Precos')),
   'mercado-eletrico/interligacoes': lazy(() => import('./mercado/Interligacoes')),
   'mercado-eletrico/servicos-sistema': lazy(() => import('./mercado/ServicosSistema')),
+  'rede-transporte/ativos': lazy(() => import('./rede/Ativos')),
+  'rede-transporte/qualidade': lazy(() => import('./rede/Qualidade')),
+  'rede-transporte/incidentes': lazy(() => import('./rede/Incidentes')),
+  'rede-transporte/capacidade': lazy(() => import('./rede/Capacidade')),
 };
 
 export const viewFor = (area: string, tab: string) => VIEWS[`${area}/${tab}`];

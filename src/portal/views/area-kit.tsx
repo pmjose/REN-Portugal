@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, BookOpenCheck, ChevronDown, ChevronLeft, ChevronRight, Cpu, Database, ExternalLink, FileText, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import type { AreaCheck, AreaMeta, Page, PublishedSource } from '../data/types';
-import { diaHora, hora, num, typeset } from '../data/fmt';
+import { diaHora, hora, num, qty, typeset } from '../data/fmt';
 import { useDoc } from '../data/store';
 import { useCowork, useOpenAlerts } from '../state';
 import { portalHref } from '../../lib/route';
@@ -14,7 +14,7 @@ import './views.css';
 
 const prettyKey = (k: string) =>
   k.replace(/_/g, ' ').replace(/\bpct\b/g, '%').replace(/\bgwh\b/g, 'GWh').replace(/\beur mwh\b/g, '€/MWh').replace(/\bmw\b/g, 'MW').replace(/\bmva\b/g, 'MVA').replace(/\bkm\b/g, 'km');
-const prettyVal = (v: Page['factos'][string]) => (v == null ? '—' : typeof v === 'boolean' ? (v ? 'sim' : 'não') : typeof v === 'number' ? num(v, Number.isInteger(v) ? 0 : 2).replace(/,00$/, '').replace(/(,\d)0$/, '$1') : v);
+const prettyVal = (v: Page['factos'][string]) => (v == null ? '—' : typeof v === 'boolean' ? (v ? 'sim' : 'não') : typeof v === 'number' ? qty(v) : v);
 
 /** The page's Cortex AI reading: a title and two points, written from the facts listed underneath. */
 export function ReadingCard({ page, agent = 'Agente de Reporte' }: { page: Page; agent?: string }) {
@@ -98,13 +98,13 @@ export function AreaProvenance({ meta, sources, ml, datahub }: { meta: AreaMeta;
 }
 
 /** Where two official publications give different figures for the same thing, both shown as published. */
-export function DiscrepancyCard({ items, wide }: { items: { tema: string; a: string; b: string }[]; wide?: boolean }) {
+export function DiscrepancyCard({ title, items, wide }: { title: string; items: { tema: string; a: string; b: string }[]; wide?: boolean }) {
   if (!items.length) return null;
   return (
     <section className={`v-card v-disc${wide ? ' is-wide' : ''}`}>
       <header className="v-card-head">
         <div>
-          <h3 className="v-card-title"><Scale size={16} aria-hidden />Onde as fontes divergem</h3>
+          <h3 className="v-card-title"><Scale size={16} aria-hidden />{title}</h3>
           <p className="v-card-sub">Valores que não coincidem entre documentos oficiais, lado a lado como cada um os publica</p>
         </div>
       </header>
@@ -117,9 +117,12 @@ export function DiscrepancyCard({ items, wide }: { items: { tema: string; a: str
   );
 }
 
+// Documents hosted on a file service are named by their publisher, not by the host.
+const SITE: Record<string, string> = { 'eepublicdownloads.blob.core.windows.net': 'entsoe.eu' };
 /** A link to the document a published figure comes from, named by its site. */
 export function SourceLink({ url }: { url: string }) {
-  return <a className="v-src" href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, '')}<ExternalLink size={10} aria-hidden /></a>;
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  return <a className="v-src" href={url} target="_blank" rel="noreferrer">{SITE[host] ?? host}<ExternalLink size={10} aria-hidden /></a>;
 }
 
 /** Previous / next through a list of periods, with the current one in the middle. */
@@ -137,7 +140,7 @@ export function Stepper({ items, index, onChange, label }: { items: string[]; in
 
 // Check names carry their unit, and a scale when the SQL compares integers: «… (MW)», «… (% x10)», «… (€/MWh x100)».
 function readCheck(c: AreaCheck, drop?: RegExp) {
-  const m = c.nome.match(/\s*\(([^()]*?)(?:\s+x(10|100))?\)/);
+  const m = c.nome.match(/\s*\((MW|MWh|GWh|MVA|Mvar|km|min|%|€\/MWh)(?:\s+x(10|100))?\)/);
   const unit = m ? m[1] : '';
   const scale = m?.[2] ? Number(m[2]) : 1;
   const label = (m ? c.nome.replace(m[0], '') : c.nome).replace(drop ?? /^$/, '');

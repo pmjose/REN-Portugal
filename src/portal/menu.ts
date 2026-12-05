@@ -94,13 +94,13 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'rede-transporte', name: 'Rede de transporte (RNT)', short: 'Rede de transporte', icon: 'UtilityPole', owner: REN_ELETRICA, sources: ['renpt', 'exemplo'],
+        id: 'rede-transporte', name: 'Rede de transporte (RNT)', short: 'Rede de transporte', icon: 'UtilityPole', owner: REN_ELETRICA, sources: ['oficial'],
         text: 'A Rede Nacional de Transporte de Eletricidade, que liga os centros produtores aos de consumo e à rede espanhola.',
         tabs: [
-          { id: 'ativos', label: 'Linhas e subestações', text: 'O inventário da rede, por nível de tensão e por região.' },
-          { id: 'qualidade', label: 'Qualidade de serviço', text: 'Indicadores de continuidade de serviço e de qualidade da onda de tensão.' },
+          { id: 'ativos', label: 'Linhas e subestações', text: 'O inventário da rede por nível de tensão, as maiores subestações e o mapa das linhas.' },
+          { id: 'qualidade', label: 'Qualidade de serviço', text: 'Continuidade de serviço e disponibilidade da rede, com o efeito do apagão de 2025.' },
           { id: 'incidentes', label: 'Incidentes', text: 'Defeitos e interrupções, com a causa e o tempo de reposição.' },
-          { id: 'capacidade', label: 'Capacidade de receção', text: 'A capacidade disponível para ligar nova produção renovável, por zona de rede.' },
+          { id: 'capacidade', label: 'Capacidade de receção', text: 'A capacidade ainda disponível para ligar nova produção, a já comprometida por instalação e os leilões de 2026.' },
         ],
       },
       {

@@ -175,19 +175,21 @@ meta as (
 rows_ as (select array_agg(object_construct_keep_null('tipo', TYPE, 'rotulo', LABEL, 'nivel', LEVEL, 'grupo', KIND, 'ponta', QH_SERIES is not null)) within group (order by ORD) R from CORE.REN_BALANCE_ROWS),
 bd as (
   select DAY, object_agg(TYPE, object_construct_keep_null('g', GWH, 'p', PEAK_MW, 'h', PEAK_AT, 'e', EQ_DAY_GWH, 'a', MTD_GWH, 'a1', MTD_PREV_GWH)) L
-  from CORE.REN_ELEC_BALANCE_DAILY where DAY > dateadd(day, -31, (select DIA from p)) group by DAY
+  from CORE.REN_ELEC_BALANCE_DAILY where DAY > dateadd(day, -31, (select DIA from p)) and DAY <= (select DIA from p) group by DAY
 ),
 fx as (
   select DAY, array_agg(HHMM) within group (order by IDX) T, array_agg(round(CONSUMO)) within group (order by IDX) C,
     array_agg(round(HIDRICA)) within group (order by IDX) H, array_agg(round(BOMBAGEM)) within group (order by IDX) B,
     array_agg(round(SOLAR)) within group (order by IDX) S, array_agg(round(INJECAO_BATERIAS)) within group (order by IDX) BI,
     array_agg(round(CARGA_BATERIAS)) within group (order by IDX) BC
-  from CORE.REN_ELEC_FLEX_QH where DAY > dateadd(day, -31, (select DIA from p)) group by DAY
+  from CORE.REN_ELEC_FLEX_QH where DAY > dateadd(day, -31, (select DIA from p)) and DAY <= (select DIA from p) group by DAY
 ),
+-- Verified peaks up to the portal's day (the quarter-hours of the next day may already be loaded), then the forecast.
 pk as (
   select d.DAY, r.PEAK_MW REAL, r.PEAK_AT HORA, b.FORECAST BT, f.FORECAST PREV, f.LOWER_BOUND LO, f.UPPER_BOUND HI
-  from (select DAY from CORE.REN_ELEC_PEAK_DAILY where DAY > dateadd(day, -60, (select DIA from p)) union select DAY from ML.REN_PEAK_FC) d
-  left join CORE.REN_ELEC_PEAK_DAILY r on r.DAY = d.DAY
+  from (select DAY from CORE.REN_ELEC_PEAK_DAILY where DAY > dateadd(day, -60, (select DIA from p)) and DAY <= (select DIA from p) union select DAY from ML.REN_PEAK_FC) d
+  cross join p
+  left join CORE.REN_ELEC_PEAK_DAILY r on r.DAY = d.DAY and r.DAY <= p.DIA
   left join ML.REN_PEAK_BT b on b.DAY = d.DAY
   left join ML.REN_PEAK_FC f on f.DAY = d.DAY
 ),
@@ -236,7 +238,7 @@ pmon as (
 res as (
   select DAY, round(max(0.02 * CONSUMO + 0.10 * EOLICA + 0.05 * SOLAR)) MAX_MW, round(min(0.02 * CONSUMO + 0.10 * EOLICA + 0.05 * SOLAR)) MIN_MW,
     round(avg(0.02 * CONSUMO + 0.10 * EOLICA + 0.05 * SOLAR)) AVG_MW
-  from CORE.REN_ELEC_QH_WIDE where DAY > dateadd(day, -31, (select DIA from p)) group by DAY
+  from CORE.REN_ELEC_QH_WIDE where DAY > dateadd(day, -31, (select DIA from p)) and DAY <= (select DIA from p) group by DAY
 ),
 resq as (
   select IDX, HHMM, round(0.02 * CONSUMO) C, round(0.10 * EOLICA) E, round(0.05 * SOLAR) S from CORE.REN_ELEC_QH_WIDE where DAY = (select DIA from p)
@@ -274,10 +276,10 @@ select 'mercado', object_construct_keep_null(
       'horas_nulo', HOURS_ZERO_OR_LESS, 'horas_negativo', HOURS_NEGATIVE, 'horas_200', HOURS_200_PLUS, 'minimo', PT_MIN, 'maximo', PT_MAX,
       'separacao', SPLIT_PCT, 'cap_importacao', CAP_IMPORT_MW, 'cap_exportacao', CAP_EXPORT_MW)) within group (order by MONTH) from pmon),
   'perfil_precos', (select array_agg(object_construct_keep_null('ano', YEAR, 'hora', HORA, 'pt', PT_AVG, 'pct_nulo', PCT_ZERO_OR_LESS)) within group (order by YEAR, HORA) from CORE.REN_PRICE_HOURLY_PROFILE),
-  'precos_drivers', (select array_agg(object_construct_keep_null('d', DAY, 'pt', PT_AVG, 'renovavel_pct', RENOVAVEL_PCT, 'gas', GAS_EUR_MWH)) within group (order by DAY) from CORE.REN_PRICE_DRIVERS_DAILY),
+  'precos_drivers', (select array_agg(object_construct_keep_null('d', DAY, 'pt', PT_AVG, 'renovavel_pct', RENOVAVEL_PCT, 'gas', GAS_EUR_MWH)) within group (order by DAY) from CORE.REN_PRICE_DRIVERS_DAILY where DAY <= (select DIA from p)),
   'perfil_trocas', (select array_agg(object_construct_keep_null('ano', YEAR, 'hora', HORA, 'importacao', IMPORT_MW, 'exportacao', EXPORT_MW, 'pct_exportador', PCT_EXPORTING)) within group (order by YEAR, HORA) from CORE.REN_EXCHANGE_HOURLY_PROFILE),
   'trocas', (select array_agg(object_construct_keep_null('d', DAY, 'importacao', IMPORT_GWH, 'exportacao', EXPORT_GWH, 'pct_exportador', PCT_QH_EXPORTING, 'separacao', SPLIT_PCT)) within group (order by DAY)
-      from CORE.REN_EXCHANGE_DAILY where DAY > dateadd(day, -365, (select DIA from p))),
+      from CORE.REN_EXCHANGE_DAILY where DAY > dateadd(day, -365, (select DIA from p)) and DAY <= (select DIA from p)),
   'linhas', (select array_agg(object_construct_keep_null('linha', LINHA, 'kv', KV, 'zona', ZONA, 'em_servico', EM_SERVICO, 'url', URL)) from CORE.REN_INTERCONNECTION_LINES),
   'factos_publicados', (select array_agg(object_construct_keep_null('nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL)) from CORE.REN_INTERCONNECTION_FACTS),
   'regulacao', (select array_agg(object_construct_keep_null('produto', PRODUTO, 'ano', YEAR, 'subir_gwh', SUBIR_GWH, 'descer_gwh', DESCER_GWH, 'preco_subir', PRECO_SUBIR, 'preco_descer', PRECO_DESCER,

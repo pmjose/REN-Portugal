@@ -252,6 +252,15 @@ update REN_BRIEFS b set
 from REN_BRIEFS_CHECK c
 where c.SCOPE = b.SCOPE and array_size(c.BAD) > 0;
 
+update REN_BRIEFS b set
+  BRIEF = AI_COMPLETE(model => 'claude-sonnet-4-5',
+    prompt => b.PROMPT || '\nAs versões anteriores tinham números que não estão nos factos, por exemplo: ' || array_to_string(c.BAD, '; ')
+      || '. Reescreve copiando cada número tal como está nos factos, sem arredondar e sem fazer contas.',
+    response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING), a_acompanhar STRING)),
+  RETRIES = 2, GENERATED_AT = current_timestamp()
+from REN_BRIEFS_CHECK c
+where c.SCOPE = b.SCOPE and array_size(c.BAD) > 0;
+
 -- ---------- Why each open alert matters, in one sentence, checked the same way ----------
 create or replace table REN_ALERT_AI as
 select ALERT_ID, object_construct('titulo', TITLE, 'resumo', SUMMARY, 'acao', ACTION, 'evidencia', EVIDENCE) FACTS,
@@ -354,8 +363,9 @@ select 'operacao-eletrica/consumo', object_construct(
   'mes_texto', REN_MES_TEXTO((select MES from p)),
   'consumo_var_12_meses_pct', (select VAR_12M_PCT from c), 'consumo_var_12_meses_corrigida_pct', (select VAR_12M_CTWD_PCT from c),
   'consumo_var_acumulada_pct', (select VAR_ANO_PCT from c), 'consumo_var_acumulada_corrigida_pct', (select VAR_ANO_CTWD_PCT from c),
-  'maior_ano_ate_hoje', (select max_by(Y, G) from y), 'maior_ano_ate_hoje_gwh', (select max(G) from y),
-  'menor_ano_desde_2011', (select min_by(Y, G) from y), 'menor_ano_desde_2011_gwh', (select min(G) from y),
+  -- Whole calendar years since 2011: a record of the annual total, not of the year to date.
+  'ano_de_maior_consumo_anual_desde_2011', (select max_by(Y, G) from y), 'maior_consumo_anual_desde_2011_gwh', (select max(G) from y),
+  'ano_de_menor_consumo_anual_desde_2011', (select min_by(Y, G) from y), 'menor_consumo_anual_desde_2011_gwh', (select min(G) from y),
   'gwh_por_grau_dia_aquecimento_2023', (select GWH_PER_HDD from s23), 'gwh_por_grau_dia_aquecimento_ano', (select GWH_PER_HDD from s26),
   'consumo_medio_13h_primavera_2023_mw', (select A from pr where HORA = 13), 'consumo_medio_13h_primavera_ano_mw', (select B from pr where HORA = 13),
   'consumo_medio_13h_primavera_var_desde_2023_pct', (select round(100 * (B / A - 1), 1) from pr where HORA = 13),
@@ -401,10 +411,12 @@ top as (select DAY from qh where EUR_MWH = (select max(EUR_MWH) from qh)),
 drv as (select regr_slope(PT_AVG, RENOVAVEL_PCT) SL, regr_r2(PT_AVG, RENOVAVEL_PCT) R2 from CORE.REN_PRICE_DRIVERS_DAILY where year(DAY) = (select ANO from p))
 select 'mercado-eletrico/precos', object_construct(
   'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p),
+  'periodo_das_horas_texto', 'janeiro a ' || REN_MES_TEXTO((select MES from p)),
   'preco_medio_mes_publicado_pela_ren_eur_mwh', (select PT_AVG from pm), 'preco_ponderado_pelo_consumo_mes_calculado_eur_mwh', (select PT_WEIGHTED from s),
-  'horas_preco_nulo_ou_negativo_ano', round((select Z from ytd)), 'horas_preco_negativo_ano', round((select NG from ytd)),
-  'horas_preco_nulo_ou_negativo_mesmo_periodo_ano_anterior', round((select Z from ytd1)),
-  'horas_preco_200_ou_mais_ano', round((select H200 from ytd)), 'horas_preco_200_ou_mais_mesmo_periodo_ano_anterior', round((select H200 from ytd1)),
+  -- Quarter-hour prices: the hours are counted in quarters (923,5), never rounded, so the page and the agent agree.
+  'horas_preco_nulo_ou_negativo_ano', (select Z from ytd), 'horas_preco_negativo_ano', (select NG from ytd),
+  'horas_preco_nulo_ou_negativo_mesmo_periodo_ano_anterior', (select Z from ytd1),
+  'horas_preco_200_ou_mais_ano', (select H200 from ytd), 'horas_preco_200_ou_mais_mesmo_periodo_ano_anterior', (select H200 from ytd1),
   'preco_maximo_ano_eur_mwh', (select max(EUR_MWH) from qh), 'preco_maximo_ano_periodos_n', (select count(*) from top),
   'preco_maximo_ano_dias_texto', (select regexp_replace(listagg(D::string, ', ') within group (order by D), ', ([0-9]+)$', ' e \\1') || ' de ' || REN_MES_TEXTO(min(M))
       from (select distinct day(DAY) D, date_trunc(month, DAY) M from top) having count(distinct M) = 1),
@@ -422,11 +434,11 @@ low as (select MONTH, CAP_IMPORT_MW from CORE.REN_PRICE_MONTHLY where year(MONTH
 hp as (select HORA, IMPORT_MW, EXPORT_MW from CORE.REN_EXCHANGE_HOURLY_PROFILE where YEAR = (select ANO from p))
 select 'mercado-eletrico/interligacoes', object_construct(
   'mes_texto', REN_MES_TEXTO((select MES from p)),
-  'capacidade_importacao_mes_mw', (select CAP_IMPORT_MW from pm), 'capacidade_exportacao_mes_mw', (select CAP_EXPORT_MW from pm),
   'capacidade_importacao_2015_media_mw', (select round(avg(CAP_IMPORT_MW)) from CORE.REN_PRICE_MONTHLY where year(MONTH) = 2015),
   'capacidade_importacao_minima_mw', (select CAP_IMPORT_MW from low), 'capacidade_importacao_minima_mes_texto', REN_MES_TEXTO((select MONTH from low)),
   'separacao_mercado_mes_pct', (select SPLIT_PCT from pm),
   -- The hours come from the profile itself: average physical flows by hour of day (Lisbon time) this year.
+  'periodo_das_medias_por_hora_texto', (select '1 de janeiro a ' || REN_DIA(max(DAY)) || ' de ' || year(max(DAY)) from CORE.REN_ELEC_QH_WIDE where year(DAY) = (select ANO from p)),
   'hora_maior_importacao_media', (select max_by(HORA, IMPORT_MW) from hp), 'importacao_media_maxima_mw', (select round(max(IMPORT_MW)) from hp),
   'hora_maior_exportacao_media', (select max_by(HORA, EXPORT_MW) from hp), 'exportacao_media_maxima_mw', (select round(max(EXPORT_MW)) from hp),
   'horas_do_dia_exportadoras_em_media', (select listagg(HORA || 'h', ', ') within group (order by HORA) from hp where EXPORT_MW > IMPORT_MW),
@@ -465,7 +477,6 @@ select 'rede-transporte/ativos', object_construct(
   'km_220_2025', (select KM_220 from i where YEAR = 2025), 'km_150_2025', (select KM_150 from i where YEAR = 2025),
   'subestacoes_2025', (select SUBESTACOES from i where YEAR = 2025), 'postos_2025', (select POSTOS from i where YEAR = 2025),
   'potencia_transformacao_mva_2025', (select MVA from i where YEAR = 2025),
-  'circuitos_de_linha', (select count(*) from CORE.REN_RNT_LINES),
   -- Ties are real (three substations entered service in 1951), so the oldest is a list of names.
   'subestacoes_mais_antigas', (select listagg(NOME, ', ') within group (order by NOME) from s where ANO_ENTRADA = (select min(ANO_ENTRADA) from s)),
   'subestacoes_mais_antigas_ano', (select min(ANO_ENTRADA) from s),
@@ -501,10 +512,10 @@ select 'rede-transporte/incidentes', object_construct(
   'incidentes_2025_com_origem_na_rede_de_muito_alta_tensao', (select ORIGEM_MAT from i where YEAR = 2025),
   'defeitos_100km_2025', (select DEFEITOS_100KM from i where YEAR = 2025), 'defeitos_100km_2024', (select DEFEITOS_100KM from i where YEAR = 2024),
   'causa_principal_2025', (select CAUSA from CORE.REN_RNT_INCIDENT_CAUSES where YEAR = 2025), 'causa_principal_2025_pct_dos_incidentes_com_repercussao_na_rnt', (select PCT from CORE.REN_RNT_INCIDENT_CAUSES where YEAR = 2025),
-  'apagao_dia_texto', '28 de abril de 2025', 'apagao_hora_impacto', '11:33', 'apagao_reposicao_completa_hora', '23:22',
+  'apagao_dia_texto', '28 de abril de 2025', 'apagao_hora_impacto', '11:33', 'apagao_reposicao_completa_hora_segundo_a_erse', '23:22',
   'apagao_enf_mwh', (select VALOR from b where NOME = 'Energia não fornecida na rede de transporte'),
   'apagao_pontos_entrega', (select VALOR from b where NOME = 'Pontos de entrega interrompidos'),
-  'apagao_horas_ate_reposicao_entsoe', (select VALOR from b where NOME like 'Horas até%')
+  'apagao_duracao_publicada_pela_entsoe_horas', (select VALOR from b where NOME like 'Horas até%')
 ), array_construct('CORE.REN_RNT_INCIDENTS', 'CORE.REN_RNT_INCIDENT_CAUSES', 'CORE.REN_RNT_BLACKOUT', 'CORE.REN_RNT_BLACKOUT_FACTS');
 
 -- Rede de transporte · Capacidade de receção
@@ -512,10 +523,17 @@ insert into REN_PAGE_FACTS
 with c as (select * from CORE.REN_RNT_CAPACITY_COMMITTED), a as (select * from CORE.REN_RNT_CAPACITY_ATTRIBUTABLE)
 select 'rede-transporte/capacidade', object_construct(
   'capacidade_ainda_atribuivel_mva', (select sum(MVA) from a),
-  'reserva_sines_mva', (select MVA from a where ORD = 2), 'com_pdirt_2025_2034_mva', (select MVA from a where ORD = 5),
-  'tapada_outeiro_mva', (select MVA from a where ORD = 4),
-  'ja_comprometida_por_ligar_mva', (select sum(ATRIBUIDA_MVA) from c), 'ja_comprometida_upp_upac_mva', (select sum(UPP_UPAC_MVA) from c),
-  'instalacao_com_mais_capacidade_comprometida', (select max_by(INSTALACAO, ATRIBUIDA_MVA) from c), 'instalacao_com_mais_capacidade_comprometida_mva', (select max(ATRIBUIDA_MVA) from c),
+  -- The five parts of the attributable capacity: each is already inside the total, none is added to it.
+  'parte_da_atribuivel_reserva_sines_mva', (select MVA from a where ORD = 2), 'parte_da_atribuivel_com_pdirt_2025_2034_proposto_mva', (select MVA from a where ORD = 5),
+  'parte_da_atribuivel_fecho_tapada_outeiro_mva', (select MVA from a where ORD = 4), 'parte_da_atribuivel_pdirt_2022_2031_mva', (select MVA from a where ORD = 3),
+  'parte_da_atribuivel_descativacoes_dgeg_mva', (select MVA from a where ORD = 1),
+  'parte_da_atribuivel_disponivel_ja_em_2026_mva', (select sum(MVA) from a where HORIZONTE = '2026'),
+  -- Annex N, Quadro II: two columns that add up (centros produtores, not UPP/UPAC; and UPP/UPAC).
+  'ja_atribuida_por_ligar_centros_produtores_mva', (select sum(ATRIBUIDA_MVA) from c), 'ja_atribuida_por_ligar_upp_upac_mva', (select sum(UPP_UPAC_MVA) from c),
+  'ja_atribuida_por_ligar_total_mva', (select sum(ATRIBUIDA_MVA + UPP_UPAC_MVA) from c),
+  'instalacoes_com_capacidade_atribuida_por_ligar_n', (select count_if(ATRIBUIDA_MVA + UPP_UPAC_MVA > 0) from c),
+  'instalacao_com_mais_capacidade_atribuida_por_ligar', (select max_by(INSTALACAO, ATRIBUIDA_MVA + UPP_UPAC_MVA) from c),
+  'instalacao_com_mais_capacidade_atribuida_por_ligar_total_mva', (select max(ATRIBUIDA_MVA + UPP_UPAC_MVA) from c),
   'leilao_2026_armazenamento_capacidade_maxima_mva', (select VALOR from CORE.REN_RNT_AUCTION_FACTS where NOME like '%armazenamento autónomo'),
   'leilao_2026_armazenamento_lotes_mva', (select sum(MVA) from CORE.REN_RNT_AUCTION_LOTS where PROCEDIMENTO = 'Armazenamento autónomo'),
   'leilao_2026_renovavel_armazenamento_capacidade_maxima_mva', (select VALOR from CORE.REN_RNT_AUCTION_FACTS where NOME like '%renováveis com armazenamento'),
@@ -530,20 +548,22 @@ select ROUTE, FACTS, SOURCES,
   'Regras, sem exceção:\n' ||
   '- Português de Portugal, nunca do Brasil, com a ortografia do Acordo de 1990 (eletricidade, elétrico, ação; nunca electricidade, acção).\n' ||
   '- Cada número que escreveres tem de ser igual a um valor dos factos, com a mesma precisão. Não calcules diferenças, rácios nem percentagens novas.\n' ||
-  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3). Unidades: GWh, MW, MVA, km, €/MWh, %, minutos. Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir.\n' ||
+  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3). Unidades: GWh, MW, MVA, km, €/MWh, %, minutos. Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir; uma hora do dia que nos factos é um número inteiro (11) escreve-se 11h.\n' ||
+  '- Copia cada número exatamente como está nos factos, sem arredondar (169,16 e não 169,2) e sem fazer contas: somas, diferenças e médias que não estejam nos factos não podem aparecer.\n' ||
+  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _mva é MVA, _min é minutos): nunca a troques.\n' ||
   '- Usa cada facto com o significado do seu nome: um valor de potência instalada não é um crescimento, a ponta de uma linha não é a ponta do consumo, uma média não é um máximo.\n' ||
   '- ' || case ROUTE
-      when 'operacao-eletrica/balanco-diario' then 'Cada ponta é o máximo dessa linha no dia, à sua própria hora; só a ponta do consumo é a ponta do sistema.'
+      when 'operacao-eletrica/balanco-diario' then 'Cada ponta é o máximo dessa linha no dia, à sua própria hora; só a ponta do consumo é a ponta do sistema. Usa os nomes das linhas do balanço da REN: hídrica (não hidráulica), eólica, solar, bombagem, saldo importador.'
       when 'operacao-eletrica/balanco-mensal' then 'O mês compara-se com o mesmo mês do ano anterior; o acumulado vai de janeiro ao fim do mês.'
-      when 'operacao-eletrica/consumo' then 'A variação corrigida retira o efeito da temperatura e dos dias úteis; quando deres uma variação corrigida, diz que é corrigida, e no título prefere a variação em bruto com a corrigida ao lado. O perfil de primavera é o consumo médio de cada hora nos dias úteis de abril e maio: não são pontas.'
+      when 'operacao-eletrica/consumo' then 'A variação corrigida retira o efeito da temperatura e dos dias úteis; quando deres uma variação corrigida, diz que é corrigida, e no título prefere a variação em bruto com a corrigida ao lado. As variações _12_meses_ são dos últimos 12 meses («em 12 meses»); as _acumulada_ são de janeiro até ao mês («no ano»): nunca juntes um período com os números do outro. O perfil de primavera é o consumo médio de cada hora nos dias úteis de abril e maio: não são pontas, e quando o usares diz sempre «nos dias úteis de abril e maio».'
       when 'operacao-eletrica/regimes' then 'A utilização é a produção do mês a dividir pela potência instalada vezes as horas do mês (definição da REN).'
-      when 'mercado-eletrico/precos' then 'A REN não compra nem vende energia. A hora do dia mais barata e a mais cara são a média de cada hora do dia ao longo do ano: escreve «em média, às 12h», nunca «a hora mais cara do ano». O preço médio do mês já está no Cockpit: começa pelo que só esta página mostra (as horas de preço nulo ou negativo, as horas a 200 €/MWh ou mais, o perfil do dia). O preço ponderado pelo consumo é um cálculo nosso, não da REN.'
-      when 'mercado-eletrico/interligacoes' then 'As médias por hora são trocas físicas médias do ano; a capacidade é a capacidade comercial oferecida ao mercado. A capacidade do mês já está no Cockpit: começa pelas trocas ao longo do dia, pelas linhas e pelos valores publicados de 2025.'
+      when 'mercado-eletrico/precos' then 'A REN não compra nem vende energia. A hora do dia mais barata e a mais cara são a média de cada hora do dia ao longo do ano: escreve «em média, às 12h», nunca «a hora mais cara do ano». O preço médio do mês já está no Cockpit: o título não é sobre ele; começa pelo que só esta página mostra (as horas de preço nulo ou negativo, as horas a 200 €/MWh ou mais, o perfil do dia). Essas horas são do acumulado de janeiro até ao mês (o período está nos factos), não só do mês: diz sempre «de janeiro a novembro». O limiar é «a 200 €/MWh ou mais»: escreve-o sempre inteiro. O preço ponderado pelo consumo é um cálculo nosso, não da REN.'
+      when 'mercado-eletrico/interligacoes' then 'As médias por hora são trocas físicas médias do ano; a capacidade é a capacidade comercial oferecida ao mercado. A capacidade do mês está no Cockpit, não aqui; começa pelas trocas ao longo do dia, pelas linhas e pelos valores publicados de 2025. A nova linha Ponte de Lima–Fontefría aumentou a capacidade de interligação em cerca de 1 000 MW, segundo a REN: não é a capacidade da própria linha. As médias por hora são do período que está nos factos (deste ano, não de 2025); as capacidades de 2025 publicadas são médias anuais: diz «em média».'
       when 'mercado-eletrico/servicos-sistema' then 'mFRR é a reserva de restabelecimento manual; aFRR, a automática (a antiga regulação secundária); TERRE, a reserva de substituição. Usa estes nomes. A plataforma TERRE terminou a 30 de dezembro de 2025, depois de funcionar desde 29 de setembro de 2020.'
-      when 'rede-transporte/ativos' then 'Os dados são do inventário publicado da RNT no fim de cada ano.'
-      when 'rede-transporte/qualidade' then 'Em 2025, quase toda a ENF e o TIE vêm do apagão de 28 de abril, um evento excecional aprovado pela ERSE. Causas próprias (imputáveis à REN) e eventos excecionais são parcelas separadas do total: as causas próprias nunca são uma parte dos eventos excecionais.'
-      when 'rede-transporte/incidentes' then 'Os incidentes são os incidentes com impacto na RNT, de todas as origens; os com origem na rede de muito alta tensão (MAT) são uma parte deles. A percentagem da causa principal é, nas palavras da REN, «dos incidentes com repercussão na RNT»: não a apliques só aos de origem MAT. O apagão teve origem em Espanha, segundo a ERSE e a ENTSO-E.'
-      when 'rede-transporte/capacidade' then 'A capacidade ainda atribuível e a já comprometida (atribuída, à espera de ligação) são conjuntos diferentes: nunca apresentes uma como parte da outra. PDIRT é o Plano de Desenvolvimento e Investimento da Rede de Transporte; o PDIRT 2025-2034 ainda está por aprovar, por isso os seus reforços são propostos. Nos leilões de 2026 da DGEG, os lotes de cada procedimento somam mais do que a capacidade máxima do procedimento: competem por ela. Não expandas outras siglas.'
+      when 'rede-transporte/ativos' then 'Os dados são do inventário publicado da RNT no fim de cada ano. A potência de transformação é das subestações; os postos (de corte, seccionamento e transição) não transformam tensão: nunca lhes atribuas potência.'
+      when 'rede-transporte/qualidade' then 'Os padrões individuais de continuidade de serviço são limites por ponto de entrega (número e duração das interrupções); escreve «padrões individuais de continuidade de serviço». Em 2025, quase toda a ENF e o TIE vêm do apagão de 28 de abril, um evento excecional aprovado pela ERSE. Causas próprias (imputáveis à REN) e eventos excecionais são parcelas separadas do total: as causas próprias nunca são uma parte dos eventos excecionais. Quando deres o TIE ou a ENF total de 2025, diz que vêm do apagão; os padrões individuais são outro indicador: não os ponhas na mesma frase que o TIE.'
+      when 'rede-transporte/incidentes' then 'A hora da reposição completa (23:22) é da ERSE; as 12 horas são a duração que a ENTSO-E publica com as suas próprias horas: nunca as juntes na mesma frase nem atribuas uma à outra fonte. Os incidentes são os incidentes com impacto na RNT, de todas as origens; os com origem na rede de muito alta tensão (MAT) são uma parte deles: escreve-os como parte do total («N dos M incidentes tiveram origem na rede de muito alta tensão»). A percentagem da causa principal é, nas palavras da REN, «dos incidentes com repercussão na RNT»: não a apliques só aos de origem MAT. O apagão teve origem em Espanha, segundo a ERSE e a ENTSO-E.'
+      when 'rede-transporte/capacidade' then 'A capacidade ainda atribuível e a já atribuída à espera de ligação são conjuntos diferentes: nunca apresentes uma como parte da outra. A já atribuída tem duas parcelas que se somam, centros produtores e UPP/UPAC: nunca escrevas uma como parte da outra. PDIRT é o Plano de Desenvolvimento e Investimento da Rede de Transporte; o PDIRT 2025-2034 ainda está por aprovar, por isso os seus reforços são propostos. As cinco parcelas (Sines, PDIRT, Tapada do Outeiro, descativações) já estão dentro do total da capacidade ainda atribuível: nunca as somes ao total. Nos leilões de 2026 da DGEG, os lotes de cada procedimento somam mais do que a capacidade máxima do procedimento: competem por ela. As instalações com capacidade atribuída por ligar são instalações da RNT onde essa capacidade se vai ligar, não projetos em curso: escreve «repartida por N instalações da RNT, com mais capacidade em Alqueva». Não expandas outras siglas.'
       else '' end || '\n' ||
   '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro.\n' ||
   '- Voz institucional, sem primeira pessoa do singular. Sem nomes de empresas de tecnologia.\n' ||
@@ -571,6 +591,15 @@ update REN_PAGE_READINGS r set
     prompt => r.PROMPT || '\nNa versão anterior escreveste números que não estão nos factos: ' || array_to_string(c.BAD, '; ') || '. Reescreve sem esses números, usando só valores exatos dos factos.',
     response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))),
   RETRIES = 1, GENERATED_AT = current_timestamp()
+from REN_PAGE_READINGS_CHECK c
+where c.ROUTE = r.ROUTE and array_size(c.BAD) > 0;
+
+-- Still a number outside the facts: one more rewrite, then the export withholds whatever is left.
+update REN_PAGE_READINGS r set
+  READING = AI_COMPLETE(model => 'claude-sonnet-4-5',
+    prompt => r.PROMPT || '\nAs versões anteriores tinham números que não estão nos factos, por exemplo: ' || array_to_string(c.BAD, '; ') || '. Reescreve copiando cada número tal como está nos factos, sem arredondar e sem fazer contas.',
+    response_format => TYPE OBJECT(titulo STRING, pontos ARRAY(STRING))),
+  RETRIES = 2, GENERATED_AT = current_timestamp()
 from REN_PAGE_READINGS_CHECK c
 where c.ROUTE = r.ROUTE and array_size(c.BAD) > 0;
 
@@ -758,7 +787,7 @@ create or replace semantic view REN_INSIGHTS_SV
     qualidade as REN_V_RNT_QUALIDADE primary key (ANO) comment = 'Qualidade de serviço da RNT, 2021 a 2025: ENF, TIE, SAIFI, SAIDI, MAIFI e disponibilidade combinada (relatórios da REN), e a separação entre causas próprias e eventos excecionais com o respetivo total (relatórios da ERSE)',
     incidentes as REN_V_RNT_INCIDENTES primary key (ANO) comment = 'Incidentes com impacto na RNT por origem e defeitos por 100 km de linha aérea, 2021 a 2025',
     apagao as REN_V_RNT_APAGAO primary key (MOMENTO) comment = 'Cronologia da reposição do sistema português depois do apagão ibérico de 28 de abril de 2025, hora de Lisboa',
-    rececao as REN_V_CAPACIDADE_RECECAO primary key (INSTALACAO) comment = 'Capacidade atribuída ou comprometida a nova produção que ainda não estava ligada a 31-12-2025, por instalação da RNT, MVA (Caracterização da RNT, Anexo N)',
+    rececao as REN_V_CAPACIDADE_RECECAO primary key (INSTALACAO) comment = 'Capacidade atribuída ou comprometida a nova produção que ainda não estava ligada a 31-12-2025, por instalação da RNT, MVA (Caracterização da RNT, Anexo N): duas colunas que se somam, a atribuída a centros produtores (não UPP/UPAC) e a atribuída a UPP/UPAC',
     servicos as REN_V_SERVICOS_SISTEMA primary key (PRODUTO, ANO) comment = 'Energia de regulação ativada em Portugal (mFRR, TERRE) por sentido, GWh, e preço médio, €/MWh, 2024 e 2025 (relatórios de mercado da ERSE)',
     armaz as REN_V_ARMAZENAMENTO_QH primary key (DIA, QUARTO_HORA) comment = 'Quarto de hora a quarto de hora, últimos 45 dias: consumo, hídrica, consumo em bombagem, solar, eólica e baterias, MW médios. Use para saber a que horas houve bombagem ou carga de baterias',
     primavera as REN_V_PERFIL_PRIMAVERA primary key (ANO, HORA) comment = 'Consumo médio e solar por hora do dia (hora de Lisboa), dias úteis de abril e maio, por ano, MW',
@@ -952,7 +981,8 @@ create or replace semantic view REN_INSIGHTS_SV
     qualidade.qs_enf as sum(qualidade.qs_enf_f) comment = 'Energia não fornecida, MWh',
     qualidade.qs_tcd as avg(qualidade.qs_tcd_f) comment = 'Taxa combinada de disponibilidade, % (referência 97,5%)',
     incidentes.in_total as sum(incidentes.in_total_f) comment = 'Incidentes com impacto na RNT', incidentes.in_def as avg(incidentes.in_def_f) comment = 'Defeitos por 100 km de linha aérea',
-    rececao.rr_mva as sum(rececao.rr_mva_f) comment = 'Capacidade comprometida por ligar, MVA',
+    rececao.rr_mva as sum(rececao.rr_mva_f) comment = 'Capacidade atribuída por ligar a centros produtores (não UPP/UPAC), MVA',
+    rececao.rr_total as sum(rececao.rr_mva_f + rececao.rr_upp_f) comment = 'Capacidade atribuída por ligar, total das duas colunas (centros produtores e UPP/UPAC), MVA; use para ordenar as instalações',
     servicos.sv_subir as sum(servicos.sv_subir_f) comment = 'Energia de regulação a subir, GWh', servicos.sv_descer as sum(servicos.sv_descer_f) comment = 'Energia de regulação a descer, GWh',
     armaz.ar_bombagem_max as max(armaz.ar_bombagem_f) comment = 'Maior consumo em bombagem num quarto de hora, MW',
     armaz.ar_bombagem_gwh as sum(armaz.ar_bombagem_f) / 4000 comment = 'Energia consumida em bombagem, GWh (soma dos quartos de hora)',
@@ -974,7 +1004,7 @@ create or replace agent REN_INSIGHTS_AGENT
     orchestration: auto
   instructions:
     response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia. Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
-    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
+    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
       - question: "Quantos dias de cobertura tem o GNL em Sines?"

@@ -34,8 +34,9 @@ ERSE). Each area names the REN company that owns it and where its figures will c
 REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, **official publications** (REN, ERSE, DGEG and
 ENTSO-E reports), or an **illustrative example** where the data sits in REN's internal systems.
 
-**Visão geral**, **Eletricidade · Operação do sistema** and **Mercado e interligações** run on real data (below).
-Every other view is marked *Em preparação* and shows the layout it will take, with no figures.
+**Visão geral** and the whole **Eletricidade** section (Operação do sistema, Rede de transporte, Mercado e
+interligações) run on real data (below). Every other view is marked *Em preparação* and shows the layout it will take,
+with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -114,8 +115,25 @@ energies exact); the views show the comparison.
   (REN applies it to forecasts, which are not public), and the European balancing platforms.
 
 Figures quoted from publications are stored with their wording and link (`11_rede.sql`), and the pages link them.
-`10_eletricidade.sql` and `11_rede.sql` (the transmission grid and the published figures) run after `03_core.sql`;
-the *Rede de transporte* views are next.
+`10_eletricidade.sql` and `11_rede.sql` (the transmission grid and the published figures) run after `03_core.sql`.
+
+## Eletricidade · Rede de transporte
+
+Built from REN's, ERSE's, DGEG's and ENTSO-E's publications (`11_rede.sql`, parsed from the PDFs; `REN_RNT_CHECKS`
+adds up the 75 installations and 340 circuits of the Caracterização da RNT and compares them with its own totals):
+
+- **Linhas e subestações**: the inventory from 2021 to 2025, the largest substations, the longest circuit, and a map
+  of the 150, 220 and 400 kV lines and substations as mapped in OpenStreetMap (`scripts/build-rnt-map.mjs` writes
+  `public/data/rnt-mapa.json`; © OpenStreetMap contributors, ODbL 1.0), over the Natural Earth outline.
+- **Qualidade de serviço**: availability since 2013 against ERSE's 97,5% reference, the TIE and the energy not
+  supplied split between REN's own causes and exceptional events, and REN's continuity indicators from 2021.
+- **Incidentes**: incidents by origin with the faults per 100 km, the main cause each year in the reports' words, and
+  the restoration after the blackout of 28 April 2025, step by step as REN, ERSE and ENTSO-E describe it.
+- **Capacidade de receção**: the capacity still attributable by origin, the capacity given to new generation not yet
+  connected by installation (generation and UPP/UPAC, the two columns of Annex N), and DGEG's 2026 auction lots.
+
+Where two publications disagree (the number of switching posts, the blackout's TIE, the 2021 incidents), the pages
+show both values as published.
 
 ## Content and sources
 
