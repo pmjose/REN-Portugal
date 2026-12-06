@@ -17,11 +17,15 @@ function Timeline({ alerts, from, to }: { alerts: Alert[]; from: string; to: str
         <div key={rule} className="v-tl-lane">
           <div className="v-tl-label">{label}</div>
           <div className="v-tl-track">
-            {alerts.filter(a => a.regra === rule).map(a => (
-              <span key={a.id} className={`v-tl-bar is-${a.severidade === 'média' ? 'media' : a.severidade}${a.aberto ? ' is-open' : ''}`}
-                style={{ left: `${pos(a.inicio)}%`, width: `max(6px, ${pos(addDays(a.fim, 1)) - pos(a.inicio)}%)` }}
-                title={`${a.titulo} · ${dia(a.inicio)} a ${dia(a.fim)}${a.aberto ? ' · em aberto' : ''}`} />
-            ))}
+            {alerts.filter(a => a.regra === rule).map(a => {
+              // An episode can end after the window (a price alert covers the next day's market): keep it inside the track.
+              const start = Math.max(0, pos(a.inicio)), end = Math.min(100, pos(addDays(a.fim, 1)));
+              return (
+                <span key={a.id} className={`v-tl-bar is-${a.severidade === 'média' ? 'media' : a.severidade}${a.aberto ? ' is-open' : ''}`}
+                  style={{ left: `min(${start}%, calc(100% - 6px))`, width: `max(6px, ${end - start}%)` }}
+                  title={`${a.titulo} · ${dia(a.inicio)} a ${dia(a.fim)}${a.aberto ? ' · em aberto' : ''}`} />
+              );
+            })}
           </div>
         </div>
       ))}

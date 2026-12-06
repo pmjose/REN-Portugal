@@ -408,3 +408,5 @@
 .v-rules b { color: var(--ink); }
 .v-aia td:first-child { min-width: 320px; }
 .v-aia td:nth-child(3), .v-aia td:nth-child(5) { white-space: nowrap; }
+.v-prose { margin: 0; color: var(--text); line-height: 1.55; }
+.v-trf td:nth-child(n+3) { white-space: nowrap; }

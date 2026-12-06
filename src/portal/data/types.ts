@@ -302,3 +302,24 @@ export type Investimento = {
   aia: { n: number; projeto: string; proponente: string; concelhos: string; tipo: string; kv: N; cp_inicio: Iso | null; cp_fim: Iso | null;
     decisao: string | null; data: Iso | null; url: string }[];
 };
+
+export type Ativos = {
+  meta: AreaMeta;
+  paginas: Record<'idade' | 'falhas' | 'vegetacao', Page>;
+  factos_publicados: (PublishedFact & { id: string })[];
+  fontes: PublishedSource[];
+  discrepancias: { pagina: string; tema: string; a: string; b: string }[];
+  verificacao: (AreaCheck & { pagina: string })[];
+  /** The RNT's power transformers (Caracterização da RNT, Anexo D): years of entry into service and of manufacture. */
+  transformadores: { sigla: string; subestacao: string; unidade: string; tensoes: string; mva: number; servico: number; fabrico: number; url: string }[];
+  /** The RNT's substations (not the switching posts) with the year each entered service. */
+  subestacoes: { sigla: string; nome: string; ano: number }[];
+  /** Quadro B of the 2025 quality-of-service report: each indicator in 2025 and 2024, with the published change (%). */
+  fiabilidade: { ord: number; equipamento: string; indicador: string; unidade: string; v2025: number; v2024: number; variacao: N; url: string }[];
+  /** ERSE's Quadro 3-6: each quarter of 2025. */
+  trimestres: { t: number; circuitos: number; horas_circuitos: number; tdcl: number; transformadores: number; horas_transformadores: number; tdtp: number; url: string }[];
+  /** The PDIRG proposal's end-of-life programmes, thousand euros a year. */
+  programas: { programa: string; classe: string; instalacao: 'RNTG' | 'TGNL' | 'AS'; criterio: string; keur_ano: number; estado: string; url: string }[];
+  intervencoes: { quadro: number; intervencao: string; instalacao: 'RNTG' | 'TGNL' | 'AS'; estado: string; capex: number; url: string }[];
+  especies: { ano: number; ord: number; especie: string; pct: number; citacao: string; url: string }[];
+};

@@ -500,6 +500,32 @@ select 'investimento', object_construct_keep_null(
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_ATIVOS_DISCREPANCIES where PAGINA like 'investimento/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
       from CORE.REN_ATIVOS_CHECKS where AREA = 'investimento')
+)
+union all
+-- Ativos e território · Gestão de ativos: the RNT's transformers and substations by age, the equipment failure rates, ERSE's
+-- quarterly unavailability, the PDIRG's end-of-life programmes (a proposal) and the vegetation in the servitude strips.
+select 'ativos', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'ativos'),
+  'transformadores', (select array_agg(object_construct_keep_null('sigla', SIGLA, 'subestacao', SUBESTACAO, 'unidade', UNIDADE, 'tensoes', TENSOES_KV, 'mva', MVA,
+      'servico', ANO_SERVICO, 'fabrico', ANO_FABRICO, 'url', URL)) within group (order by ORD) from CORE.REN_ATV_TRANSFORMADORES),
+  'subestacoes', (select array_agg(object_construct_keep_null('sigla', SIGLA, 'nome', NOME, 'ano', ANO_ENTRADA)) within group (order by ANO_ENTRADA, NOME)
+      from CORE.REN_RNT_SUBSTATIONS where TIPO = 'Subestação'),
+  'fiabilidade', (select array_agg(object_construct_keep_null('ord', ORD, 'equipamento', EQUIPAMENTO, 'indicador', INDICADOR, 'unidade', UNIDADE, 'v2025', V2025, 'v2024', V2024,
+      'variacao', VARIACAO_PCT, 'url', URL)) within group (order by ORD) from CORE.REN_ATV_FIABILIDADE),
+  'trimestres', (select array_agg(object_construct_keep_null('t', TRIMESTRE, 'circuitos', CIRCUITOS, 'horas_circuitos', HORAS_CIRCUITOS, 'tdcl', TDCL_PCT,
+      'transformadores', TRANSFORMADORES, 'horas_transformadores', HORAS_TRANSFORMADORES, 'tdtp', TDTP_PCT, 'url', URL)) within group (order by TRIMESTRE) from CORE.REN_ATV_INDISPONIBILIDADE),
+  'programas', (select array_agg(object_construct_keep_null('programa', PROGRAMA, 'classe', CLASSE, 'instalacao', INSTALACAO, 'criterio', CRITERIO, 'keur_ano', KEUR_ANO,
+      'estado', ESTADO, 'url', URL)) within group (order by ORD) from CORE.REN_ATV_PROGRAMAS_FIM_VIDA),
+  'intervencoes', (select array_agg(object_construct_keep_null('quadro', QUADRO, 'intervencao', INTERVENCAO, 'instalacao', INSTALACAO, 'estado', ESTADO_DO_ATIVO,
+      'capex', CAPEX_MEUR, 'url', URL)) within group (order by CAPEX_MEUR desc, QUADRO) from CORE.REN_ATV_INTERVENCOES),
+  'especies', (select array_agg(object_construct_keep_null('ano', ANO, 'ord', ORD, 'especie', ESPECIE, 'pct', PCT, 'citacao', QUOTE, 'url', URL)) within group (order by ANO, ORD)
+      from CORE.REN_ATV_ARBORIZACAO_ESPECIES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_ATIVOS_PUBLISHED_FACTS where PAGINA = 'ativos' or ID in ('CAPEX_REMOD_SUB', 'CAPEX_REMOD_LINHAS')),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_ATIVOS_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_ATIVOS_DISCREPANCIES where PAGINA like 'ativos/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_ATIVOS_CHECKS where AREA = 'ativos')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

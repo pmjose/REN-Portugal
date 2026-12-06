@@ -34,8 +34,8 @@ ERSE). Each area names the REN company that owns it and where its figures will c
 REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, **official publications** (REN, ERSE, DGEG and
 ENTSO-E reports), or an **illustrative example** where the data sits in REN's internal systems.
 
-**Visão geral**, the whole **Eletricidade** and **Gás** sections, and **Investimento e projetos** in Ativos e
-território run on real data (below). Every other view is marked *Em preparação* and shows the layout it will take,
+**Visão geral**, the whole **Eletricidade** and **Gás** sections, and **Investimento e projetos** and **Gestão de
+ativos** in Ativos e território run on real data (below). Every other view is marked *Em preparação* and shows the layout it will take,
 with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
@@ -237,6 +237,28 @@ that each plan's blocks, five-year periods and project sheets add up to ERSE's t
 decisions each year match the Relatório Integrado. Figures are stored with their wording and page
 (`REN_ATIVOS_PUBLISHED_FACTS`); where two documents disagree, the pages show both.
 
+## Ativos e território · Gestão de ativos
+
+Three views from published documents only: the Caracterização da RNT of 31 December 2025, REN's and ERSE's
+quality-of-service reports for 2025, the Relatórios Integrados 2024 and 2025, and the PDIRG 2026-2035 proposal.
+
+- **Idade e renovação**: the RNT's 217 power transformers by decade of manufacture (Anexo D; each unit is matched to its
+  substation, whose transformation MVA in Anexo A it adds up to), the substations by decade in service, the gas
+  network's age (mostly in service since 1997), the renewal investment of 2025, and the PDIRG's 28 end-of-life
+  programmes and eight specific interventions (a proposal). Ages and counts by decade are our calculations.
+- **Falhas e manutenção**: Quadro B's failure rates of lines, substations, transformers and breakers, 2025 against 2024,
+  ERSE's hours of unavailability in each quarter of 2025, insulator cleaning, and the gas maintenance REN describes
+  (integrity programmes, LDAR campaigns, REN Portgás's leak and coating surveys). REN does not publish condition indices,
+  maintenance-plan compliance, work orders or km inspected by drone, and the page says so.
+- **Vegetação e servidões**: the area where REN managed vegetation in 2024 and 2025, the afforestation of servitude
+  strips since 2010 against the 5 000 ha target, the species planted, the 45 m servitude strip and the PDIRG's
+  vegetation budget.
+
+`REN_ATIVOS_CHECKS` checks the transformers against ERSE's count, the published 40 849 MVA and each substation's Anexo A
+total, recomputes ERSE's quarterly availability from the hours and Quadro B's changes from its rates, and adds up the
+leak survey and the vegetation areas. Where the quality-of-service report and the Caracterização differ (defects per
+100 km, planned interruptions), or the PDIRG's table and text disagree on a period, the pages show both.
+
 ## Content and sources
 
 All text and figures of the story page live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos;
@@ -262,7 +284,7 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
 area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
 KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone; `qa/eletricidade.mjs` does the same for the
-Eletricidade, Gás and Investimento views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
+Eletricidade, Gás, Investimento and Gestão de ativos views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
 title repeats one shown on the Cockpit or on another page.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

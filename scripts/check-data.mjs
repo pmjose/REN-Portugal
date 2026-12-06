@@ -186,6 +186,7 @@ const AREAS = {
   distribuicao: ['distribuicao', ['clientes', 'rede', 'contadores', 'emergencia']],
   'gases-renovaveis': ['gases-renovaveis', ['hidrogenio', 'biometano', 'qualidade']],
   investimento: ['investimento', ['realizado', 'pdirt', 'pdirg', 'licenciamento']],
+  ativos: ['ativos', ['idade', 'falhas', 'vegetacao']],
 };
 const area = {};
 let readings = 0;
@@ -461,6 +462,23 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(v.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
     'Investimento: a published figure has no quote, or no page and no web page');
   check(v.marcos.length >= 8 && v.marcos.every(m => m.url), 'Investimento: a milestone has no source');
+}
+
+// Gestão de ativos: the tables the charts draw are the ones the facts count, and every published figure keeps its page.
+{
+  const v = area.ativos, P = v.paginas;
+  const idf = P.idade.factos, faf = P.falhas.factos;
+  check(v.transformadores.length === idf.transformadores_de_potencia_n && v.transformadores.length === faf.transformadores_de_potencia_n,
+    'Ativos · Idade: the transformers differ between the table, the facts and ERSE');
+  check(v.transformadores.every(t => t.fabrico && t.servico && t.url?.includes('#page=')), 'Ativos · Idade: a transformer has no year or no page');
+  check(v.subestacoes.length === idf.subestacoes_n, 'Ativos · Idade: the substations differ between the chart and the facts');
+  check(v.programas.length === idf.programas_de_fim_de_vida_util_propostos_no_pdirg_n && sum(v.programas.map(p => p.keur_ano)) === idf.investimento_anual_dos_programas_mil_eur_calculado,
+    'Ativos · Idade: the end-of-life programmes differ between the table and the facts');
+  check(v.fiabilidade.length === 8 && v.trimestres.length === 4, 'Ativos · Falhas: Quadro B or Quadro 3-6 is incomplete');
+  check(v.especies.every(e => e.citacao.includes(String(e.pct).replace('.', ','))), 'Ativos · Vegetação: a species share is not in its quote');
+  check(v.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && x.url?.includes('#page=')),
+    'Ativos: a published figure has no quote or no page');
+  check(v.discrepancias.length === 3, 'Ativos: a discrepancy is missing');
 }
 
 // ---------- Recorded agent answers ----------

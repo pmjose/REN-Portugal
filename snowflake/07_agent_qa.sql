@@ -116,6 +116,13 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'investimento/pdirg', 2, 'pdirg-erse', 'Quanto propôs a REN Gasodutos para 2026-2030 no PDIRG e quanto considera a ERSE no seu cenário?' from d
   union all select 'investimento/licenciamento', 1, 'aia-anos', 'Quantas decisões de avaliação de impacte ambiental tiveram os projetos da REN em cada ano desde 2019, e com que sentido?' from d
   union all select 'investimento/licenciamento', 2, 'aia-prazos', 'Quanto tempo passou entre o fim da consulta pública e a decisão nos processos de avaliação ambiental da REN desde 2019?' from d
+  -- Ativos e território · Gestão de ativos, from the 2025 publications and the PDIRG proposal
+  union all select 'ativos/idade', 1, 'trf-decadas', 'Em que décadas foram fabricados os transformadores de potência da RNT e qual é o mais antigo?' from d
+  union all select 'ativos/idade', 2, 'fim-de-vida', 'Que programas de gestão de ativos em fim de vida útil propõe o PDIRG 2026-2035 e com que regra?' from d
+  union all select 'ativos/falhas', 1, 'fiabilidade', 'Como evoluíram as taxas de falhas dos equipamentos da RNT entre 2024 e 2025?' from d
+  union all select 'ativos/falhas', 2, 'fugas', 'Quantas fugas encontrou a REN Portgás na pesquisa de 2025 e quanta rede percorreu?' from d
+  union all select 'ativos/vegetacao', 1, 'vegetacao-anos', 'Em quantos hectares fez a REN gestão da vegetação em 2025 e como compara com 2024?' from d
+  union all select 'ativos/vegetacao', 2, 'arborizacao', 'Quanto arborizou a REN nas faixas de servidão desde 2010 e com que espécies em 2025?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

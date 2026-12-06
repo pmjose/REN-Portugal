@@ -232,7 +232,7 @@ export function BarsChart({ data, unit, digits = 0 }: { data: BarItem[]; unit: s
     <ResponsiveContainer width="100%" height={60 + data.length * (narrow ? 50 : 38)}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 28, bottom: 0, left: 0 }} barCategoryGap="24%">
         <CartesianGrid horizontal={false} />
-        <XAxis type="number" domain={domain} ticks={ticks} tickFormatter={v => num(v)} {...axisProps} />
+        <XAxis type="number" domain={domain} ticks={ticks} tickFormatter={v => num(v, Number.isInteger(v) ? 0 : 1)} {...axisProps} />
         <YAxis type="category" dataKey="label" width={narrow ? 120 : 230} {...axisProps} tick={{ fontSize: narrow ? 11 : 12 }} />
         <Tooltip content={<Tip<BarItem> render={tip} />} cursor={{ fill: 'rgba(99, 197, 240, 0.08)' }} />
         <Bar dataKey="valor" isAnimationActive={anim}>

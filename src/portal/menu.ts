@@ -172,12 +172,12 @@ export const groups: Group[] = [
     label: 'Ativos e território',
     areas: [
       {
-        id: 'ativos', name: 'Gestão de ativos', short: 'Gestão de ativos', icon: 'Wrench', owner: GRUPO, sources: ['exemplo'],
-        text: 'O estado de linhas, subestações, gasodutos e estações, e o plano para os manter.',
+        id: 'ativos', name: 'Gestão de ativos', short: 'Gestão de ativos', icon: 'Wrench', owner: GRUPO, sources: ['oficial'],
+        text: 'A idade e a renovação dos ativos, as falhas e a manutenção, e a vegetação nas faixas de servidão.',
         tabs: [
-          { id: 'condicao', label: 'Condição e risco', text: 'O índice de condição e o risco de falha de cada ativo.' },
-          { id: 'manutencao', label: 'Manutenção', text: 'Ordens de trabalho preventivas e corretivas, e o cumprimento do plano.' },
-          { id: 'inspecoes', label: 'Inspeções e vegetação', text: 'Inspeções por drone e LiDAR e gestão da vegetação nos corredores.' },
+          { id: 'idade', label: 'Idade e renovação', text: 'A idade dos transformadores e das subestações da RNT e da rede de gás, a remodelação de 2025 e os programas de fim de vida útil propostos.' },
+          { id: 'falhas', label: 'Falhas e manutenção', text: 'As taxas de falhas dos equipamentos, a indisponibilidade de cada trimestre e a manutenção que a REN publica.' },
+          { id: 'vegetacao', label: 'Vegetação e servidões', text: 'A gestão da vegetação nas faixas de servidão, a arborização desde 2010 e a faixa de 45 metros das linhas.' },
         ],
       },
       {

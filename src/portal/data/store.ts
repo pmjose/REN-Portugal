@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Armazenamento, Cowork, Distribuicao, Doc, Gas, GasMap, GasesRenovaveis, Gnl, Investimento, Mercado, Operacao, PortgasMap, Rede, RntMap } from './types';
+import type { Armazenamento, Ativos, Cowork, Distribuicao, Doc, Gas, GasMap, GasesRenovaveis, Gnl, Investimento, Mercado, Operacao, PortgasMap, Rede, RntMap } from './types';
 
 // One fetch per file per page load, shared by every component that needs it. Components read a snapshot and show
 // their placeholder until it is ready, so the shell never waits for data.
@@ -51,6 +51,7 @@ const portgasMapStore = createStore<PortgasMap>('data/portgas-mapa.json');
 const distStore = createStore<Distribuicao>('data/distribuicao.json');
 const renovStore = createStore<GasesRenovaveis>('data/gases-renovaveis.json');
 const invStore = createStore<Investimento>('data/investimento.json');
+const atvStore = createStore<Ativos>('data/ativos.json');
 
 export const useDoc = () => useSyncExternalStore(docStore.subscribe, docStore.get, docStore.get);
 export const useCoworkData = () => useSyncExternalStore(coworkStore.subscribe, coworkStore.get, coworkStore.get);
@@ -66,3 +67,4 @@ export const usePortgasMap = () => useSyncExternalStore(portgasMapStore.subscrib
 export const useDistribuicao = () => useSyncExternalStore(distStore.subscribe, distStore.get, distStore.get);
 export const useGasesRenovaveis = () => useSyncExternalStore(renovStore.subscribe, renovStore.get, renovStore.get);
 export const useInvestimento = () => useSyncExternalStore(invStore.subscribe, invStore.get, invStore.get);
+export const useAtivos = () => useSyncExternalStore(atvStore.subscribe, atvStore.get, atvStore.get);
