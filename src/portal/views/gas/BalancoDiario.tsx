@@ -103,7 +103,7 @@ export default function BalancoDiario() {
         </ChartCard>
 
         <ChecksCard title="O balanço do gás coincide com o da REN" checks={checks}
-          sub={`Calculado no Snowflake a partir dos dados diários e horários do Data Hub e comparado com o quadro que a REN publica para ${diaSemana(g.meta.dia)}`} />
+          sub={`Calculado no Snowflake a partir dos dados diários e horários do Data Hub e comparado com o quadro que a REN publica para ${diaSemana((g.meta.dia_gas ?? g.meta.dia))}`} />
       </div>
       <AreaProvenance meta={g.meta} sources={sources} datahub />
     </div>

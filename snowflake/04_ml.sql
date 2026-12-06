@@ -15,6 +15,12 @@ use warehouse REN_WH;
 create or replace table REN_INSIGHTS.ML.REN_ASOF as
 select max(DAY) D from REN_INSIGHTS.CORE.REN_ELEC_DAILY where CONSUMO_GWH is not null;
 
+-- REN publishes the gas day later than the electricity day: the gas model's day is the last one up to REN_ASOF with gas,
+-- so its 14-day forecast and backtest follow the gas data.
+create or replace table REN_INSIGHTS.ML.REN_ASOF_GAS as
+select max(DAY) D from REN_INSIGHTS.CORE.REN_GAS_DAILY
+where MERCADO_CONVENCIONAL_GWH is not null and DAY <= (select D from REN_INSIGHTS.ML.REN_ASOF);
+
 -- Temperature for every day the models need: observed, then forecast, then the 2023-2025 normal (same day +/- 3 days).
 create or replace table REN_INSIGHTS.ML.REN_TEMP as
 with normals as (
@@ -83,14 +89,15 @@ join REN_INSIGHTS.CORE.REN_ELEC_DAILY e on e.DAY = b.TS::date;
 create or replace table REN_INSIGHTS.ML.REN_GAS_TRAIN as
 select f.TS, g.MERCADO_CONVENCIONAL_GWH Y, f.TMEAN, f.HDD, f.CDD, f.HOLIDAY, f.FESTIVE, f.DOW
 from REN_INSIGHTS.CORE.REN_GAS_DAILY g join REN_INSIGHTS.ML.REN_FEATURES f on f.DAY = g.DAY
-where g.MERCADO_CONVENCIONAL_GWH is not null and g.DAY <= (select D from REN_INSIGHTS.ML.REN_ASOF);
+where g.MERCADO_CONVENCIONAL_GWH is not null and g.DAY <= (select D from REN_INSIGHTS.ML.REN_ASOF_GAS);
 
 create or replace SNOWFLAKE.ML.FORECAST REN_INSIGHTS.ML.REN_GAS_FORECAST(
   INPUT_DATA => TABLE(REN_INSIGHTS.ML.REN_GAS_TRAIN), TIMESTAMP_COLNAME => 'TS', TARGET_COLNAME => 'Y',
   CONFIG_OBJECT => {'evaluate': true, 'evaluation_config': {'n_splits': 4, 'prediction_interval': 0.8}});
 
 create or replace table REN_INSIGHTS.ML.REN_GAS_FUTURE as
-select * from REN_INSIGHTS.ML.REN_DEMAND_FUTURE where TS::date <= dateadd(day, 14, (select D from REN_INSIGHTS.ML.REN_ASOF)) order by TS;
+select TS, TMEAN, HDD, CDD, HOLIDAY, FESTIVE, DOW from REN_INSIGHTS.ML.REN_FEATURES
+where DAY > (select D from REN_INSIGHTS.ML.REN_ASOF_GAS) and DAY <= dateadd(day, 14, (select D from REN_INSIGHTS.ML.REN_ASOF_GAS)) order by TS;
 
 create or replace table REN_INSIGHTS.ML.REN_GAS_FC as
 select TS::date DAY, round(FORECAST, 1) FORECAST, round(LOWER_BOUND, 1) LOWER_BOUND, round(UPPER_BOUND, 1) UPPER_BOUND, current_timestamp() SCORED_AT
@@ -100,10 +107,10 @@ create or replace table REN_INSIGHTS.ML.REN_GAS_METRICS as select * from table(R
 
 -- Backtest: what the gas model would have said for the last 14 days, trained only on what it knew before them.
 create or replace table REN_INSIGHTS.ML.REN_GAS_BT_TRAIN as
-select * from REN_INSIGHTS.ML.REN_GAS_TRAIN where TS::date <= dateadd(day, -14, (select D from REN_INSIGHTS.ML.REN_ASOF));
+select * from REN_INSIGHTS.ML.REN_GAS_TRAIN where TS::date <= dateadd(day, -14, (select D from REN_INSIGHTS.ML.REN_ASOF_GAS));
 create or replace table REN_INSIGHTS.ML.REN_GAS_BT_FUTURE as
 select f.TS, f.TMEAN, f.HDD, f.CDD, f.HOLIDAY, f.FESTIVE, f.DOW from REN_INSIGHTS.ML.REN_FEATURES f
-where f.DAY > dateadd(day, -14, (select D from REN_INSIGHTS.ML.REN_ASOF)) and f.DAY <= (select D from REN_INSIGHTS.ML.REN_ASOF) order by f.TS;
+where f.DAY > dateadd(day, -14, (select D from REN_INSIGHTS.ML.REN_ASOF_GAS)) and f.DAY <= (select D from REN_INSIGHTS.ML.REN_ASOF_GAS) order by f.TS;
 
 create or replace SNOWFLAKE.ML.FORECAST REN_INSIGHTS.ML.REN_GAS_BACKTEST(
   INPUT_DATA => TABLE(REN_INSIGHTS.ML.REN_GAS_BT_TRAIN), TIMESTAMP_COLNAME => 'TS', TARGET_COLNAME => 'Y');

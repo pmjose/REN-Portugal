@@ -54,7 +54,7 @@ export type Alert = {
 
 export type Doc = {
   meta: {
-    gerado_em: string; dia: Iso; dia_precos: Iso; mes: Iso; ano: number; modelos_treinados_em: string;
+    gerado_em: string; dia: Iso; dia_precos: Iso; dia_gas?: Iso; mes: Iso; ano: number; modelos_treinados_em: string;
     base_de_dados: string; armazem: string; agente: string; vista_semantica: string; dias_de_historico: number; historico_desde: Iso;
   };
   hoje: { factos: Facts; briefing: Briefing; mix: MixPoint[]; precos: PricePoint[]; previsao: ForecastPoint[]; gas: GasPoint[]; previsao_gas: GasForecastPoint[] };
@@ -78,7 +78,7 @@ export type Cowork = { agent: string; semanticView: string; warehouse: string; d
 export type Reading = { titulo: string; pontos: string[] };
 export type Page = { factos: Facts; fontes: string[]; leitura: Reading | null; gerado_em: string | null };
 export type AreaMeta = {
-  gerado_em: string; dia: Iso; mes: Iso; ano: number; base_de_dados: string; armazem: string; agente: string; vista_semantica: string; modelos_treinados_em: string;
+  gerado_em: string; dia: Iso; dia_gas?: Iso; mes: Iso; ano: number; base_de_dados: string; armazem: string; agente: string; vista_semantica: string; modelos_treinados_em: string;
 };
 export type AreaCheck = { nome: string; publicado: number; calculado: number; tolerancia: number; ok: boolean; fonte?: string };
 export type PublishedSource = { id: string; titulo: string; editor: string; publicado: string; url: string };
@@ -252,4 +252,35 @@ export type Armazenamento = GasAreaCommon & {
   comercial: { ano: number; existencia: number; media_diaria: number; url: string }[];
   cavidades: { cavidade: string; gwh: number; url: string }[];
   infraestrutura: { ano: number; cavidades: number; mm3: number; extracao_mm3n_d: number; injecao_mm3n_d: number }[];
+};
+
+// ---------- public/data/portgas-mapa.json: the 29 concelhos of REN Portgás, official boundaries (CAOP 2025, DGT) ----------
+export type PortgasMap = {
+  w: number; h: number;
+  concelhos: { nome: string; distrito: string; dtmn: string; area_ha: number; d: string; x: number; y: number }[];
+  fonte: { nome: string; url: string; obtido_em: Iso };
+};
+
+// ---------- Gás: public/data/distribuicao.json (REN Portgás) and gases-renovaveis.json, from published documents ----------
+type GasDocArea = Omit<GasAreaCommon, 'capacidades'>;
+
+export type Distribuicao = GasDocArea & {
+  paginas: Record<'clientes' | 'rede' | 'contadores' | 'emergencia', Page>;
+  concelhos: { concelho: string; distrito: string; ano: number; pontos: number; mwh: number; km_bp: N; investimento_keur: N; web_pontos: N; web_mwh: N; web_km: N; url: string }[];
+  operadores: { ord: string; pontos: number; pontos_2024: number; km: number; km_2024: number; km_bp: number; km_mp: number }[];
+  indicadores: { chave: string; indicador: string; ano: number; valor: number; unidade: string | null; url: string }[];
+  /** Totals over the types of interruption: interruptions per 1 000 clients and minutes per client (both add up). */
+  continuidade: { ord: string; ano: number; indicador: 'INTERRUPCOES_POR_1000_CLIENTES' | 'MINUTOS_POR_CLIENTE'; valor: number }[];
+  ranking: { ord: string; indicador: 'LEITURAS_64_DIAS' | 'EMERGENCIAS_60_MIN'; pct: number; padrao: number | null; cumpre: boolean; url: string }[];
+  leituras: { indicador: 'LEITURAS_ORD' | 'LEITURAS_CLIENTES' | 'LEITURAS_64_DIAS'; ano: number; trimestre: number | null; n: number }[];
+};
+
+export type GasesRenovaveis = GasDocArea & {
+  paginas: Record<'hidrogenio' | 'biometano' | 'qualidade', Page>;
+  marcos: { dia: Iso; precisao: 'dia' | 'mes'; tema: 'hidrogenio' | 'biometano'; marco: string; url: string }[];
+  renovavel_concelhos: { concelho: string; injecao_mwh: number; consumo_mwh: number; substituicao_pct: number; url: string }[];
+  qualidade: { ponto: string; pcs_min: number; pcs_mediana: number; pcs_max: number; wobbe_min: number; wobbe_max: number; densidade_min: number; densidade_max: number;
+    agua_max: N; h2s_max: N; enxofre_max: N }[];
+  limites: { caracteristica: string; minimo: N; maximo: N; unidade: string | null }[];
+  pcs_dias: { d: Iso; sines: N; espanha: N; carrico: N }[];
 };

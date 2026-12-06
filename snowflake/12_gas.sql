@@ -371,6 +371,464 @@ insert into REN_ARM_COMMERCIAL values
   (2022, 3696, 3306, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67'),
   (2021, 2439, 1780, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=67');
 
+-- ---------- Distribuição: the eleven distribution operators at the end of 2025 (ERSE, Quadros 2-1 and 2-2) ----------
+-- Delivery points and km of network, low and medium pressure, and the totals at the end of 2024. The operators add up
+-- to ERSE's national totals (REN_GAS_CHECKS).
+create or replace table REN_DIST_OPERATORS (ORD string, PONTOS_BP int, PONTOS_MP int, PONTOS int, PONTOS_2024 int, KM_BP int, KM_MP int, KM int, KM_2024 int, URL string);
+insert into REN_DIST_OPERATORS
+select *, 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=31' from values
+  ('Paxgás', 6083, 0, 6083, 6120, 67, 0, 67, 66),
+  ('Dianagás', 10631, 1, 10632, 10640, 219, 0, 219, 217),
+  ('Sonorgás', 32869, 0, 32869, 31287, 1013, 0, 1013, 921),
+  ('Medigás', 26077, 0, 26077, 25910, 315, 0, 315, 308),
+  ('Duriensegás', 33212, 0, 33212, 33147, 531, 0, 531, 525),
+  ('Tagusgás', 42624, 11, 42635, 42532, 908, 143, 1051, 1039),
+  ('Beiragás', 60789, 11, 60800, 60433, 918, 46, 964, 951),
+  ('Setgás', 175680, 7, 175687, 176496, 2289, 123, 2412, 2365),
+  ('Lusitaniagás', 245271, 68, 245339, 244716, 3550, 333, 3883, 3823),
+  ('REN Portgás', 410406, 115, 410521, 408562, 6351, 410, 6761, 6626),
+  ('Lisboagás', 523994, 23, 524017, 528582, 4693, 135, 4828, 4803);
+
+-- Continuity of supply per operator and year, 2022 to 2025, by type of interruption (ERSE, annex A: Quadros A-3, A-4 and
+-- A-5; Sonorgás had no interruptions and is not listed). Non-controllable accidental interruptions are those caused by
+-- third parties or force majeure; controllable planned ones are the operator's own works.
+create or replace table REN_DIST_CONTINUITY (ORD string, YEAR int, INDICADOR string, NAO_CONTROLAVEL_ACIDENTAL float, NAO_CONTROLAVEL_PREVISTA float,
+  CONTROLAVEL_ACIDENTAL float, CONTROLAVEL_PREVISTA_RENOVACAO float, CONTROLAVEL_PREVISTA_OUTRAS float, URL string);
+insert into REN_DIST_CONTINUITY
+select *, 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=' || iff(column3 = 'INTERRUPCOES_POR_1000_CLIENTES', '92', iff(column3 = 'MINUTOS_POR_CLIENTE', '93', '94')) from values
+  ('Beiragás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 1.48, 0, 0, 0, 0),
+  ('Beiragás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 16.14, 0, 0, 0, 0),
+  ('Beiragás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 8.34, 0, 0, 0, 0),
+  ('Beiragás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 4.42, 0, 0, 0, 0),
+  ('Dianagás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 0.09, 0, 0, 0, 0),
+  ('Dianagás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 0.56, 0, 0, 0, 0),
+  ('Dianagás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 2.54, 0, 0, 0, 0),
+  ('Dianagás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 0.03, 0, 0, 0, 0),
+  ('Duriensegás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 4.85, 0, 0, 0, 0),
+  ('Duriensegás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 0, 0, 0, 0, 0),
+  ('Lisboagás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 3.33, 0, 0, 1.42, 1.89),
+  ('Lisboagás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 6.35, 0, 0, 3.85, 1.43),
+  ('Lisboagás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 2.72, 0, 0, 4.08, 1.95),
+  ('Lisboagás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 4.38, 0, 0, 0.91, 4.18),
+  ('Lusitaniagás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 1.13, 0, 0, 0, 0),
+  ('Lusitaniagás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 1.7, 0, 0, 0, 0),
+  ('Lusitaniagás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 8.77, 0, 0, 0, 0),
+  ('Lusitaniagás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 1.18, 0, 0, 0, 0),
+  ('Medigás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 34.19, 0, 0, 0, 0),
+  ('Medigás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 2.77, 0, 0, 0, 0),
+  ('Medigás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 3.01, 0, 0, 0, 0),
+  ('Medigás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 35.4, 0, 0, 0, 0),
+  ('Paxgás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 0, 0, 0, 0, 0),
+  ('Paxgás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 0, 0, 0, 0, 0),
+  ('Paxgás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 0, 0, 0, 0, 0),
+  ('Paxgás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 2.47, 0, 0, 0, 0),
+  ('REN Portgás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 7.48, 0.04, 0.84, 0, 0),
+  ('REN Portgás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 9.62, 0, 0.002, 0, 0.03),
+  ('REN Portgás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 14.8, 0.2, 0, 0, 0),
+  ('REN Portgás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 8.89, 0, 0, 0, 0),
+  ('Setgás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 3.35, 0, 0, 0, 0),
+  ('Setgás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 0.62, 0, 0, 0, 0),
+  ('Setgás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 2.99, 0, 0, 0, 0),
+  ('Setgás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 3.22, 0, 0, 0, 0),
+  ('Tagusgás', 2022, 'INTERRUPCOES_POR_1000_CLIENTES', 0.33, 0, 0, 0, 0),
+  ('Tagusgás', 2023, 'INTERRUPCOES_POR_1000_CLIENTES', 3.09, 0, 0, 0, 0),
+  ('Tagusgás', 2024, 'INTERRUPCOES_POR_1000_CLIENTES', 57.09, 0, 0, 0, 0),
+  ('Tagusgás', 2025, 'INTERRUPCOES_POR_1000_CLIENTES', 4.32, 0, 0, 0, 0),
+  ('Beiragás', 2022, 'MINUTOS_POR_CLIENTE', 0.19, 0, 0, 0, 0),
+  ('Beiragás', 2023, 'MINUTOS_POR_CLIENTE', 4.12, 0, 0, 0, 0),
+  ('Beiragás', 2024, 'MINUTOS_POR_CLIENTE', 1.19, 0, 0, 0, 0),
+  ('Beiragás', 2025, 'MINUTOS_POR_CLIENTE', 0.43, 0, 0, 0, 0),
+  ('Dianagás', 2022, 'MINUTOS_POR_CLIENTE', 0.01, 0, 0, 0, 0),
+  ('Dianagás', 2023, 'MINUTOS_POR_CLIENTE', 0.13, 0, 0, 0, 0),
+  ('Dianagás', 2024, 'MINUTOS_POR_CLIENTE', 0.48, 0, 0, 0, 0),
+  ('Dianagás', 2025, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2022, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2023, 'MINUTOS_POR_CLIENTE', 0.78, 0, 0, 0, 0),
+  ('Duriensegás', 2024, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2025, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Lisboagás', 2022, 'MINUTOS_POR_CLIENTE', 0.35, 0, 0, 0.28, 0.69),
+  ('Lisboagás', 2023, 'MINUTOS_POR_CLIENTE', 1.5, 0, 0, 1.35, 0.22),
+  ('Lisboagás', 2024, 'MINUTOS_POR_CLIENTE', 0.38, 0, 0, 1.49, 0.25),
+  ('Lisboagás', 2025, 'MINUTOS_POR_CLIENTE', 0.59, 0, 0, 0.37, 0.53),
+  ('Lusitaniagás', 2022, 'MINUTOS_POR_CLIENTE', 0.2, 0, 0.07, 0, 0),
+  ('Lusitaniagás', 2023, 'MINUTOS_POR_CLIENTE', 0.32, 0, 0, 0, 0),
+  ('Lusitaniagás', 2024, 'MINUTOS_POR_CLIENTE', 3.38, 0, 0, 0, 0),
+  ('Lusitaniagás', 2025, 'MINUTOS_POR_CLIENTE', 0.14, 0, 0, 0, 0),
+  ('Medigás', 2022, 'MINUTOS_POR_CLIENTE', 2.75, 0, 0, 0, 0),
+  ('Medigás', 2023, 'MINUTOS_POR_CLIENTE', 0.24, 0, 0, 0, 0),
+  ('Medigás', 2024, 'MINUTOS_POR_CLIENTE', 0.27, 0, 0, 0, 0),
+  ('Medigás', 2025, 'MINUTOS_POR_CLIENTE', 3.34, 0, 0, 0, 0),
+  ('Paxgás', 2022, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Paxgás', 2023, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Paxgás', 2024, 'MINUTOS_POR_CLIENTE', 0, 0, 0, 0, 0),
+  ('Paxgás', 2025, 'MINUTOS_POR_CLIENTE', 0.54, 0, 0, 0, 0),
+  ('REN Portgás', 2022, 'MINUTOS_POR_CLIENTE', 1.05, 0, 0.18, 0, 0),
+  ('REN Portgás', 2023, 'MINUTOS_POR_CLIENTE', 1.82, 0, 0, 0, 0),
+  ('REN Portgás', 2024, 'MINUTOS_POR_CLIENTE', 3.2, 0.02, 0, 0, 0),
+  ('REN Portgás', 2025, 'MINUTOS_POR_CLIENTE', 2.05, 0, 0, 0, 0),
+  ('Setgás', 2022, 'MINUTOS_POR_CLIENTE', 0.4, 0, 0, 0, 0),
+  ('Setgás', 2023, 'MINUTOS_POR_CLIENTE', 0.07, 0, 0, 0, 0),
+  ('Setgás', 2024, 'MINUTOS_POR_CLIENTE', 0.39, 0, 0, 0, 0),
+  ('Setgás', 2025, 'MINUTOS_POR_CLIENTE', 0.34, 0, 0, 0, 0),
+  ('Tagusgás', 2022, 'MINUTOS_POR_CLIENTE', 0.03, 0, 0, 0, 0),
+  ('Tagusgás', 2023, 'MINUTOS_POR_CLIENTE', 0.34, 0, 0, 0, 0),
+  ('Tagusgás', 2024, 'MINUTOS_POR_CLIENTE', 8.51, 0, 0, 0, 0),
+  ('Tagusgás', 2025, 'MINUTOS_POR_CLIENTE', 0.83, 0, 0, 0, 0),
+  ('Beiragás', 2022, 'MINUTOS_POR_INTERRUPCAO', 131.57, 0, 0, 0, 0),
+  ('Beiragás', 2023, 'MINUTOS_POR_INTERRUPCAO', 255.72, 0, 0, 0, 0),
+  ('Beiragás', 2024, 'MINUTOS_POR_INTERRUPCAO', 142.94, 0, 0, 0, 0),
+  ('Beiragás', 2025, 'MINUTOS_POR_INTERRUPCAO', 96.37, 0, 0, 0, 0),
+  ('Dianagás', 2022, 'MINUTOS_POR_INTERRUPCAO', 123, 0, 0, 0, 0),
+  ('Dianagás', 2023, 'MINUTOS_POR_INTERRUPCAO', 229, 0, 0, 0, 0),
+  ('Dianagás', 2024, 'MINUTOS_POR_INTERRUPCAO', 188.6, 0, 0, 0, 0),
+  ('Dianagás', 2025, 'MINUTOS_POR_INTERRUPCAO', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2022, 'MINUTOS_POR_INTERRUPCAO', 89, 0, 0, 0, 0),
+  ('Duriensegás', 2023, 'MINUTOS_POR_INTERRUPCAO', 161.01, 0, 0, 0, 0),
+  ('Duriensegás', 2024, 'MINUTOS_POR_INTERRUPCAO', 0, 0, 0, 0, 0),
+  ('Duriensegás', 2025, 'MINUTOS_POR_INTERRUPCAO', 0, 0, 0, 0, 0),
+  ('Lisboagás', 2022, 'MINUTOS_POR_INTERRUPCAO', 104.97, 0, 0, 339.46, 65.29),
+  ('Lisboagás', 2023, 'MINUTOS_POR_INTERRUPCAO', 235.72, 0, 0, 349.67, 153.7),
+  ('Lisboagás', 2024, 'MINUTOS_POR_INTERRUPCAO', 138.87, 0, 0, 365.15, 128.48),
+  ('Lisboagás', 2025, 'MINUTOS_POR_INTERRUPCAO', 134.27, 0, 0, 411.93, 124.5),
+  ('Lusitaniagás', 2022, 'MINUTOS_POR_INTERRUPCAO', 173.71, 0, 105, 0, 0),
+  ('Lusitaniagás', 2023, 'MINUTOS_POR_INTERRUPCAO', 189.99, 0, 0, 0, 0),
+  ('Lusitaniagás', 2024, 'MINUTOS_POR_INTERRUPCAO', 385.26, 0, 0, 0, 0),
+  ('Lusitaniagás', 2025, 'MINUTOS_POR_INTERRUPCAO', 121.48, 0, 0, 0, 0),
+  ('Medigás', 2022, 'MINUTOS_POR_INTERRUPCAO', 80.55, 0, 0, 0, 0),
+  ('Medigás', 2023, 'MINUTOS_POR_INTERRUPCAO', 85.07, 0, 0, 0, 0),
+  ('Medigás', 2024, 'MINUTOS_POR_INTERRUPCAO', 90, 0, 0, 0, 0),
+  ('Medigás', 2025, 'MINUTOS_POR_INTERRUPCAO', 94.41, 0, 0, 0, 0),
+  ('Paxgás', 2022, 'MINUTOS_POR_INTERRUPCAO', 0, 0, 0, 0, 0),
+  ('Paxgás', 2023, 'MINUTOS_POR_INTERRUPCAO', 0, 0, 0, 0, 0),
+  ('Paxgás', 2024, 'MINUTOS_POR_INTERRUPCAO', 0, 0, 0, 0, 0),
+  ('Paxgás', 2025, 'MINUTOS_POR_INTERRUPCAO', 216.87, 0, 0, 0, 0),
+  ('REN Portgás', 2022, 'MINUTOS_POR_INTERRUPCAO', 140.74, 90.21, 212.5, 0, 0),
+  ('REN Portgás', 2023, 'MINUTOS_POR_INTERRUPCAO', 189.21, 0, 240, 0, 120),
+  ('REN Portgás', 2024, 'MINUTOS_POR_INTERRUPCAO', 213.9, 142, 0, 0, 0),
+  ('REN Portgás', 2025, 'MINUTOS_POR_INTERRUPCAO', 230.88, 0, 0, 0, 0),
+  ('Setgás', 2022, 'MINUTOS_POR_INTERRUPCAO', 118.92, 0, 0, 0, 0),
+  ('Setgás', 2023, 'MINUTOS_POR_INTERRUPCAO', 107.44, 0, 0, 0, 0),
+  ('Setgás', 2024, 'MINUTOS_POR_INTERRUPCAO', 129.41, 0, 0, 0, 0),
+  ('Setgás', 2025, 'MINUTOS_POR_INTERRUPCAO', 106.13, 0, 0, 0, 0),
+  ('Tagusgás', 2022, 'MINUTOS_POR_INTERRUPCAO', 83, 0, 0, 0, 0),
+  ('Tagusgás', 2023, 'MINUTOS_POR_INTERRUPCAO', 110.65, 0, 0, 0, 0),
+  ('Tagusgás', 2024, 'MINUTOS_POR_INTERRUPCAO', 149.09, 0, 0, 0, 0),
+  ('Tagusgás', 2025, 'MINUTOS_POR_INTERRUPCAO', 191.43, 0, 0, 0, 0);
+
+-- ---------- Qualidade do gás: the ten monitored points of the transmission network in 2025 (ERSE, annex B) ----------
+-- Higher heating value (PCS, kWh/m3(n): minimum, median, maximum, Quadro B-3), Wobbe index (MJ/m3(n)) and relative
+-- density (minimum and maximum, Quadro B-4), and the maximum water (ppmv), hydrogen sulphide and total sulphur (mg/m3(n))
+-- where the point measures them. Quadro B-3 names the terminal «Terminal de GNL», Quadro B-4 «Terminal Atlântico».
+create or replace table REN_GAS_QUALITY (PONTO string, PCS_MIN float, PCS_MEDIANA float, PCS_MAX float, WOBBE_MIN float, WOBBE_MAX float,
+  DENSIDADE_MIN float, DENSIDADE_MAX float, AGUA_MAX_PPMV float, H2S_MAX float, ENXOFRE_MAX float, URL string);
+insert into REN_GAS_QUALITY
+select *, 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98' from values
+  ('Interligação Badajoz', 11.31, 11.69, 12.19, 52.51, 55.6, 0.57, 0.64, 38.23, 0.77, 3.02),
+  ('Interligação Valença do Minho', 11.27, 11.53, 11.8, 53.84, 54.88, 0.57, 0.6, 0.61, 0, 6.9),
+  ('Termoelétrica do Ribatejo', 11.26, 11.73, 12.17, 53.78, 55.65, 0.57, 0.62, null, null, null),
+  ('Termoelétrica da Tapada do Outeiro', 11.19, 11.74, 12.16, 51.09, 55.62, 0.57, 0.64, null, null, null),
+  ('Termoelétrica de Lares', 11.25, 11.75, 12.15, 52.75, 55.58, 0.57, 0.64, null, null, null),
+  ('Termoelétrica do Pego', 11.27, 11.75, 12.14, 52.61, 55.58, 0.57, 0.64, null, null, null),
+  ('Terminal Atlântico', 11.26, 11.741, 12.17, 53.8, 55.64, 0.57, 0.62, null, null, null),
+  ('Armazenamento Subterrâneo', 11.39, 11.79, 12.18, 52.25, 55.68, 0.57, 0.66, 64.9, 0, 0),
+  ('Porto de Mós', 11.26, 11.73, 12.15, 52.66, 55.61, 0.57, 0.64, 46.31, null, null),
+  ('Taveiro', 11.19, 11.74, 12.16, 51.09, 55.62, 0.57, 0.64, 31.66, null, null);
+
+-- The limits of the Regulamento da Qualidade de Serviço, as the headers of ERSE's Quadros B-2 and B-4 print them.
+create or replace table REN_GAS_QUALITY_LIMITS (CARACTERISTICA string, MINIMO float, MAXIMO float, UNIDADE string, URL string);
+insert into REN_GAS_QUALITY_LIMITS values
+  ('Índice de Wobbe', 48.17, 57.66, 'MJ/m3(n)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98'),
+  ('Densidade relativa', 0.5549, 0.7001, null, 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98'),
+  ('Concentração de água', null, 88, 'ppmv', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98'),
+  ('Sulfureto de hidrogénio', null, 5, 'mg/m3(n)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98'),
+  ('Enxofre total', null, 50, 'mg/m3(n)', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98');
+
+-- ---------- REN Portgás: REN's five-year tables (Relatório Integrado 2025): technical indicators and the emergency line ----------
+create or replace table REN_DIST_KPIS (CHAVE string, INDICADOR string, YEAR int, VALOR float, UNIDADE string, URL string);
+insert into REN_DIST_KPIS values
+  ('GAS_VEICULADO', 'Gás veiculado (TWh)', 2025, 5.2, 'TWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('GAS_VEICULADO', 'Gás veiculado (TWh)', 2024, 5.7, 'TWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('GAS_VEICULADO', 'Gás veiculado (TWh)', 2023, 5.7, 'TWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('GAS_VEICULADO', 'Gás veiculado (TWh)', 2022, 6, 'TWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('GAS_VEICULADO', 'Gás veiculado (TWh)', 2021, 7.6, 'TWh', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('KM_REDE', 'Extensão da rede (km)', 2025, 6761, 'km', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('KM_REDE', 'Extensão da rede (km)', 2024, 6627, 'km', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('KM_REDE', 'Extensão da rede (km)', 2023, 6485, 'km', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('KM_REDE', 'Extensão da rede (km)', 2022, 6316, 'km', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('KM_REDE', 'Extensão da rede (km)', 2021, 6118, 'km', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('RAMAIS', 'N.º de ramais de abastecimento', 2025, 159478, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('RAMAIS', 'N.º de ramais de abastecimento', 2024, 155969, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('RAMAIS', 'N.º de ramais de abastecimento', 2023, 151739, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('RAMAIS', 'N.º de ramais de abastecimento', 2022, 147149, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('RAMAIS', 'N.º de ramais de abastecimento', 2021, 141457, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_ABASTECIMENTO', 'Pontos de abastecimento ativos', 2025, 410521, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_ABASTECIMENTO', 'Pontos de abastecimento ativos', 2024, 408562, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_ABASTECIMENTO', 'Pontos de abastecimento ativos', 2023, 406209, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_ABASTECIMENTO', 'Pontos de abastecimento ativos', 2022, 402754, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_ABASTECIMENTO', 'Pontos de abastecimento ativos', 2021, 395353, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('TAXA_PENETRACAO', 'Taxa de penetração ativa (%)', 2025, 33, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('TAXA_PENETRACAO', 'Taxa de penetração ativa (%)', 2024, 33, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('TAXA_PENETRACAO', 'Taxa de penetração ativa (%)', 2023, 32, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('TAXA_PENETRACAO', 'Taxa de penetração ativa (%)', 2022, 32, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('TAXA_PENETRACAO', 'Taxa de penetração ativa (%)', 2021, 32, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_POR_KM', 'Pontos de abastecimento/km de rede secundária, acumulados', 2025, 71.93, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_POR_KM', 'Pontos de abastecimento/km de rede secundária, acumulados', 2024, 73.15, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_POR_KM', 'Pontos de abastecimento/km de rede secundária, acumulados', 2023, 74.41, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_POR_KM', 'Pontos de abastecimento/km de rede secundária, acumulados', 2022, 75.88, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('PONTOS_POR_KM', 'Pontos de abastecimento/km de rede secundária, acumulados', 2021, 76.99, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('CHAMADAS', 'N.º de chamadas', 2025, 22286, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('CHAMADAS', 'N.º de chamadas', 2024, 24713, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('CHAMADAS', 'N.º de chamadas', 2023, 25523, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('CHAMADAS', 'N.º de chamadas', 2022, 24764, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('CHAMADAS', 'N.º de chamadas', 2021, 27805, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES', 'N.º de intervenções em pontos de abastecimento', 2025, 5855, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES', 'N.º de intervenções em pontos de abastecimento', 2024, 5374, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES', 'N.º de intervenções em pontos de abastecimento', 2023, 5415, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES', 'N.º de intervenções em pontos de abastecimento', 2022, 5706, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES', 'N.º de intervenções em pontos de abastecimento', 2021, 5756, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES_POR_1000', 'N.º de intervenções/1.000 pontos de abastecimento', 2025, 15.2, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES_POR_1000', 'N.º de intervenções/1.000 pontos de abastecimento', 2024, 13.2, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES_POR_1000', 'N.º de intervenções/1.000 pontos de abastecimento', 2023, 13.3, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES_POR_1000', 'N.º de intervenções/1.000 pontos de abastecimento', 2022, 14.2, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('INTERVENCOES_POR_1000', 'N.º de intervenções/1.000 pontos de abastecimento', 2021, 15, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_EMERGENCIAS', 'Tempo médio de resposta às emergências (min.)', 2025, 24.1, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_EMERGENCIAS', 'Tempo médio de resposta às emergências (min.)', 2024, 29.5, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_EMERGENCIAS', 'Tempo médio de resposta às emergências (min.)', 2023, 29, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_EMERGENCIAS', 'Tempo médio de resposta às emergências (min.)', 2022, 27.2, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_EMERGENCIAS', 'Tempo médio de resposta às emergências (min.)', 2021, 29.1, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ASSISTENCIAS', 'N.º de assistências técnicas', 2025, 2261, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ASSISTENCIAS', 'N.º de assistências técnicas', 2024, 2040, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ASSISTENCIAS', 'N.º de assistências técnicas', 2023, 2097, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ASSISTENCIAS', 'N.º de assistências técnicas', 2022, 2168, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ASSISTENCIAS', 'N.º de assistências técnicas', 2021, 1972, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_ASSISTENCIAS', 'Tempo médio de resposta às assistências técnicas (min.)', 2025, 27.2, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_ASSISTENCIAS', 'Tempo médio de resposta às assistências técnicas (min.)', 2024, 40.5, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_ASSISTENCIAS', 'Tempo médio de resposta às assistências técnicas (min.)', 2023, 39.3, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_ASSISTENCIAS', 'Tempo médio de resposta às assistências técnicas (min.)', 2022, 38, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('TEMPO_ASSISTENCIAS', 'Tempo médio de resposta às assistências técnicas (min.)', 2021, 41.5, 'min', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('EMERGENCIAS', 'N.º de emergências', 2025, 3594, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('EMERGENCIAS', 'N.º de emergências', 2024, 3334, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('EMERGENCIAS', 'N.º de emergências', 2023, 3318, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('EMERGENCIAS', 'N.º de emergências', 2022, 3538, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('EMERGENCIAS', 'N.º de emergências', 2021, 3784, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS', 'Roturas de rede', 2025, 82, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS', 'Roturas de rede', 2024, 86, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS', 'Roturas de rede', 2023, 73, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS', 'Roturas de rede', 2022, 78, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS', 'Roturas de rede', 2021, 79, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS_POR_1000_KM', 'Roturas /1.000 km', 2025, 12, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS_POR_1000_KM', 'Roturas /1.000 km', 2024, 13, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS_POR_1000_KM', 'Roturas /1.000 km', 2023, 11, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS_POR_1000_KM', 'Roturas /1.000 km', 2022, 12, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('ROTURAS_POR_1000_KM', 'Roturas /1.000 km', 2021, 13, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71');
+
+-- ---------- Distribuição: the 29 concelhos of REN Portgás, 2022 to 2025 ----------
+-- From the sheet of each concelho in Anexo 1 of the PDIRD 2026 (one page each, «Real 22-25»): supply points («Total de
+-- Pontos de Abastecimento - Tarifa»), energy conveyed («Energia Veiculada Total», MWh), and for 2025 the km of low-pressure
+-- secondary network and the investment (k€). The 29 sheets add up to the concession totals of the PDIRD (Anexo 10) and of
+-- ERSE (REN_GAS_CHECKS). WEB_* are the values REN Portgás publishes for each concelho on portgas.pt/autarquias («Dados
+-- relativos ao final de 2025»): the same supply points; the MWh of the PDIRD's Anexo 3 rather than Anexo 1, and km that
+-- include the service connections.
+create or replace table REN_DIST_CONCELHOS (CONCELHO string, DISTRITO string, YEAR int, PONTOS int, MWH int, KM_BP int, INVESTIMENTO_KEUR int,
+  WEB_PONTOS int, WEB_MWH int, WEB_KM int, URL string);
+insert into REN_DIST_CONCELHOS values
+  ('Barcelos', 'Braga', 2022, 10679, 427975, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=171'),
+  ('Barcelos', 'Braga', 2023, 10888, 378083, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=171'),
+  ('Barcelos', 'Braga', 2024, 10943, 394167, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=171'),
+  ('Barcelos', 'Braga', 2025, 10994, 318260, 195, 857, 10994, 317551, 259, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=171'),
+  ('Braga', 'Braga', 2022, 50363, 393863, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=172'),
+  ('Braga', 'Braga', 2023, 50670, 361437, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=172'),
+  ('Braga', 'Braga', 2024, 50882, 355159, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=172'),
+  ('Braga', 'Braga', 2025, 50962, 303132, 558, 1741, 50962, 301806, 659, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=172'),
+  ('Caminha', 'Viana do Castelo', 2022, 3323, 7848, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=173'),
+  ('Caminha', 'Viana do Castelo', 2023, 3462, 6966, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=173'),
+  ('Caminha', 'Viana do Castelo', 2024, 3518, 8144, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=173'),
+  ('Caminha', 'Viana do Castelo', 2025, 3580, 8580, 50, 175, 3580, 8594, 76, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=173'),
+  ('Esposende', 'Braga', 2022, 6607, 55911, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=174'),
+  ('Esposende', 'Braga', 2023, 6711, 53154, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=174'),
+  ('Esposende', 'Braga', 2024, 6840, 51410, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=174'),
+  ('Esposende', 'Braga', 2025, 6950, 53959, 108, 169, 6950, 53825, 130, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=174'),
+  ('Fafe', 'Braga', 2022, 5116, 157000, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=175'),
+  ('Fafe', 'Braga', 2023, 5241, 141071, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=175'),
+  ('Fafe', 'Braga', 2024, 5364, 157428, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=175'),
+  ('Fafe', 'Braga', 2025, 5352, 146356, 83, 377, 5352, 146199, 103, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=175'),
+  ('Felgueiras', 'Porto', 2022, 5633, 17699, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=176'),
+  ('Felgueiras', 'Porto', 2023, 5689, 17780, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=176'),
+  ('Felgueiras', 'Porto', 2024, 5675, 18657, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=176'),
+  ('Felgueiras', 'Porto', 2025, 5673, 18738, 98, 164, 5673, 18846, 113, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=176'),
+  ('Gondomar', 'Porto', 2022, 26159, 101656, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=177'),
+  ('Gondomar', 'Porto', 2023, 26150, 98341, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=177'),
+  ('Gondomar', 'Porto', 2024, 26064, 100687, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=177'),
+  ('Gondomar', 'Porto', 2025, 25886, 89769, 314, 693, 25886, 89740, 363, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=177'),
+  ('Guimarães', 'Braga', 2022, 24386, 839172, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=178'),
+  ('Guimarães', 'Braga', 2023, 24923, 701877, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=178'),
+  ('Guimarães', 'Braga', 2024, 25268, 663397, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=178'),
+  ('Guimarães', 'Braga', 2025, 25687, 510449, 340, 1827, 25687, 508950, 448, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=178'),
+  ('Lousada', 'Porto', 2022, 3512, 15928, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=179'),
+  ('Lousada', 'Porto', 2023, 3508, 15517, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=179'),
+  ('Lousada', 'Porto', 2024, 3534, 15463, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=179'),
+  ('Lousada', 'Porto', 2025, 3787, 16415, 84, 728, 3787, 16280, 93, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=179'),
+  ('Maia', 'Porto', 2022, 28236, 441411, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=180'),
+  ('Maia', 'Porto', 2023, 28254, 467881, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=180'),
+  ('Maia', 'Porto', 2024, 28151, 482948, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=180'),
+  ('Maia', 'Porto', 2025, 27981, 434806, 361, 376, 27981, 428911, 445, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=180'),
+  ('Matosinhos', 'Porto', 2022, 32307, 429555, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=181'),
+  ('Matosinhos', 'Porto', 2023, 32381, 428392, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=181'),
+  ('Matosinhos', 'Porto', 2024, 32193, 429714, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=181'),
+  ('Matosinhos', 'Porto', 2025, 32176, 390827, 340, 873, 32176, 390603, 409, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=181'),
+  ('Paredes', 'Porto', 2022, 6386, 31580, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=183'),
+  ('Paredes', 'Porto', 2023, 6388, 28660, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=183'),
+  ('Paredes', 'Porto', 2024, 6469, 25998, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=183'),
+  ('Paredes', 'Porto', 2025, 6494, 28861, 95, 82, 6494, 28808, 108, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=183'),
+  ('Paredes de Coura', 'Viana do Castelo', 2022, 3, 1498, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=184'),
+  ('Paredes de Coura', 'Viana do Castelo', 2023, 13, 4714, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=184'),
+  ('Paredes de Coura', 'Viana do Castelo', 2024, 254, 8624, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=184'),
+  ('Paredes de Coura', 'Viana do Castelo', 2025, 288, 6972, 17, 317, 288, 7113, 23, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=184'),
+  ('Paços de Ferreira', 'Porto', 2022, 3616, 21809, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=182'),
+  ('Paços de Ferreira', 'Porto', 2023, 3677, 20953, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=182'),
+  ('Paços de Ferreira', 'Porto', 2024, 3838, 22170, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=182'),
+  ('Paços de Ferreira', 'Porto', 2025, 3910, 24243, 60, 260, 3910, 24209, 82, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=182'),
+  ('Penafiel', 'Porto', 2022, 3185, 42558, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=185'),
+  ('Penafiel', 'Porto', 2023, 3176, 43771, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=185'),
+  ('Penafiel', 'Porto', 2024, 3151, 42342, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=185'),
+  ('Penafiel', 'Porto', 2025, 3117, 43971, 59, 34, 3117, 43892, 65, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=185'),
+  ('Ponte de Lima', 'Viana do Castelo', 2022, 2038, 8917, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=186'),
+  ('Ponte de Lima', 'Viana do Castelo', 2023, 2049, 9049, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=186'),
+  ('Ponte de Lima', 'Viana do Castelo', 2024, 2060, 11796, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=186'),
+  ('Ponte de Lima', 'Viana do Castelo', 2025, 2091, 12986, 45, 269, 2091, 13138, 48, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=186'),
+  ('Porto', 'Porto', 2022, 35681, 512442, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=187'),
+  ('Porto', 'Porto', 2023, 36046, 578321, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=187'),
+  ('Porto', 'Porto', 2024, 36280, 591857, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=187'),
+  ('Porto', 'Porto', 2025, 36378, 517506, 412, 979, 36378, 516096, 474, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=187'),
+  ('Póvoa de Varzim', 'Porto', 2022, 13626, 54722, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=188'),
+  ('Póvoa de Varzim', 'Porto', 2023, 13726, 56361, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=188'),
+  ('Póvoa de Varzim', 'Porto', 2024, 13827, 62427, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=188'),
+  ('Póvoa de Varzim', 'Porto', 2025, 13997, 66989, 135, 332, 13997, 67044, 154, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=188'),
+  ('Santo Tirso', 'Porto', 2022, 6360, 255100, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=189'),
+  ('Santo Tirso', 'Porto', 2023, 6486, 241610, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=189'),
+  ('Santo Tirso', 'Porto', 2024, 6534, 246391, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=189'),
+  ('Santo Tirso', 'Porto', 2025, 6642, 261318, 165, 570, 6642, 260400, 224, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=189'),
+  ('Trofa', 'Porto', 2022, 6043, 89484, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=190'),
+  ('Trofa', 'Porto', 2023, 6079, 102966, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=190'),
+  ('Trofa', 'Porto', 2024, 6106, 106451, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=190'),
+  ('Trofa', 'Porto', 2025, 6108, 104207, 105, 213, 6108, 104104, 123, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=190'),
+  ('Valença', 'Viana do Castelo', 2022, 1267, 9875, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=191'),
+  ('Valença', 'Viana do Castelo', 2023, 1376, 11887, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=191'),
+  ('Valença', 'Viana do Castelo', 2024, 1399, 12414, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=191'),
+  ('Valença', 'Viana do Castelo', 2025, 1395, 12690, 40, 72, 1395, 12717, 42, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=191'),
+  ('Valongo', 'Porto', 2022, 16189, 58466, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=192'),
+  ('Valongo', 'Porto', 2023, 16328, 56612, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=192'),
+  ('Valongo', 'Porto', 2024, 16307, 57006, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=192'),
+  ('Valongo', 'Porto', 2025, 16279, 57656, 193, 306, 16279, 57281, 227, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=192'),
+  ('Viana do Castelo', 'Viana do Castelo', 2022, 13796, 131505, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=193'),
+  ('Viana do Castelo', 'Viana do Castelo', 2023, 14121, 125944, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=193'),
+  ('Viana do Castelo', 'Viana do Castelo', 2024, 14323, 128754, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=193'),
+  ('Viana do Castelo', 'Viana do Castelo', 2025, 14502, 137193, 239, 1506, 14502, 137250, 279, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=193'),
+  ('Vila Nova de Cerveira', 'Viana do Castelo', 2022, 664, 21448, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=195'),
+  ('Vila Nova de Cerveira', 'Viana do Castelo', 2023, 672, 17289, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=195'),
+  ('Vila Nova de Cerveira', 'Viana do Castelo', 2024, 704, 21425, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=195'),
+  ('Vila Nova de Cerveira', 'Viana do Castelo', 2025, 722, 20813, 30, 182, 722, 20733, 38, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=195'),
+  ('Vila Nova de Famalicão', 'Braga', 2022, 18539, 779218, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=196'),
+  ('Vila Nova de Famalicão', 'Braga', 2023, 18779, 667473, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=196'),
+  ('Vila Nova de Famalicão', 'Braga', 2024, 18996, 645548, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=196'),
+  ('Vila Nova de Famalicão', 'Braga', 2025, 19259, 567851, 340, 1820, 19259, 566158, 428, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=196'),
+  ('Vila Nova de Gaia', 'Porto', 2022, 55103, 811195, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=197'),
+  ('Vila Nova de Gaia', 'Porto', 2023, 55065, 796168, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=197'),
+  ('Vila Nova de Gaia', 'Porto', 2024, 55194, 775604, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=197'),
+  ('Vila Nova de Gaia', 'Porto', 2025, 55169, 782371, 699, 1787, 55169, 782278, 816, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=197'),
+  ('Vila Verde', 'Braga', 2022, 3977, 16528, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=198'),
+  ('Vila Verde', 'Braga', 2023, 4044, 16182, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=198'),
+  ('Vila Verde', 'Braga', 2024, 4160, 18862, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=198'),
+  ('Vila Verde', 'Braga', 2025, 4262, 23669, 125, 781, 4262, 23635, 144, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=198'),
+  ('Vila do Conde', 'Porto', 2022, 16539, 143306, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=194'),
+  ('Vila do Conde', 'Porto', 2023, 16762, 136475, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=194'),
+  ('Vila do Conde', 'Porto', 2024, 16857, 122725, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=194'),
+  ('Vila do Conde', 'Porto', 2025, 17069, 109133, 272, 766, 17069, 108658, 336, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=194'),
+  ('Vizela', 'Braga', 2022, 3432, 145410, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=199'),
+  ('Vizela', 'Braga', 2023, 3545, 152513, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=199'),
+  ('Vizela', 'Braga', 2024, 3671, 128586, null, null, null, null, null, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=199'),
+  ('Vizela', 'Braga', 2025, 3811, 118171, 40, 458, 3811, 117429, 56, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=199');
+
+-- The renewable gas each concelho could inject, as the PDIRD 2026 projects it (Anexo 3, pp. 208 to 215: MWh a year, the
+-- concelho's consumption and the share of it replaced, as printed). Gondomar has no project in process at DGEG yet;
+-- Penafiel and Vila do Conde are printed with the same 51 596 MWh.
+create or replace table REN_DIST_RENOVAVEL_CONCELHOS (CONCELHO string, INJECAO_MWH int, CONSUMO_MWH int, SUBSTITUICAO_PCT float, URL string);
+insert into REN_DIST_RENOVAVEL_CONCELHOS values
+  ('Barcelos', 185747, 317551, 58, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=208'),
+  ('Braga', 33331, 301806, 11, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=209'),
+  ('Gondomar', 66043, 89740, 74, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=210'),
+  ('Paredes', 17542, 28808, 61, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=211'),
+  ('Penafiel', 51596, 43892, 118, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=212'),
+  ('Vila do Conde', 51596, 108658, 47, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=213'),
+  ('Vila Nova de Famalicão', 165108, 566158, 29, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=214'),
+  ('Viana do Castelo', 14401, 137250, 10.5, 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=215');
+
+-- ERSE's ranking of the eleven distribution operators in 2025 (commercial quality, local services): readings within 64
+-- days and emergencies reached within 60 minutes, % (Figuras 4.2-2 and 5.2-1).
+-- PADRAO is the standard that applies to the operator where a document gives it, and CUMPRE what ERSE says of it. Readings:
+-- 98% for operators with less than 15% of their meters inside the client's premises, 96% for the others (p30); REN
+-- Portgás's is 98% (its quality report), Lisboagás's 96%, and only Lisboagás misses its standard (p31). Emergencies: 85%
+-- for all, and only Tagusgás misses it (p34).
+create or replace table REN_DIST_RANKING (ORD string, INDICADOR string, PCT float, PADRAO float, CUMPRE boolean, URL string);
+insert into REN_DIST_RANKING values
+  ('Paxgás', 'LEITURAS_64_DIAS', 99.3, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Setgás', 'LEITURAS_64_DIAS', 99.3, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Tagusgás', 'LEITURAS_64_DIAS', 99.2, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Lusitaniagás', 'LEITURAS_64_DIAS', 99.0, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('REN Portgás', 'LEITURAS_64_DIAS', 98.5, 98, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Sonorgás', 'LEITURAS_64_DIAS', 98.3, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Beiragás', 'LEITURAS_64_DIAS', 98.1, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Duriensegás', 'LEITURAS_64_DIAS', 97.9, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Medigás', 'LEITURAS_64_DIAS', 97.8, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Dianagás', 'LEITURAS_64_DIAS', 97.8, null, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('Lisboagás', 'LEITURAS_64_DIAS', 94.9, 96, false, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('REN Portgás', 'EMERGENCIAS_60_MIN', 99.2, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Dianagás', 'EMERGENCIAS_60_MIN', 97.0, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Setgás', 'EMERGENCIAS_60_MIN', 96.1, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Lusitaniagás', 'EMERGENCIAS_60_MIN', 93.2, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Paxgás', 'EMERGENCIAS_60_MIN', 93.1, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Duriensegás', 'EMERGENCIAS_60_MIN', 92.3, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Sonorgás', 'EMERGENCIAS_60_MIN', 91.9, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Beiragás', 'EMERGENCIAS_60_MIN', 89.4, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Lisboagás', 'EMERGENCIAS_60_MIN', 88.2, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Medigás', 'EMERGENCIAS_60_MIN', 87.4, 85, true, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('Tagusgás', 'EMERGENCIAS_60_MIN', 84.4, 85, false, 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34');
+
+-- REN Portgás's readings in 2025 by quarter and the year, and 2024 (Quadro 13 of its quality report; QUARTER null = the year).
+create or replace table REN_DIST_READINGS (INDICADOR string, YEAR int, QUARTER int, N int, URL string);
+insert into REN_DIST_READINGS values
+  ('LEITURAS_ORD', 2025, 1, 651699, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_ORD', 2025, 2, 639941, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_ORD', 2025, 3, 649537, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_ORD', 2025, 4, 642979, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_ORD', 2025, null, 2584156, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_ORD', 2024, null, 2571935, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_CLIENTES', 2025, 1, 206603, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_CLIENTES', 2025, 2, 193676, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_CLIENTES', 2025, 3, 189047, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_CLIENTES', 2025, 4, 173751, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_CLIENTES', 2025, null, 763077, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_CLIENTES', 2024, null, 857797, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_64_DIAS', 2025, 1, 843188, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_64_DIAS', 2025, 2, 823335, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_64_DIAS', 2025, 3, 830667, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_64_DIAS', 2025, 4, 798955, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_64_DIAS', 2025, null, 3296145, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('LEITURAS_64_DIAS', 2024, null, 3372739, 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18');
+
+-- ---------- Gases renováveis: the dated milestones the documents record (a planned date says so) ----------
+-- PRECISAO says how much of DIA the document gives: the day, or only the month.
+create or replace table REN_GAS_RENEWABLE_MILESTONES (DIA date, PRECISAO string, TEMA string, MARCO string, URL string);
+insert into REN_GAS_RENEWABLE_MILESTONES values
+  ('2022-01-19', 'dia', 'hidrogenio', 'Regulamento da RNTG de 2022 fixa a quota de outros gases em 5% até 2025 (revogado em 2025)', 'https://files.dre.pt/2s/2022/01/013000002/0005900110.pdf#page=2'),
+  ('2025-02-28', 'dia', 'hidrogenio', 'Regulamento da Rede Nacional de Distribuição de Gás: até 20% de hidrogénio em volume', 'https://files.diariodarepublica.pt/2s/2025/02/042000000/0014600221.pdf#page=3'),
+  ('2025-03-13', 'dia', 'hidrogenio', 'Regulamento da Rede Nacional de Transporte de Gás: até 10% de hidrogénio', 'https://files.diariodarepublica.pt/2s/2025/03/051000000/0020300265.pdf#page=3'),
+  ('2025-06-24', 'dia', 'hidrogenio', 'A ERSE aprova o projeto-piloto H2 Braga, 18 meses com misturas até 10%', 'https://www.erse.pt/media/4e5n4ezm/comunicado_pp-ren-h2.pdf#page=1'),
+  ('2025-11-04', 'dia', 'biometano', 'Primeira descarga de uma cisterna de BioGNL numa UAG do Sistema Nacional de Gás', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=168'),
+  ('2026-02-01', 'mes', 'hidrogenio', 'Comissionamento do H2 Braga previsto para o início de fevereiro de 2026', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=73');
+
 -- ---------- Published figures, with the words and the page of the document they come from ----------
 -- Read in each PDF on 5 December 2026; the page in the URL is the PDF's page.
 create or replace table REN_GAS_SOURCES (ID string, TITLE string, PUBLISHER string, PUBLISHED string, URL string);
@@ -381,7 +839,18 @@ insert into REN_GAS_SOURCES values
   ('ENTSOG', 'Transparency Platform: fluxos físicos, poder calorífico e capacidade firme', 'ENTSOG', 'dados diários', 'https://transparency.entsog.eu/'),
   ('MIBGAS', 'Ficheiros anuais de negociação e preços de desequilíbrio', 'MIBGAS', 'dados diários', 'https://www.mibgas.es/en/file-access'),
   ('QSG25', 'Relatório da qualidade de serviço técnica do setor do gás 2025', 'ERSE', 'setembro de 2026', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf'),
-  ('BI4T25', 'Boletim das infraestruturas de gás, 4.º trimestre de 2025', 'ERSE', 'março de 2026', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf');
+  ('BI4T25', 'Boletim das infraestruturas de gás, 4.º trimestre de 2025', 'ERSE', 'março de 2026', 'https://www.erse.pt/media/cy5hrjtk/boletim-erse-infra-4%C2%BA-t-2025.pdf'),
+  ('PQS25', 'Relatório anual de qualidade de serviço 2025', 'REN Portgás', 'maio de 2026', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf'),
+  ('PDIRD26', 'PDIRD 2026, período 2027-2031', 'REN Portgás', '30 de abril de 2026', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf'),
+  ('QSC25', 'Qualidade de serviço comercial 2025, serviços locais e remotos', 'ERSE', 'outubro de 2026', 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf'),
+  ('PGWEB', 'Autarquias: dados de cada concelho, relativos ao final de 2025', 'REN Portgás', 'página web', 'https://www.portgas.pt/autarquias/'),
+  ('CAOP25', 'Carta Administrativa Oficial de Portugal 2025, municípios', 'Direção-Geral do Território', 'API de dados', 'https://ogcapi.dgterritorio.gov.pt/collections/municipios'),
+  ('D3264', 'Despacho n.º 3264/2025, Regulamento da Rede Nacional de Transporte de Gás', 'DGEG', 'Diário da República de 13 de março de 2025', 'https://files.diariodarepublica.pt/2s/2025/03/051000000/0020300265.pdf'),
+  ('D2791', 'Despacho n.º 2791/2025, Regulamento da Rede Nacional de Distribuição de Gás', 'DGEG', 'Diário da República de 28 de fevereiro de 2025', 'https://files.diariodarepublica.pt/2s/2025/02/042000000/0014600221.pdf'),
+  ('D806', 'Despacho n.º 806-C/2022, regulamento da RNTG revogado em 2025', 'DGEG', 'Diário da República de 19 de janeiro de 2022', 'https://files.dre.pt/2s/2022/01/013000002/0005900110.pdf'),
+  ('RQS26', 'Regulamento da Qualidade de Serviço, versão consolidada', 'ERSE', 'janeiro de 2026', 'https://www.erse.pt/media/sxlhtvlp/rqs_regulamento-da-qualidade-de-servi%C3%A7o_consolidado-2026.pdf'),
+  ('RCM41', 'Resolução do Conselho de Ministros n.º 41/2024, Plano de Ação para o Biometano 2024-2040', 'Governo', 'Diário da República de 15 de março de 2024', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf'),
+  ('H2BRAGA', 'ERSE aprova projeto-piloto de injeção de hidrogénio para testes na rede de transporte de gás', 'ERSE', '24 de junho de 2025', 'https://www.erse.pt/media/4e5n4ezm/comunicado_pp-ren-h2.pdf');
 
 create or replace table REN_GAS_PUBLISHED_FACTS (ID string, PAGINA string, NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
 insert into REN_GAS_PUBLISHED_FACTS values
@@ -470,7 +939,110 @@ insert into REN_GAS_PUBLISHED_FACTS values
   ('ARM_NOVAS_PERIODO', 'armazenamento', 'Período previsto para as duas novas cavidades', null, null, 'a concretização das duas novas cavidades está agora prevista para o período 2031-2035, dependendo da data-objetivo pretendida e da decisão, em conformidade, do Concedente', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=181'),
   ('ARM_NOVAS_PRAZO', 'armazenamento', 'Prazo mínimo entre a decisão de investimento e a entrada em operação das novas cavidades', 5, 'anos', 'perspetivando-se que o prazo estimado entre uma decisão final de investimento e a entrada em operação destas cavidades seja de, pelo menos, 5 anos', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=181'),
   ('ARM_NOVAS_INVESTIMENTO', 'armazenamento', 'Investimento nas duas novas cavidades, a custos diretos externos, sem cushion gas', 88.0, 'M€', 'Total 88,0 45,0 43,0 (Unidades: M€)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=182'),
-  ('ARM_CUSHION', 'armazenamento', 'Cushion gas por cavidade nova', 33, 'Mm3(n)', 'Estima-se que o cushion gas por cavidade seja da ordem de 33 Mm3(n).', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=182');
+  ('ARM_CUSHION', 'armazenamento', 'Cushion gas por cavidade nova', 33, 'Mm3(n)', 'Estima-se que o cushion gas por cavidade seja da ordem de 33 Mm3(n).', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=182'),
+  ('DIST_CONCELHOS', 'distribuicao', 'Concelhos da área de concessão da REN Portgás', 29, null, 'a Empresa assegurou, de forma segura e contínua, o abastecimento de gás aos 29 concelhos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_PONTOS_2025', 'distribuicao', 'Pontos de abastecimento ativos no fim de 2025', 410521, null, 'Pontos de abastecimento ativos 410.521', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_KM_2025', 'distribuicao', 'Extensão da rede de distribuição no fim de 2025', 6761, 'km', 'Extensão da rede (km) 6.761', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_PENETRACAO', 'distribuicao', 'Taxa de penetração ativa em 2025', 33, '%', 'correspondentes a uma taxa de penetração de 33%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_TWH_2025', 'distribuicao', 'Gás veiculado pela REN Portgás em 2025', 5.2, 'TWh', 'Gás veiculado (TWh) 5,2', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_KM_MP', 'distribuicao', 'Gasodutos em média pressão no fim de 2025', 410, 'km', '410 km gasodutos em média pressão', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_KM_BP', 'distribuicao', 'Rede de baixa pressão no fim de 2025', 6351, 'km', '6.351 km na rede de baixa pressão', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_PRM', 'distribuicao', 'Pontos de regulação e medida no fim de 2025', 91, null, '91 pontos de regulação e medida', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_LIGACOES_RNTG', 'distribuicao', 'Pontos de interligação com a rede de transporte no fim de 2025', 12, null, '12 pontos de interligação com a rede de transporte', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=59'),
+  ('DIST_GWH_2025', 'distribuicao', 'Energia veiculada na rede da REN Portgás em 2025', 5164, 'GWh', 'a energia veiculada na rede de distribuição da Portgás ascendeu a 5.164 GWh de gás, verificando-se uma descida na energia distribuída de 9,1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_GWH_VAR_2025', 'distribuicao', 'Descida da energia veiculada em 2025 face a 2024', 9.1, '%', 'a energia veiculada na rede de distribuição da Portgás ascendeu a 5.164 GWh de gás, verificando-se uma descida na energia distribuída de 9,1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_PONTOS_NOVOS_LIQ', 'distribuicao', 'Aumento dos pontos de abastecimento ligados em 2025', 1959, null, 'estavam ligados 410.521 pontos de abastecimento, um aumento de 1.959 face ao final do ano anterior', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_BPI_PONTOS', 'distribuicao', 'Pontos de abastecimento em baixa pressão inferior (até 10 000 m3 por ano)', 408745, null, 'com 408.745 pontos de abastecimento, correspondendo a 99,6% do total', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_BPI_GWH', 'distribuicao', 'Energia veiculada em baixa pressão inferior em 2025', 1124, 'GWh', 'foi responsável por 1.124 GWh – 22% do total da energia distribuída', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_BPS_PONTOS', 'distribuicao', 'Pontos de abastecimento em baixa pressão superior (mais de 10 000 m3 por ano)', 1661, null, 'com 1.661 pontos de abastecimento ativos em final do ano 2025', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_BPS_GWH', 'distribuicao', 'Energia veiculada em baixa pressão superior em 2025', 1255, 'GWh', 'foi responsável por 1.255 GWh – 24% do total, com um aumento de 4,5% face a 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_MP_PONTOS', 'distribuicao', 'Pontos de abastecimento em média pressão no fim de 2025', 115, null, 'com 115 ativos em final de 2025, menos 11 face a 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_MP_GWH', 'distribuicao', 'Energia veiculada em média pressão em 2025', 2785, 'GWh', 'veiculou 2.785 GWh – 54% do total, decrescendo 17% face ao ano anterior', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=69'),
+  ('DIST_KM_SECUNDARIA_2025', 'distribuicao', 'Rede secundária construída em 2025', 121.5, 'km', 'resultou num incremento de 121,5 km na rede secundária e 13,1 km nos ramais', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=74'),
+  ('DIST_KM_RAMAIS_2025', 'distribuicao', 'Ramais construídos em 2025, em extensão', 13.1, 'km', 'resultou num incremento de 121,5 km na rede secundária e 13,1 km nos ramais', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=74'),
+  ('DIST_RAMAIS_2025', 'distribuicao', 'Ramais construídos em 2025', 3509, null, 'foram construídos 3.509 ramais, correspondendo a um rácio de 1,7 pontos de abastecimento por ramal', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=74'),
+  ('DIST_PONTOS_NOVOS', 'distribuicao', 'Novos pontos de abastecimento captados em 2025', 5920, null, 'o que permitiu alcançar um total de 5.920 novos pontos de abastecimento no ano', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=75'),
+  ('DIST_CONTADORES', 'distribuicao', 'Contadores instalados em 2025', 22000, null, 'a instalação de cerca de 22 mil contadores. Destes, cerca de 7 mil respeitam a renovação em cumprimento da disposição legal de substituição do equipamento de medição no final de 20 anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=75'),
+  ('DIST_CONTADORES_RENOV', 'distribuicao', 'Contadores instalados em 2025 por renovação ao fim de 20 anos', 7000, null, 'a instalação de cerca de 22 mil contadores. Destes, cerca de 7 mil respeitam a renovação em cumprimento da disposição legal de substituição do equipamento de medição no final de 20 anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=75'),
+  ('DIST_CONTADORES_INTELIGENTES', 'distribuicao', 'Campanha de contadores inteligentes em 2025 (a REN não publica quantos)', null, null, 'não foi possível concluir esta campanha em 2025 (ficaram em falta 2,5 mil contadores) devido à necessidade de desvio de recursos para realização da campanha de instalação de contadores inteligentes, por substituição de contadores convencionais', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=70'),
+  ('DIST_OPERACOES', 'distribuicao', 'Operações em pontos de consumo em 2025', 64000, null, 'em 2025 foram realizadas cerca de 64 mil operações, mais 0,4% do que em 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=70'),
+  ('DIST_EMERGENCIAS', 'distribuicao', 'Intervenções de emergência em 2025', 3594, null, 'Destas intervenções, 3.594 (61%)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('DIST_TEMPO_EMERG', 'distribuicao', 'Tempo médio de resposta às emergências em 2025', 24.1, 'min', 'O tempo médio de resposta a emergências foi reduzido em mais de cinco minutos (de 29,5 para 24,1 minutos)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('DIST_ROTURAS', 'distribuicao', 'Roturas na rede de distribuição em 2025', 82, null, 'registaram-se 82 roturas na rede de distribuição da Portgás, representando cerca de 12 roturas por 1.000 km', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=71'),
+  ('DIST_LEITURAS_PCT', 'distribuicao', 'Leituras locais com intervalo até 64 dias em 2025 (frequência de leitura)', 98.5, '%', 'REN Portgás 98,5%', 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=31'),
+  ('DIST_LEITURAS_PADRAO', 'distribuicao', 'Padrão da ERSE para a frequência de leitura da REN Portgás', 98, '%', 'A Portgás deve garantir que o valor anual do indicador acima referido é igual ou superior ao padrão estabelecido pela ERSE de 98%', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('DIST_LEITURAS_PADRAO_96', 'distribuicao', 'Padrão de frequência de leitura dos operadores com 15% ou mais dos contadores dentro das instalações dos clientes', 96, '%', 'Os ORD do setor do gás com menos de 15% de contadores no interior da instalação do cliente devem garantir que, anualmente, o valor do indicador é igual ou superior ao padrão de 98%. Os restantes ORD do setor do gás devem garantir um valor anual do padrão de 96%.', 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=30'),
+  ('DIST_LEITURAS_REGRA', 'distribuicao', 'Intervalo máximo entre duas leituras (clientes até 10 000 m3 por ano)', 64, 'dias', 'Isto significa que, entre 2 leituras, não deve ocorrer mais de 64 dias, para clientes com consumo anual inferior ou igual a 10.000m3(n)', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('DIST_LEITURAS_ORD', 'distribuicao', 'Leituras feitas pela REN Portgás em 2025', 2584156, null, 'Número de leituras realizadas pelo operador de rede de 651 699 639 941 649 537 642 979 2 584 156 2 571 935', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('DIST_LEITURAS_CLIENTES', 'distribuicao', 'Leituras comunicadas pelos clientes ou comercializadores em 2025', 763077, null, 'Número de leituras fornecidas pelos clientes ou 206 603 193 676 189 047 173 751 763 077 857 797', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('DIST_LEITURAS_64', 'distribuicao', 'Leituras com intervalo até 64 dias em 2025', 3296145, null, 'Número de leituras com intervalo face à leitura anterior inferior 843 188 823 335 830 667 798 955 3 296 145 3 372 739', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=18'),
+  ('DIST_EMERG_60_PCT', 'distribuicao', 'Emergências com chegada ao local até 60 minutos em 2025', 99.2, '%', 'REN Portgás 99,2%', 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('DIST_EMERG_NACIONAL', 'distribuicao', 'Emergências com chegada até 60 minutos no conjunto dos operadores em 2025', 93.1, '%', 'Globalmente, os ORD chegaram atempadamente aos locais de emergência em 93,1% das situações', 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=34'),
+  ('DIST_EMERG_PADRAO', 'distribuicao', 'Padrão regulamentar de chegada às emergências', 85, '%', 'Para as redes de distribuição, os respetivos operadores devem demorar até 60 minutos a chegar ao local, pelo menos em 85% das situações.', 'https://www.erse.pt/media/sx3otfex/servicos-locais-e-remotos_2025.pdf#page=33'),
+  ('DIST_EMERG_60_N', 'distribuicao', 'Emergências com chegada ao local até 60 minutos em 2025, em número', 3567, null, '917 848 721 1 081 3 567 3 303 926 860 724 1 084 3 594 3 334', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=16'),
+  ('DIST_RECLAMACOES', 'distribuicao', 'Reclamações recebidas em 2025', 238, null, 'foi registado um total de 238 processos de reclamação, dos quais a esmagadora maioria – 234, o equivalente a 98% do total – foi devidamente respondida dentro do prazo máximo de 15 dias úteis', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=22'),
+  ('DIST_RECLAMACOES_PRAZO', 'distribuicao', 'Reclamações respondidas até 15 dias úteis em 2025', 234, null, 'foi registado um total de 238 processos de reclamação, dos quais a esmagadora maioria – 234, o equivalente a 98% do total – foi devidamente respondida dentro do prazo máximo de 15 dias úteis', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=22'),
+  ('DIST_RECLAMACOES_2024', 'distribuicao', 'Reclamações recebidas em 2024', 302, null, 'Número total de reclamações recebidas 80 68 47 43 238 302', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=22'),
+  ('DIST_RECLAMACOES_LIMITE', 'distribuicao', 'Prazo máximo de resposta a reclamações', 15, 'dias úteis', 'os ORD devem dar resposta às reclamações num prazo máximo de 15 dias úteis', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=22'),
+  ('DIST_INTERRUPCOES', 'distribuicao', 'Interrupções de fornecimento em 2025', 104, null, 'Em 2025, registaram-se 104 interrupções de fornecimento, menos três ocorrências face a 2024', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=8'),
+  ('DIST_CLIENTES_INTERROMPIDOS', 'distribuicao', 'Clientes interrompidos em 2025', 3650, null, 'REN Portgás 3 650 3 650', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=47'),
+  ('DIST_INCIDENTE_CLIENTES', 'distribuicao', 'Clientes afetados pelo maior incidente de 2025 (Paranhos, Porto, 22 de outubro)', 1339, null, 'ocorrido em 22 de outubro de 2025, na freguesia de Paranhos, concelho do Porto, que afetou 1 339 clientes de baixa pressão e teve uma duração de 472 minutos', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=44'),
+  ('DIST_INCIDENTE_MIN', 'distribuicao', 'Duração do maior incidente de 2025', 472, 'min', 'ocorrido em 22 de outubro de 2025, na freguesia de Paranhos, concelho do Porto, que afetou 1 339 clientes de baixa pressão e teve uma duração de 472 minutos', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=44'),
+  ('DIST_PDIRD_INVESTIMENTO', 'distribuicao', 'Investimento previsto no PDIRD 2026 para 2027-2031', 128.5, 'M€', 'apresentam um plano global de investimento de 128,5 M€ para os cinco anos de projeção de PDIRD 2026', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=24'),
+  ('DIST_PDIRD_ACRESCIMO', 'distribuicao', 'Acréscimo do investimento do PDIRD 2026 face ao PDIRD 2024', 16, '%', 'acréscimo global de investimento de 16 % face ao PDIRD 2024', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=24'),
+  ('DIST_GWH_PDIRD', 'distribuicao', 'Energia veiculada em 2025, no PDIRD 2026', 5188, 'GWh', 'Em 2025, verificou-se nova redução da energia veiculada para 5.188 GWh (-9,1 %)', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=74'),
+  ('DIST_KM_PDIRD', 'distribuicao', 'Extensão da rede sem ramais no fim de 2025, no PDIRD 2026', 6119, 'km', 'EXT (km) 5 545 5 721 5 872 5 998 6 119', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=261'),
+  ('DIST_SEM_CROMATOGRAFOS', 'distribuicao', 'As redes de distribuição não têm cromatógrafos', null, null, 'razão pela qual se dispensou da instalação de cromatógrafos nas redes de distribuição', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=63'),
+  ('H2_LIMITE_RNTG', 'gases-renovaveis', 'Limite técnico de hidrogénio na rede de transporte (RNTG)', 10, '%', 'O limite técnico de concentração máximo de hidrogénio na RNTG é de 10 %', 'https://files.diariodarepublica.pt/2s/2025/03/051000000/0020300265.pdf#page=3'),
+  ('H2_LIMITE_RNDG', 'gases-renovaveis', 'Limite técnico de hidrogénio nas redes de distribuição (RNDG), em volume', 20, '%', 'O limite técnico de concentração máximo de hidrogénio na RNDG, em redes operadas com misturas de gás natural e hidrogénio, é fixado em 20 % em volume', 'https://files.diariodarepublica.pt/2s/2025/02/042000000/0014600221.pdf#page=3'),
+  ('H2_ENTREGA_RNTG', 'gases-renovaveis', 'Hidrogénio no gás que sai da RNTG, em qualquer ponto de entrega', 10, '%', 'o gás proveniente da RNTG poderá incorporar até 10 % de hidrogénio do volume de gás em qualquer ponto de entrega', 'https://files.diariodarepublica.pt/2s/2025/02/042000000/0014600221.pdf#page=60'),
+  ('H2_TRANSITORIO_RNDG', 'gases-renovaveis', 'Hidrogénio admitido na mistura final a injetar na RNDG', 22, '%', 'desde que o volume do hidrogénio na mistura final a injetar na RNDG não ultrapasse 22 %', 'https://files.diariodarepublica.pt/2s/2025/02/042000000/0014600221.pdf#page=65'),
+  ('BIO_SEM_LIMITE', 'gases-renovaveis', 'O biometano não tem limite de concentração nas redes de distribuição', null, null, 'não existe limitação para a sua concentração na RNDG', 'https://files.diariodarepublica.pt/2s/2025/02/042000000/0014600221.pdf#page=3'),
+  ('H2_REVOGA_806', 'gases-renovaveis', 'O regulamento da RNTG de 2025 revoga o de 2022', null, null, 'Revogo o Despacho n.º 806-C/2022', 'https://files.diariodarepublica.pt/2s/2025/03/051000000/0020300265.pdf#page=2'),
+  ('H2_QUOTA_2022', 'gases-renovaveis', 'Quota de outros gases na RNTG no regulamento de 2022, revogado', 5, '%', 'A quota máxima de incorporação de outros gases na RNTG é fixada em 5 % em volume, até 2025, e entre 10 % a 15 % em volume, até 2030.', 'https://files.dre.pt/2s/2022/01/013000002/0005900110.pdf#page=2'),
+  ('H2_CERT_RNTG', 'gases-renovaveis', 'Certificação para misturas de hidrogénio na RNTG e no Carriço', 10, '%', 'até 10% na Rede Nacional de Transporte de Gás e no Armazenamento Subterrâneo do Carriço, e até 20% na Rede Nacional de Distribuição de Gás operada pela REN Portgás', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=89'),
+  ('H2_CERT_RNDG', 'gases-renovaveis', 'Certificação para misturas de hidrogénio na rede da REN Portgás', 20, '%', 'até 10% na Rede Nacional de Transporte de Gás e no Armazenamento Subterrâneo do Carriço, e até 20% na Rede Nacional de Distribuição de Gás operada pela REN Portgás', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=89'),
+  ('H2_CUSTO_10', 'gases-renovaveis', 'Custo estimado de adaptar a RNTG e o Carriço a 10% de hidrogénio', 111, 'M€', 'é de ca. 111 M€, estimado a custos totais, com a seguinte desagregação: ca. 39 M€ na RNTG e ca. 72 M€ no AS do Carriço', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=20'),
+  ('H2_ROADMAP_100', 'gases-renovaveis', 'Roadmap de conversão para 100% hidrogénio certificado em 2025', null, null, 'a REN concluiu o processo de certificação, por terceira parte independente, do roadmap de conversão da infraestrutura existente para operar com 100% hidrogénio', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=73'),
+  ('H2_BP_100', 'gases-renovaveis', 'Estudo de compatibilidade da baixa pressão da REN Portgás com 100% hidrogénio, concluído em 2025', null, null, 'foi concluído, durante o ano de 2025, o estudo relativo à compatibilidade da rede de baixa pressão para veicular 100% em volume de hidrogénio', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=75'),
+  ('H2_BRAGA_DURACAO', 'gases-renovaveis', 'Duração do projeto-piloto H2 Braga aprovado pela ERSE a 24 de junho de 2025', 18, 'meses', 'O projeto-piloto, com a duração de 18 meses', 'https://www.erse.pt/media/4e5n4ezm/comunicado_pp-ren-h2.pdf#page=1'),
+  ('H2_BRAGA_MISTURA', 'gases-renovaveis', 'Mistura de hidrogénio testada no H2 Braga', 10, '%', 'avaliar e testar em ambiente controlado o desempenho das infraestruturas já preparadas para operar com misturas de até 10% de hidrogénio', 'https://www.erse.pt/media/4e5n4ezm/comunicado_pp-ren-h2.pdf#page=1'),
+  ('H2_BRAGA_COMISSIONAMENTO', 'gases-renovaveis', 'Comissionamento do H2 Braga previsto para fevereiro de 2026', null, null, 'com destaque para o referido projeto-piloto, H2 Braga, perspetivando-se que seja comissionado no início de fevereiro de 2026', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=73'),
+  ('H2_BRAGA_CLIENTES', 'gases-renovaveis', 'Clientes do distrito de Braga a abastecer no H2 Braga', 20000, null, 'permitindo abastecer cerca de 20 000 clientes do distrito de Braga', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=59'),
+  ('H2_SEM_INJECAO_2025', 'gases-renovaveis', 'Gás de origem renovável injetado na rede da REN Portgás até 2025', null, null, 'ainda não ocorreu qualquer injeção de gás de origem renovável', 'https://www.portgas.pt/media/ydkcprmt/relatorioanual_qs_ren-portgas-distribuicao_2025.pdf#page=12'),
+  ('PEDIDOS_RNTG_H2', 'gases-renovaveis', 'Pedidos de pronúncia para ligar projetos de hidrogénio à RNTG em 2025', 10, null, 'um total de dez pedidos de pronúncia para ligação à RNTG de projetos de produção de hidrogénio “verde” e dois pedidos de pronúncia para ligação à RNTG de projetos de biometano', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=76'),
+  ('PEDIDOS_RNTG_BIO', 'gases-renovaveis', 'Pedidos de pronúncia para ligar projetos de biometano à RNTG em 2025', 2, null, 'um total de dez pedidos de pronúncia para ligação à RNTG de projetos de produção de hidrogénio “verde” e dois pedidos de pronúncia para ligação à RNTG de projetos de biometano', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=76'),
+  ('PEDIDOS_PORTGAS', 'gases-renovaveis', 'Pedidos de informação sobre injeção de gases renováveis na REN Portgás até março de 2026', 53, null, 'Até março de 2026, a Portgás contabiliza 53 pedidos de informação relacionados com a injeção de gases de origem renovável', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=57'),
+  ('PEDIDOS_PORTGAS_H2', 'gases-renovaveis', 'Pedidos de projetos de hidrogénio na REN Portgás', 19, null, 'os 53 pedidos identificados distribuem‑se por projetos de hidrogénio (19) e de biometano (34)', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=57'),
+  ('PEDIDOS_PORTGAS_BIO', 'gases-renovaveis', 'Pedidos de projetos de biometano na REN Portgás', 34, null, 'os 53 pedidos identificados distribuem‑se por projetos de hidrogénio (19) e de biometano (34)', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=57'),
+  ('LEILAO_RNTG_GWH', 'gases-renovaveis', 'Hidrogénio a injetar na RNTG pelos vencedores do primeiro leilão', 59.058, 'GWh/ano', 'é determinada a injeção de 59,058 GWh/ano na RNTG (para além de 60,222 GWh/ano na RNDG)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=19'),
+  ('LEILAO_RNDG_GWH', 'gases-renovaveis', 'Hidrogénio a injetar nas redes de distribuição pelos vencedores do primeiro leilão', 60.222, 'GWh/ano', 'é determinada a injeção de 59,058 GWh/ano na RNTG (para além de 60,222 GWh/ano na RNDG)', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=19'),
+  ('LEILAO_PROJETOS_H2', 'gases-renovaveis', 'Projetos de hidrogénio vencedores do primeiro leilão de gases renováveis', 8, null, 'com a atribuição final a oito projetos de hidrogénio renovável, metade dos quais para injeção na RNTG, bem como um projeto de biometano para injeção na RNDG', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=100'),
+  ('PAB_2030_TWH', 'gases-renovaveis', 'Potencial de biometano em 2030 no Plano de Ação para o Biometano', 2.7, 'TWh', 'atinja cerca de 2,7 TWh em 2030, permitindo a substituição de até 9,1 % do consumo de gás natural previsto para o mesmo ano', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf#page=4'),
+  ('PAB_2030_PCT', 'gases-renovaveis', 'Consumo de gás natural de 2030 que o biometano pode substituir, segundo o plano', 9.1, '%', 'atinja cerca de 2,7 TWh em 2030, permitindo a substituição de até 9,1 % do consumo de gás natural previsto para o mesmo ano', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf#page=4'),
+  ('PAB_2040_TWH', 'gases-renovaveis', 'Produção de biometano possível em 2040 com novas tecnologias, segundo o plano', 5.6, 'TWh', 'escalar a produção para 5,6 TWh e atingir valores de substituição do gás natural até 18,6 %', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf#page=4'),
+  ('PAB_2040_PCT', 'gases-renovaveis', 'Substituição de gás natural em 2040, face ao consumo previsto na rede pública para 2030', 18.6, '%', 'escalar a produção para 5,6 TWh e atingir valores de substituição do gás natural até 18,6 %, considerando o consumo previsto na Rede Pública de Gás (RPG) em 2030', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf#page=4'),
+  ('PAB_SEM_METAS', 'gases-renovaveis', 'O plano prevê definir metas vinculativas de produção e injeção, ainda não fixadas', null, null, 'definir metas de produção nacionais vinculativas de produção e injeção na rede', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf#page=20'),
+  ('BIO_PESO_2025', 'gases-renovaveis', 'Produção endógena renovável (BioGNL) nas entradas no sistema em 2025', 0.01, '%', 'e produção endógena renovável, com produção de BioGNL, foram de 95%, 5% e 0,01% em 2025, respetivamente', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=64'),
+  ('BIOGNL_PRIMEIRA', 'gases-renovaveis', 'Primeira descarga de BioGNL numa UAG do Sistema Nacional de Gás, a 4 de novembro de 2025', null, null, 'No dia 4 de novembro de 2025, ocorreu a primeira descarga de uma cisterna de BioGNL numa UAG do Sistema Nacional de Gás', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=168'),
+  ('BIO_PORTGAS_POTENCIAL', 'gases-renovaveis', 'Potencial de biometano na área da REN Portgás, em percentagem do volume veiculado (mínimo)', 10, '%', 'estimando-o entre 10% e 20% do volume atualmente veiculado, prevendo-se a entrada em ligação das duas primeiras unidades em 2026', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=168'),
+  ('BIO_PORTGAS_2026', 'gases-renovaveis', 'Primeiras unidades de biometano a ligar à rede da REN Portgás, previstas para 2026', 2, null, 'estimando-o entre 10% e 20% do volume atualmente veiculado, prevendo-se a entrada em ligação das duas primeiras unidades em 2026', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=168'),
+  ('QUAL_WOBBE_MIN', 'gases-renovaveis', 'Índice de Wobbe mínimo regulamentar', 48.17, 'MJ/m3(n)', 'Mín: 48,17', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98'),
+  ('QUAL_WOBBE_MAX', 'gases-renovaveis', 'Índice de Wobbe máximo regulamentar', 57.66, 'MJ/m3(n)', 'Máx: 57,66', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=98'),
+  ('QUAL_DENS_H2', 'gases-renovaveis', 'Densidade relativa mínima com até 20% de hidrogénio em volume', 0.49, null, 'o valor mínimo da densidade relativa é igual a 0,4900, calculada para uma incorporação de hidrogénio até 20% em volume', 'https://www.erse.pt/media/sxlhtvlp/rqs_regulamento-da-qualidade-de-servi%C3%A7o_consolidado-2026.pdf#page=144'),
+  ('QUAL_CUMPRIMENTO', 'gases-renovaveis', 'Em 2025 foram respeitados todos os limites da qualidade do gás nos pontos monitorizados', null, null, 'foram respeitados todos os limites estabelecidos no RQS para as características do gás, nos pontos monitorizados', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=68'),
+  ('QUAL_CINCO_LIMITES', 'gases-renovaveis', 'Só cinco características do gás têm limites regulamentares (o poder calorífico não tem)', null, null, 'Para as primeiras cinco características encontram-se estabelecidos limites regulamentares.', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=63'),
+  ('QUAL_METANO_GNL_MIN', 'gases-renovaveis', 'Metano no gás emitido pelo terminal de GNL em 2025, mínimo', 90.39, '%', 'Valores de percentagem molar registados entre 90,39% e 97,65%', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=66'),
+  ('QUAL_METANO_GNL_MAX', 'gases-renovaveis', 'Metano no gás emitido pelo terminal de GNL em 2025, máximo', 97.65, '%', 'Valores de percentagem molar registados entre 90,39% e 97,65%', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=66'),
+  ('QUAL_METANO_RNTG_MIN', 'gases-renovaveis', 'Metano nos pontos da rede de transporte em 2025, mínimo', 83.76, '%', 'com valores de percentagem molar registados entre 83,76 e 97,67', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=69'),
+  ('QUAL_METANO_RNTG_MAX', 'gases-renovaveis', 'Metano nos pontos da rede de transporte em 2025, máximo', 97.67, '%', 'com valores de percentagem molar registados entre 83,76 e 97,67', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=69'),
+  ('QUAL_PCS_GNL_MIN', 'gases-renovaveis', 'Poder calorífico superior na descarga de navios em 2025, mínimo', 10.49, 'kWh/m3(n)', 'Descarga de navios metaneiros 10,49 11,02 11,28', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=96'),
+  ('QUAL_BIO_CH4', 'gases-renovaveis', 'Metano mínimo dos gases renováveis injetados (exceto hidrogénio)', 90, '%', 'CO2 % mol - 4 CH4 % mol 90 -', 'https://www.erse.pt/media/sxlhtvlp/rqs_regulamento-da-qualidade-de-servi%C3%A7o_consolidado-2026.pdf#page=145'),
+  ('QUAL_H2_PUREZA', 'gases-renovaveis', 'Pureza mínima do hidrogénio injetado na rede pública de gás', 98, '%', 'O hidrogénio injetado na RPG, deve respeitar as seguintes gamas de variação admissíveis, para as características: Propriedade Unidade Mínimo Máximo H2 % mol 98', 'https://www.erse.pt/media/sxlhtvlp/rqs_regulamento-da-qualidade-de-servi%C3%A7o_consolidado-2026.pdf#page=146'),
+  ('DIST_VIDA_12', 'distribuicao', 'Ciclo de vida dos contadores, reduzido pela Portaria n.º 321/2019', 12, 'anos', 'a redução do ciclo de vida dos contadores, passando de 20 para 12 anos, decorrente da publicação da Portaria n.º 321/2019', 'https://www.erse.pt/media/isce4ton/pdird-g-2026_ren-portg%C3%A1s-distribui%C3%A7%C3%A3o-sa.pdf#page=132'),
+  ('DIST_ERSE_TOTAL_PONTOS', 'distribuicao', 'Pontos de entrega dos onze operadores de distribuição no fim de 2025', 1567872, null, 'TOTAL 1 567 636 236 1 567 872 1 568 425', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=31'),
+  ('DIST_ERSE_TOTAL_KM', 'distribuicao', 'Extensão das redes dos onze operadores de distribuição no fim de 2025', 22044, 'km', 'TOTAL 20 854 1 190 22 044 21 644', 'https://www.erse.pt/media/hmmj5mvm/relat%C3%B3rio-qst-g%C3%A1s_2025.pdf#page=31'),
+  ('PAB_2040_DIGESTAO_TWH', 'gases-renovaveis', 'Biometano possível em 2040 só por digestão anaeróbia, segundo o plano', 3.1, 'TWh', 'em 2040 a digestão anaeróbia permitirá produzir 3,1 TWh', 'https://files.diariodarepublica.pt/1s/2024/03/05400/0003000080.pdf#page=4');
 
 -- Where two of REN's publications (or REN and the market operator) give different values for the same thing. The Data
 -- Hub's values are its December 2025 year-to-date totals and MIBGAS's is the sum of its 2025 file, read from the data.
@@ -482,6 +1054,7 @@ with dh as (
   from REN_GAS_PUBLISHED_MONTHLY where MONTH = '2025-12-01'
 ),
 mb as (select sum(VOLUME_MWH) MWH from RAW.REN_MIBGAS_TRADES where year(TRADING_DAY) = 2025),
+dc as (select sum(MWH) A1MWH, sum(WEB_MWH) WEBMWH, sum(WEB_KM) WEBKM from REN_DIST_CONCELHOS where YEAR = 2025),
 tb as (select (select CISTERNAS from REN_GNL_YEARLY where YEAR = 2025) CIST, (select CISTERNAS_M3N_H from REN_GAS_NETWORK_YEARLY where YEAR = 2025) ENCH,
              (select ARM_MM3 from REN_GAS_NETWORK_YEARLY where YEAR = 2025) MM3, (select EXISTENCIAS_GWH from REN_ARM_DAILY where DAY = '2025-12-31') ARM31),
 -- Thousands grouped with a space, as REN writes them.
@@ -491,8 +1064,10 @@ v as (
     trim(replace(to_varchar(dh.EXPORTACAO, '999,999,999'), ',', ' ')) EXPORTACAO,
     trim(replace(to_varchar(round(mb.MWH), '999,999,999'), ',', ' ')) MIBGAS,
     trim(replace(to_varchar(tb.CIST, '999,999,999'), ',', ' ')) CIST, tb.ENCH::int::string ENCH, tb.MM3::int::string MM3,
-    trim(replace(to_varchar(tb.ARM31, '999,999,999'), ',', ' ')) ARM31
-  from dh, mb, tb
+    trim(replace(to_varchar(tb.ARM31, '999,999,999'), ',', ' ')) ARM31,
+    trim(replace(to_varchar(dc.A1MWH, '999,999,999'), ',', ' ')) A1MWH, trim(replace(to_varchar(dc.WEBMWH, '999,999,999'), ',', ' ')) WEBMWH,
+    trim(replace(to_varchar(dc.WEBKM, '999,999,999'), ',', ' ')) WEBKM
+  from dh, mb, tb, dc
 )
 select 'sistema-gas/consumo' PAGINA, 'Consumo de gás em 2025' TEMA, 'Dados Técnicos: 45,0 TWh no texto, 45 029 GWh no quadro' FONTE_A,
   'Relatório Integrado: 45,0 TWh na página 23 e 45,2 TWh na página 51; Data Hub: ' || CONSUMO || ' GWh' FONTE_B from v
@@ -513,7 +1088,17 @@ union all select 'armazenamento/cavidades', 'Capacidade das seis cavidades do Ca
 union all select 'armazenamento/cavidades', 'Volume de armazenamento do Carriço', 'Dados Técnicos: 332 Mm3; quadro da rede do Data Hub: ' || MM3 || ' Mm3',
   'PDIRG e Relatório Integrado: 322,6 Mm3' from v
 union all select 'armazenamento/existencias', 'Gás armazenado no fim de 2025', 'Relatório Integrado, balanço comercial sem cushion gas: 3 231 GWh',
-  'Data Hub, 31 de dezembro: ' || ARM31 || ' GWh' from v;
+  'Data Hub, 31 de dezembro: ' || ARM31 || ' GWh' from v
+union all select 'distribuicao/clientes', 'Energia veiculada pela REN Portgás em 2025', 'Relatório Integrado: 5 164 GWh; PDIRD 2026: 5 188 GWh',
+  'Soma dos 29 concelhos, PDIRD Anexo 1: ' || A1MWH || ' MWh; portgas.pt: ' || WEBMWH || ' MWh' from v
+union all select 'distribuicao/rede', 'Extensão da rede da REN Portgás no fim de 2025', 'Relatório Integrado e ERSE: 6 761 km, com ramais; PDIRD 2026: 6 119 km, sem ramais',
+  'Soma dos 29 concelhos em portgas.pt: ' || WEBKM || ' km' from v
+union all select 'distribuicao/rede', 'Rede construída em 2025', 'Relatório Integrado: 121,5 km de rede secundária', 'PDIRD 2026: 114 643 m de nova extensão construída'
+union all select 'distribuicao/contadores', 'Vida útil dos contadores renovados por imposição legal', 'Relatório Integrado: renovação no final de 20 anos',
+  'PDIRD 2026: ciclo de vida reduzido de 20 para 12 anos pela Portaria n.º 321/2019'
+union all select 'distribuicao/contadores', 'Frequência de leitura da REN Portgás em 2025', 'ERSE: 98,5%; relatório da REN Portgás, quadro: 98%', 'Relatório da REN Portgás, texto: média anual de 99%'
+union all select 'gases-renovaveis/hidrogenio', 'Hidrogénio nas redes de distribuição', 'Despacho n.º 2791/2025, artigo 1.º: 20% em volume', 'Mesmo despacho, preâmbulo: percentagem máxima de incorporação de 10% no cálculo da capacidade de injeção'
+union all select 'gases-renovaveis/biometano', 'Injeção prevista em Penafiel e em Vila do Conde', 'PDIRD 2026, Penafiel: 51 596 MWh por ano', 'PDIRD 2026, Vila do Conde: 51 596 MWh por ano';
 
 -- ---------- Checks against what REN publishes, recomputed on every refresh ----------
 -- The latest complete month in REN's monthly tables and the portal's day in its daily table. Energies in whole GWh, as
@@ -603,10 +1188,47 @@ checks as (
   union all select 'Extração no mês, soma dos dias (GWh)', (select EXTRACAO_GWH from am), (select X from ad), 3, 'Injeção e extração'
   union all select 'Soma das seis cavidades, PDIRG (GWh)', (select VALOR from pf where ID = 'ARM_CAPACIDADE_PDIRG'), (select sum(GWH) from REN_ARM_CAVITIES), 0, 'Cavidades do Carriço'
   union all select 'Cavidades no fim de 2025, quadro da rede do Data Hub', (select VALOR from pf where ID = 'ARM_CAVIDADES'), (select CAVIDADES from REN_GAS_NETWORK_YEARLY where YEAR = 2025), 0, 'Cavidades do Carriço'
+  union all select 'Pontos de abastecimento dos 29 concelhos, PDIRD, face ao Relatório Integrado', (select VALOR from pf where ID = 'DIST_PONTOS_2025'),
+    (select sum(PONTOS) from REN_DIST_CONCELHOS where YEAR = 2025), 0, 'Clientes e consumo'
+  union all select 'Pontos de abastecimento da REN Portgás, ERSE, face ao Relatório Integrado', (select VALOR from pf where ID = 'DIST_PONTOS_2025'),
+    (select PONTOS from REN_DIST_OPERATORS where ORD = 'REN Portgás'), 0, 'Clientes e consumo'
+  union all select 'Pontos de abastecimento dos três segmentos, Relatório Integrado', (select VALOR from pf where ID = 'DIST_PONTOS_2025'),
+    (select sum(VALOR) from pf where ID in ('DIST_BPI_PONTOS', 'DIST_BPS_PONTOS', 'DIST_MP_PONTOS')), 0, 'Clientes e consumo'
+  union all select 'Energia dos três segmentos, Relatório Integrado (GWh)', (select VALOR from pf where ID = 'DIST_GWH_2025'),
+    (select sum(VALOR) from pf where ID in ('DIST_BPI_GWH', 'DIST_BPS_GWH', 'DIST_MP_GWH')), 0, 'Clientes e consumo'
+  union all select 'Energia dos 29 concelhos, PDIRD Anexo 1, face ao total do PDIRD (GWh)', (select VALOR from pf where ID = 'DIST_GWH_PDIRD'),
+    (select round(sum(MWH) / 1000) from REN_DIST_CONCELHOS where YEAR = 2025), 0, 'Clientes e consumo'
+  union all select 'Extensão da rede, ERSE, face ao Relatório Integrado (km)', (select VALOR from pf where ID = 'DIST_KM_2025'),
+    (select KM from REN_DIST_OPERATORS where ORD = 'REN Portgás'), 0, 'Rede e ligações'
+  union all select 'Rede de baixa e média pressão, Relatório Integrado, face ao total (km)', (select VALOR from pf where ID = 'DIST_KM_2025'),
+    (select sum(VALOR) from pf where ID in ('DIST_KM_BP', 'DIST_KM_MP')), 0, 'Rede e ligações'
+  union all select 'Pontos de entrega dos onze operadores, ERSE, face ao total nacional', (select VALOR from pf where ID = 'DIST_ERSE_TOTAL_PONTOS'), (select sum(PONTOS) from REN_DIST_OPERATORS), 0, 'Rede e ligações'
+  union all select 'Leituras até 64 dias, relatório da REN Portgás, face à ERSE (% x10)', (select 10 * VALOR from pf where ID = 'DIST_LEITURAS_PCT'),
+    (select round(1000 * a.VALOR / (b.VALOR + c.VALOR)) from pf a, pf b, pf c where a.ID = 'DIST_LEITURAS_64' and b.ID = 'DIST_LEITURAS_ORD' and c.ID = 'DIST_LEITURAS_CLIENTES'), 0, 'Contadores e leituras'
+  union all select 'Emergências com chegada até 60 minutos, relatório da REN Portgás, face à ERSE (% x10)', (select 10 * VALOR from pf where ID = 'DIST_EMERG_60_PCT'),
+    (select round(1000 * a.VALOR / b.VALOR) from pf a, pf b where a.ID = 'DIST_EMERG_60_N' and b.ID = 'DIST_EMERGENCIAS'), 0, 'Emergência e assistência'
+  -- ERSE names the operators below their standard; recount them from the percentages, against the operator's published
+  -- standard or else the lower one (96% for readings), adding 10 for any operator that ERSE and the percentages place differently.
+  union all select 'Operadores abaixo do padrão nas leituras e nas emergências, ERSE face às percentagens', (select count_if(not CUMPRE) from REN_DIST_RANKING),
+    (select count_if(b) + 10 * count_if(b = CUMPRE) from (select CUMPRE, PCT < coalesce(PADRAO, iff(INDICADOR = 'LEITURAS_64_DIAS', 96, 85)) b from REN_DIST_RANKING)), 0, 'Emergência e assistência'
+  union all select 'Emergências e assistências técnicas, face às intervenções de 2025', (select VALOR from REN_DIST_KPIS where CHAVE = 'INTERVENCOES' and YEAR = 2025),
+    (select sum(VALOR) from REN_DIST_KPIS where CHAVE in ('EMERGENCIAS', 'ASSISTENCIAS') and YEAR = 2025), 0, 'Emergência e assistência'
+  union all select 'Duração por cliente, ERSE, face a interrupções por cliente vezes duração de cada uma (min x100)',
+    (select round(100 * NAO_CONTROLAVEL_ACIDENTAL) from REN_DIST_CONTINUITY where ORD = 'REN Portgás' and YEAR = 2025 and INDICADOR = 'MINUTOS_POR_CLIENTE'),
+    (select round(100 * a.NAO_CONTROLAVEL_ACIDENTAL * b.NAO_CONTROLAVEL_ACIDENTAL / 1000) from REN_DIST_CONTINUITY a join REN_DIST_CONTINUITY b using (ORD, YEAR)
+     where a.ORD = 'REN Portgás' and a.YEAR = 2025 and a.INDICADOR = 'INTERRUPCOES_POR_1000_CLIENTES' and b.INDICADOR = 'MINUTOS_POR_INTERRUPCAO'), 1, 'Emergência e assistência'
+  union all select 'Poder calorífico em Sines em 2025, mínimo, ENTSOG face à ERSE (kWh/m3(n) x100)', (select round(100 * PCS_MIN) from REN_GAS_QUALITY where PONTO = 'Terminal Atlântico'),
+    (select round(100 * min(PCS_SINES)) from REN_GAS_ENTSOG_DAILY where year(DAY) = 2025), 0, 'Qualidade do gás'
+  union all select 'Poder calorífico em Sines em 2025, máximo, ENTSOG face à ERSE (kWh/m3(n) x100)', (select round(100 * PCS_MAX) from REN_GAS_QUALITY where PONTO = 'Terminal Atlântico'),
+    (select round(100 * max(PCS_SINES)) from REN_GAS_ENTSOG_DAILY where year(DAY) = 2025), 0, 'Qualidade do gás'
+  union all select 'Pontos monitorizados com o índice de Wobbe fora dos limites em 2025', 0,
+    (select count_if(WOBBE_MIN < 48.17 or WOBBE_MAX > 57.66) from REN_GAS_QUALITY), 0, 'Qualidade do gás'
 )
 select CHECK_NAME, EXPECTED, ACTUAL, TOL, PAGINA,
   case when PAGINA in ('Navios e descargas', 'Existências e regaseificação', 'Expedição por cisterna') then 'terminal-gnl'
-       when PAGINA in ('Existências', 'Injeção e extração', 'Cavidades do Carriço') then 'armazenamento' else 'sistema-gas' end AREA,
+       when PAGINA in ('Existências', 'Injeção e extração', 'Cavidades do Carriço') then 'armazenamento'
+       when PAGINA in ('Clientes e consumo', 'Rede e ligações', 'Contadores e leituras', 'Emergência e assistência') then 'distribuicao'
+       when PAGINA in ('Hidrogénio', 'Biometano', 'Qualidade do gás') then 'gases-renovaveis' else 'sistema-gas' end AREA,
   (select M from mm) MES, (select D from dd) DIA, abs(ACTUAL - EXPECTED) <= TOL PASS from checks;
 
 select CHECK_NAME, EXPECTED, ACTUAL, TOL, PASS from REN_GAS_CHECKS order by PAGINA, CHECK_NAME;

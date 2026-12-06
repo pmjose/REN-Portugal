@@ -68,7 +68,7 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
    one for CoWork.
 
 `scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json`, `gas.json`,
-`gnl.json`, `armazenamento.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
+`gnl.json`, `armazenamento.json`, `distribuicao.json`, `gases-renovaveis.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
 KPI landing on the chart beside it, alerts and their traces complete, every AI text grounded in its facts and written
 in European Portuguese, every answer present and free of English working notes. Decisions on alerts are simulated in
 the page and kept for the session.
@@ -175,9 +175,39 @@ PDIRG proposal and ERSE's quality report and infrastructure bulletin:
 - **Cavidades do Carriço**: each cavity's capacity (PDIRG), cavities and volume since 2010, and the two cavities
   planned for 2031 to 2035.
 
-`REN_GAS_CHECKS` compares our figures with REN's monthly tables, its daily table for the portal's day, the 2025
-Dados Técnicos and ERSE's figures on every refresh. Figures quoted from REN's reports and the PDIRG proposal are stored with their wording
-and page (`REN_GAS_PUBLISHED_FACTS`); where two of them disagree, the pages show both.
+## Gás · Distribuição (REN Portgás) and Gases renováveis
+
+Seven views from published documents only: REN's Relatório Integrado 2025, REN Portgás's quality report 2025 and its
+PDIRD 2026, ERSE's technical and commercial quality reports for 2025, the 2025 network regulations (Despachos n.º
+2791/2025 and n.º 3264/2025), the Regulamento da Qualidade de Serviço and the Plano de Ação para o Biometano.
+
+- **Clientes e consumo**: the 29 concelhos on a map (official boundaries from the DGT's CAOP 2025;
+  `scripts/build-portgas-map.mjs` writes `public/data/portgas-mapa.json`), supply points and energy for each concelho
+  from the PDIRD's Anexo 1 (which add up to the concession totals) beside the values on portgas.pt, the three segments,
+  and REN Portgás among the eleven distribution operators (ERSE).
+- **Rede e ligações**: network and service connections 2021 to 2025, what was built in 2025, ruptures, the eleven
+  operators' networks and the PDIRD's 128,5 M€ for 2027 to 2031.
+- **Contadores e leituras**: ERSE's ranking of the reading frequency (readings within 64 days; the standard is 98%, or
+  96% for operators with 15% or more of their meters inside clients' premises), the readings of each quarter, and the
+  meters installed in 2025. No smart-meter count is published; the page says so.
+- **Emergência e assistência**: emergencies and response times 2021 to 2025, ERSE's ranking of arrivals within 60
+  minutes, minutes without gas per client for the four largest operators, the year's largest incident and complaints.
+- **Hidrogénio**: the technical limits of the 2025 regulations (10% in transmission, 20% by volume in distribution), the
+  certification, the H2 Braga pilot (approved by ERSE on 24 June 2025; no publication found confirms that injection
+  has started) and the connection requests.
+- **Biometano**: the 0,01% of 2025 (BioGNL delivered to an autonomous unit, not injected into REN's networks), the
+  PDIRD's projected injection for eight concelhos, and the biomethane plan's potentials.
+- **Qualidade do gás**: Wobbe index and higher heating value at the ten monitored points in 2025 (ERSE) against the
+  regulatory limits, and ENTSOG's daily heating value at the entry points, which reproduces ERSE's 2025 range at Sines.
+
+`REN_GAS_CHECKS` compares our figures with REN's monthly tables, its daily table for the gas day, the 2025 Dados
+Técnicos, ERSE's figures and the published totals of REN Portgás on every refresh. Figures quoted from the documents
+are stored with their wording and page (`REN_GAS_PUBLISHED_FACTS`); where two of them disagree, the pages show both.
+
+REN publishes the gas day later than the electricity day (the gas day ends at 05:00 the day after), so the morning
+refresh can have electricity for a day that gas does not have yet. The gas pages, the Cockpit's gas figures and the gas
+forecast use the gas day (`DIA_GAS` in `REN_PERIODS`, `REN_ASOF_GAS` in `04_ml.sql`), and check-data accepts a lag of
+one day, never more.
 
 ## Content and sources
 

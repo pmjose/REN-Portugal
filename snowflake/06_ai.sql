@@ -7,12 +7,16 @@ use schema AI;
 use warehouse REN_WH;
 
 -- ---------- The days and the month the views describe ----------
+-- REN publishes the gas day later than the electricity day (the gas day ends at 05:00 the day after), so a morning refresh
+-- can have electricity for a day that gas does not have yet: DIA_GAS is the last day up to DIA with gas, and every gas
+-- fact, series and check uses it.
 create or replace table REN_PERIODS as
 with d as (select max(DAY) D from CORE.REN_ELEC_DAILY where CONSUMO_GWH is not null)
 select D DIA,
   coalesce((select min(DAY) from CORE.REN_PRICE_DAILY where DAY = dateadd(day, 1, D) and PT_POINTS >= 90), D) DIA_PRECOS,
   (select max(MONTH) from CORE.REN_ELEC_MONTHLY where MONTH < date_trunc(month, D) or last_day(MONTH) <= D) MES,
-  year(D) ANO
+  year(D) ANO,
+  (select max(DAY) from CORE.REN_GAS_DAILY where CONSUMO_GWH is not null and DAY <= D) DIA_GAS
 from d;
 
 -- ---------- Facts: Hoje ----------
@@ -26,11 +30,12 @@ pr30 as (select avg(PT_AVG) A from CORE.REN_PRICE_DAILY where DAY between datead
 sig as (select * from REN_SIGNALS where DAY = (select DIA_PRECOS from p)),
 sigd as (select * from REN_SIGNALS where DAY = (select DIA from p)),
 sp as (select * from CORE.REN_PRICE_SPLIT_DAILY where DAY = (select DIA_PRECOS from p)),
-g as (select * from CORE.REN_GAS_DAILY where DAY = (select DIA from p)),
-g1 as (select * from CORE.REN_GAS_DAILY where DAY = dateadd(day, -364, (select DIA from p))),
+g as (select * from CORE.REN_GAS_DAILY where DAY = (select DIA_GAS from p)),
+g1 as (select * from CORE.REN_GAS_DAILY where DAY = dateadd(day, -364, (select DIA_GAS from p))),
+sigg as (select * from REN_SIGNALS where DAY = (select DIA_GAS from p)),
 ship as (
   -- The last unloading: consecutive days with LNG received from ships, up to the latest day.
-  with u as (select DAY, GNL_DESCARGA_NAVIOS_GWH G, DAY - row_number() over (order by DAY) GRP from CORE.REN_GAS_DAILY where GNL_DESCARGA_NAVIOS_GWH > 0 and DAY <= (select DIA from p))
+  with u as (select DAY, GNL_DESCARGA_NAVIOS_GWH G, DAY - row_number() over (order by DAY) GRP from CORE.REN_GAS_DAILY where GNL_DESCARGA_NAVIOS_GWH > 0 and DAY <= (select DIA_GAS from p))
   select min(DAY) INICIO, sum(G) GWH from u group by GRP order by INICIO desc limit 1
 ),
 t as (select TMEAN from CORE.REN_WEATHER_DAILY where DAY = (select DIA from p)),
@@ -57,6 +62,7 @@ select 'hoje' SCOPE, object_construct(
   'preco_vs_media_30d_pct', round(100 * ((select PT_AVG from pr) / nullif((select A from pr30), 0) - 1), 1),
   'preco_p95_365d_eur_mwh', (select P95_365 from sig),
   'separacao_mercado_pct', (select SPLIT_PCT from sp),
+  'gas_dia', (select DIA_GAS from p), 'gas_dia_texto', REN_DIA_SEMANA((select DIA_GAS from p)) || ', ' || REN_DIA((select DIA_GAS from p)),
   'gas_consumo_gwh', (select CONSUMO_GWH from g), 'gas_mercado_eletrico_gwh', (select MERCADO_ELETRICO_GWH from g),
   'gas_convencional_gwh', (select MERCADO_CONVENCIONAL_GWH from g),
   'gas_consumo_mesmo_dia_2025_gwh', (select CONSUMO_GWH from g1),
@@ -64,7 +70,7 @@ select 'hoje' SCOPE, object_construct(
   'gas_consumo_var_pct', round(100 * ((select CONSUMO_GWH from g) / nullif((select CONSUMO_GWH from g1), 0) - 1), 1),
   'gas_exportacao_espanha_gwh', (select RNTG_SAIDA_INTERLIGACOES_GWH from g),
   'gnl_existencias_gwh', (select GNL_EXISTENCIAS_GWH from g), 'gnl_existencias_pct', (select GNL_EXISTENCIAS_PCT from g),
-  'gnl_dias_cobertura', (select GNL_DIAS_COBERTURA from sigd),
+  'gnl_dias_cobertura', (select GNL_DIAS_COBERTURA from sigg),
   'gnl_ultima_descarga_inicio_texto', REN_DIA((select INICIO from ship)), 'gnl_ultima_descarga_gwh', (select GWH from ship),
   'carrico_existencias_gwh', (select ARM_EXISTENCIAS_GWH from g), 'carrico_pct', (select ARM_EXISTENCIAS_PCT from g),
   'previsao_consumo_gwh', (select FORECAST from fc), 'previsao_consumo_min_gwh', (select LOWER_BOUND from fc), 'previsao_consumo_max_gwh', (select UPPER_BOUND from fc),
@@ -473,7 +479,7 @@ qh as (select DAY, EUR_MWH from CORE.REN_PRICE_QH where ZONE = 'PT' and year(DAY
 top as (select DAY from qh where EUR_MWH = (select max(EUR_MWH) from qh)),
 drv as (select regr_slope(PT_AVG, RENOVAVEL_PCT) SL, regr_r2(PT_AVG, RENOVAVEL_PCT) R2 from CORE.REN_PRICE_DRIVERS_DAILY where year(DAY) = (select ANO from p))
 select 'mercado-eletrico/precos', object_construct(
-  'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p),
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p), 'ano_anterior', (select ANO from p) - 1,
   'periodo_das_horas_texto', 'janeiro a ' || REN_MES_TEXTO((select MES from p)),
   'preco_medio_mes_publicado_pela_ren_eur_mwh', (select PT_AVG from pm), 'preco_ponderado_pelo_consumo_mes_calculado_eur_mwh', (select PT_WEIGHTED from s),
   -- Quarter-hour prices: the hours are counted in quarters (923,5), never rounded, so the page and the agent agree.
@@ -611,12 +617,12 @@ select 'rede-transporte/capacidade', object_construct(
 -- Sistema de gás · Balanço diário: the transmission network's entries and exits on the portal's day
 insert into REN_PAGE_FACTS
 with p as (select * from REN_PERIODS),
-b as (select * from CORE.REN_GAS_BALANCE_DAILY where DAY = (select DIA from p)),
-mtd as (select * from CORE.REN_GAS_MTD where DAY = (select DIA from p)),
-e as (select * from CORE.REN_GAS_ENTSOG_DAILY where DAY = (select DIA from p))
+b as (select * from CORE.REN_GAS_BALANCE_DAILY where DAY = (select DIA_GAS from p)),
+mtd as (select * from CORE.REN_GAS_MTD where DAY = (select DIA_GAS from p)),
+e as (select * from CORE.REN_GAS_ENTSOG_DAILY where DAY = (select DIA_GAS from p))
 select 'sistema-gas/balanco-diario', object_construct(
-  'dia_texto', REN_DIA_SEMANA((select DIA from p)) || ', ' || REN_DIA((select DIA from p)), 'ano', year((select DIA from p)),
-  'ano_anterior', year((select DIA from p)) - 1,
+  'dia_texto', REN_DIA_SEMANA((select DIA_GAS from p)) || ', ' || REN_DIA((select DIA_GAS from p)), 'ano', year((select DIA_GAS from p)),
+  'ano_anterior', year((select DIA_GAS from p)) - 1,
   'entradas_na_rede_gwh', (select ENTRADAS_GWH from b),
   'entradas_terminal_sines_gwh', (select RNTG_ENTRADA_TGNL_GWH from b),
   'entradas_espanha_gwh', (select RNTG_ENTRADA_INTERLIGACOES_GWH from b),
@@ -751,12 +757,12 @@ select 'terminal-gnl/navios', object_construct(
 -- Terminal de GNL · Existências e regaseificação: the send-out against the published capacities, the tanks over the year
 insert into REN_PAGE_FACTS
 with p as (select * from REN_PERIODS),
-d as (select * from CORE.REN_GNL_DAILY where DAY <= (select DIA from p)),
-y as (select * from d where year(DAY) = year((select DIA from p))),
-l12 as (select * from d where DAY > dateadd(day, -365, (select DIA from p))),
+d as (select * from CORE.REN_GNL_DAILY where DAY <= (select DIA_GAS from p)),
+y as (select * from d where year(DAY) = year((select DIA_GAS from p))),
+l12 as (select * from d where DAY > dateadd(day, -365, (select DIA_GAS from p))),
 pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS)
 select 'terminal-gnl/existencias', object_construct(
-  'ano', year((select DIA from p)), 'dia_texto', REN_DIA((select DIA from p)),
+  'ano', year((select DIA_GAS from p)), 'dia_texto', REN_DIA((select DIA_GAS from p)),
   'maior_emissao_diaria_do_ano_gwh', (select max(EMISSAO_GWH) from y), 'maior_emissao_diaria_do_ano_dia_texto', (select REN_DIA(max_by(DAY, EMISSAO_GWH)) from y),
   'maior_emissao_diaria_2025_relatorio_integrado_gwh', (select VALOR from pf where ID = 'GNL_EMISSAO_MAX_2025'),
   'emissao_media_diaria_365_dias_gwh_calculado', (select round(avg(EMISSAO_GWH)) from l12),
@@ -803,16 +809,16 @@ select 'terminal-gnl/cisternas', object_construct(
 insert into REN_PAGE_FACTS
 with p as (select * from REN_PERIODS),
 m as (select * from CORE.REN_ARM_MONTHLY where MONTH = (select MES from p)),
-d as (select * from CORE.REN_ARM_DAILY where DAY <= (select DIA from p)),
-n1 as (select EXISTENCIAS_PCT from d where DAY = date_from_parts(year((select DIA from p)), 11, 1)),
+d as (select * from CORE.REN_ARM_DAILY where DAY <= (select DIA_GAS from p)),
+n1 as (select EXISTENCIAS_PCT from d where DAY = date_from_parts(year((select DIA_GAS from p)), 11, 1)),
 pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS)
 select 'armazenamento/existencias', object_construct(
-  'mes_texto', REN_MES_TEXTO((select MES from p)), 'mes_ano_anterior_texto', REN_MES_TEXTO(dateadd(year, -1, (select MES from p))), 'ano', year((select DIA from p)),
+  'mes_texto', REN_MES_TEXTO((select MES from p)), 'mes_ano_anterior_texto', REN_MES_TEXTO(dateadd(year, -1, (select MES from p))), 'ano', year((select DIA_GAS from p)),
   'existencias_no_fim_do_mes_gwh', (select EXISTENCIAS_GWH from m), 'existencias_no_fim_do_mes_pct', (select EXISTENCIAS_PCT from m),
   'existencias_no_fim_do_mes_ano_anterior_gwh', (select EXISTENCIAS_ANO_ANTERIOR_GWH from m), 'existencias_no_fim_do_mes_ano_anterior_pct', (select EXISTENCIAS_ANO_ANTERIOR_PCT from m),
   'enchimento_a_1_de_novembro_do_ano_pct', (select EXISTENCIAS_PCT from n1),
   'enchimento_a_1_de_novembro_de_2025_pct', (select VALOR from pf where ID = 'ARM_ENCHIMENTO_1NOV_2025'), 'meta_europeia_a_1_de_novembro_pct', (select VALOR from pf where ID = 'ARM_META_UE'),
-  'dias_acima_de_100_pct_no_ano_n', (select count_if(EXISTENCIAS_PCT > 100) from d where year(DAY) = year((select DIA from p))),
+  'dias_acima_de_100_pct_no_ano_n', (select count_if(EXISTENCIAS_PCT > 100) from d where year(DAY) = year((select DIA_GAS from p))),
   'capacidade_comercial_gwh', (select VALOR from pf where ID = 'ARM_COMERCIAL'), 'capacidade_das_seis_cavidades_gwh', (select VALOR from pf where ID = 'ARM_CAPACIDADE_PDIRG'),
   'maior_existencia_desde_2010_gwh', (select max(EXISTENCIAS_GWH) from d), 'maior_existencia_desde_2010_dia_texto', (select REN_DIA(max_by(DAY, EXISTENCIAS_GWH)) || ' de ' || year(max_by(DAY, EXISTENCIAS_GWH)) from d),
   'existencias_a_31_de_dezembro_de_2025_pct', (select VALOR from pf where ID = 'ARM_31DEZ_2025'), 'dias_de_consumo_a_31_de_dezembro_de_2025_n', (select VALOR from pf where ID = 'ARM_DIAS_CONSUMO')
@@ -823,7 +829,7 @@ insert into REN_PAGE_FACTS
 with p as (select * from REN_PERIODS),
 m as (select * from CORE.REN_ARM_MONTHLY where MONTH = (select MES from p)),
 t as (select * from CORE.REN_GAS_PUBLISHED_MONTHLY where MODEL_ID = 2644 and MONTH = (select MES from p)),
-y as (select * from CORE.REN_ARM_DAILY where year(DAY) = year((select DIA from p)) and DAY <= (select DIA from p)),
+y as (select * from CORE.REN_ARM_DAILY where year(DAY) = year((select DIA_GAS from p)) and DAY <= (select DIA_GAS from p)),
 pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS)
 select 'armazenamento/injecao-extracao', object_construct(
   'mes_texto', REN_MES_TEXTO((select MES from p)), 'ano', (select ANO from p), 'ano_anterior', (select ANO from p) - 1,
@@ -857,6 +863,148 @@ select 'armazenamento/cavidades', object_construct(
   'investimento_nas_novas_cavidades_milhoes_eur', (select VALOR from pf where ID = 'ARM_NOVAS_INVESTIMENTO'), 'cushion_gas_por_cavidade_nova_mm3n', (select VALOR from pf where ID = 'ARM_CUSHION')
 ), array_construct('CORE.REN_ARM_CAVITIES', 'CORE.REN_GAS_NETWORK_YEARLY', 'CORE.REN_GAS_PUBLISHED_FACTS');
 
+-- ---------- Gás: Distribuição (REN Portgás) and Gases renováveis, from the 2025 publications ----------
+-- Values from REN's Relatório Integrado, REN Portgás's quality report and PDIRD 2026, ERSE's quality reports, the
+-- Despachos that set the network rules and ENTSOG's daily data, all in CORE with their quotes (REN_GAS_PUBLISHED_FACTS).
+
+-- Distribuição · Clientes e consumo
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS),
+c as (select * from CORE.REN_DIST_CONCELHOS where YEAR = 2025),
+o as (select ORD, PONTOS, rank() over (order by PONTOS desc) R from CORE.REN_DIST_OPERATORS)
+select 'distribuicao/clientes', object_construct(
+  'ano', 2025, 'concelhos_n', (select VALOR from pf where ID = 'DIST_CONCELHOS'),
+  'pontos_de_abastecimento_2025_n', (select VALOR from pf where ID = 'DIST_PONTOS_2025'), 'aumento_liquido_de_pontos_face_ao_fim_de_2024_n', (select VALOR from pf where ID = 'DIST_PONTOS_NOVOS_LIQ'),
+  'energia_veiculada_2025_relatorio_integrado_gwh', (select VALOR from pf where ID = 'DIST_GWH_2025'), 'descida_da_energia_veiculada_2025_relatorio_integrado_pct', (select VALOR from pf where ID = 'DIST_GWH_VAR_2025'),
+  'energia_veiculada_2025_pdird_gwh', (select VALOR from pf where ID = 'DIST_GWH_PDIRD'),
+  'taxa_de_penetracao_pct', (select VALOR from pf where ID = 'DIST_PENETRACAO'),
+  'concelho_com_mais_pontos', (select max_by(CONCELHO, PONTOS) from c), 'concelho_com_mais_pontos_n', (select max(PONTOS) from c),
+  'concelho_com_mais_energia', (select max_by(CONCELHO, MWH) from c), 'concelho_com_mais_energia_mwh', (select max(MWH) from c),
+  'peso_nos_pontos_de_entrega_do_pais_pct_calculado', (select round(100 * max(iff(ORD = 'REN Portgás', PONTOS, 0)) / sum(PONTOS), 1) from o),
+  'posicao_entre_os_operadores_por_pontos_n', (select R from o where ORD = 'REN Portgás'), 'operadores_de_distribuicao_n', (select count(*) from o),
+  'operador_com_mais_pontos', (select max_by(ORD, PONTOS) from o),
+  'media_pressao_gwh', (select VALOR from pf where ID = 'DIST_MP_GWH'), 'media_pressao_pontos_n', (select VALOR from pf where ID = 'DIST_MP_PONTOS'),
+  'baixa_pressao_inferior_pontos_n', (select VALOR from pf where ID = 'DIST_BPI_PONTOS'), 'baixa_pressao_inferior_gwh', (select VALOR from pf where ID = 'DIST_BPI_GWH'),
+  'baixa_pressao_superior_gwh', (select VALOR from pf where ID = 'DIST_BPS_GWH')
+), array_construct('CORE.REN_DIST_CONCELHOS', 'CORE.REN_DIST_OPERATORS', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
+-- Distribuição · Rede e ligações
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS),
+k as (select * from CORE.REN_DIST_KPIS),
+o as (select ORD, KM, rank() over (order by KM desc) R from CORE.REN_DIST_OPERATORS)
+select 'distribuicao/rede', object_construct(
+  'ano', 2025, 'extensao_da_rede_2025_km', (select VALOR from pf where ID = 'DIST_KM_2025'),
+  'rede_de_baixa_pressao_km', (select VALOR from pf where ID = 'DIST_KM_BP'), 'rede_de_media_pressao_km', (select VALOR from pf where ID = 'DIST_KM_MP'),
+  'extensao_da_rede_2024_km', (select VALOR from k where CHAVE = 'KM_REDE' and YEAR = 2024),
+  'rede_secundaria_construida_2025_km', (select VALOR from pf where ID = 'DIST_KM_SECUNDARIA_2025'), 'ramais_construidos_2025_km', (select VALOR from pf where ID = 'DIST_KM_RAMAIS_2025'),
+  'ramais_construidos_2025_n', (select VALOR from pf where ID = 'DIST_RAMAIS_2025'), 'ramais_no_fim_de_2025_n', (select VALOR from k where CHAVE = 'RAMAIS' and YEAR = 2025),
+  'novos_pontos_de_abastecimento_2025_n', (select VALOR from pf where ID = 'DIST_PONTOS_NOVOS'),
+  'investimento_pdird_2027_2031_milhoes_eur', (select VALOR from pf where ID = 'DIST_PDIRD_INVESTIMENTO'), 'acrescimo_face_ao_pdird_2024_pct', (select VALOR from pf where ID = 'DIST_PDIRD_ACRESCIMO'),
+  'peso_na_rede_de_distribuicao_do_pais_pct_calculado', (select round(100 * max(iff(ORD = 'REN Portgás', KM, 0)) / sum(KM), 1) from o),
+  'posicao_entre_os_operadores_por_km_n', (select R from o where ORD = 'REN Portgás'),
+  'roturas_2025_n', (select VALOR from k where CHAVE = 'ROTURAS' and YEAR = 2025), 'roturas_2024_n', (select VALOR from k where CHAVE = 'ROTURAS' and YEAR = 2024),
+  'roturas_por_1000_km_2025_n', (select VALOR from k where CHAVE = 'ROTURAS_POR_1000_KM' and YEAR = 2025),
+  'pontos_de_regulacao_e_medida_n', (select VALOR from pf where ID = 'DIST_PRM'), 'ligacoes_a_rede_de_transporte_n', (select VALOR from pf where ID = 'DIST_LIGACOES_RNTG')
+), array_construct('CORE.REN_DIST_KPIS', 'CORE.REN_DIST_OPERATORS', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
+-- Distribuição · Contadores e leituras
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS),
+r as (select ORD, PCT, rank() over (order by PCT desc) R from CORE.REN_DIST_RANKING where INDICADOR = 'LEITURAS_64_DIAS')
+select 'distribuicao/contadores', object_construct(
+  'ano', 2025, 'frequencia_de_leitura_2025_pct', (select VALOR from pf where ID = 'DIST_LEITURAS_PCT'), 'padrao_aplicavel_a_ren_portgas_pct', (select VALOR from pf where ID = 'DIST_LEITURAS_PADRAO'),
+  'intervalo_maximo_entre_leituras_dias', (select VALOR from pf where ID = 'DIST_LEITURAS_REGRA'),
+  'posicao_entre_os_operadores_n', (select R from r where ORD = 'REN Portgás'), 'operadores_n', (select count(*) from r), 'operador_com_melhor_frequencia', (select max_by(ORD, PCT) from r),
+  'leituras_feitas_pela_ren_portgas_n', (select VALOR from pf where ID = 'DIST_LEITURAS_ORD'), 'leituras_comunicadas_por_clientes_n', (select VALOR from pf where ID = 'DIST_LEITURAS_CLIENTES'),
+  'leituras_comunicadas_por_clientes_2024_n', (select N from CORE.REN_DIST_READINGS where INDICADOR = 'LEITURAS_CLIENTES' and YEAR = 2024),
+  'leituras_ate_64_dias_n', (select VALOR from pf where ID = 'DIST_LEITURAS_64'),
+  'contadores_instalados_2025_n', (select VALOR from pf where ID = 'DIST_CONTADORES'), 'contadores_renovados_ao_fim_de_20_anos_segundo_o_relatorio_integrado_n', (select VALOR from pf where ID = 'DIST_CONTADORES_RENOV'),
+  'ciclo_de_vida_dos_contadores_segundo_o_pdird_2026_anos', (select VALOR from pf where ID = 'DIST_VIDA_12'), 'contadores_inteligentes_publicados_texto', 'a REN não publica quantos contadores inteligentes instalou'
+), array_construct('CORE.REN_DIST_RANKING', 'CORE.REN_DIST_READINGS', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
+-- Distribuição · Emergência e assistência
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS),
+k as (select * from CORE.REN_DIST_KPIS),
+r as (select ORD, PCT, rank() over (order by PCT desc) R from CORE.REN_DIST_RANKING where INDICADOR = 'EMERGENCIAS_60_MIN'),
+ct as (select * from CORE.REN_DIST_CONTINUITY where ORD = 'REN Portgás')
+select 'distribuicao/emergencia', object_construct(
+  'ano', 2025, 'emergencias_2025_n', (select VALOR from k where CHAVE = 'EMERGENCIAS' and YEAR = 2025), 'emergencias_2024_n', (select VALOR from k where CHAVE = 'EMERGENCIAS' and YEAR = 2024),
+  'chegada_ate_60_minutos_2025_pct', (select VALOR from pf where ID = 'DIST_EMERG_60_PCT'), 'chegada_ate_60_minutos_no_conjunto_dos_operadores_pct', (select VALOR from pf where ID = 'DIST_EMERG_NACIONAL'),
+  'padrao_da_erse_pct', (select VALOR from pf where ID = 'DIST_EMERG_PADRAO'),
+  'posicao_entre_os_operadores_n', (select R from r where ORD = 'REN Portgás'), 'operadores_n', (select count(*) from r),
+  'tempo_medio_de_resposta_as_emergencias_2025_min', (select VALOR from k where CHAVE = 'TEMPO_EMERGENCIAS' and YEAR = 2025), 'tempo_medio_de_resposta_as_emergencias_2024_min', (select VALOR from k where CHAVE = 'TEMPO_EMERGENCIAS' and YEAR = 2024),
+  'chamadas_para_a_linha_de_emergencia_2025_n', (select VALOR from k where CHAVE = 'CHAMADAS' and YEAR = 2025),
+  'interrupcoes_2025_n', (select VALOR from pf where ID = 'DIST_INTERRUPCOES'), 'clientes_interrompidos_2025_n', (select VALOR from pf where ID = 'DIST_CLIENTES_INTERROMPIDOS'),
+  'interrupcoes_por_1000_clientes_2025_n', (select NAO_CONTROLAVEL_ACIDENTAL from ct where YEAR = 2025 and INDICADOR = 'INTERRUPCOES_POR_1000_CLIENTES'),
+  'minutos_por_interrupcao_2025_min', (select round(NAO_CONTROLAVEL_ACIDENTAL) from ct where YEAR = 2025 and INDICADOR = 'MINUTOS_POR_INTERRUPCAO'),
+  'minutos_por_interrupcao_2024_min', (select round(NAO_CONTROLAVEL_ACIDENTAL) from ct where YEAR = 2024 and INDICADOR = 'MINUTOS_POR_INTERRUPCAO'),
+  'maior_incidente_clientes_n', (select VALOR from pf where ID = 'DIST_INCIDENTE_CLIENTES'), 'maior_incidente_min', (select VALOR from pf where ID = 'DIST_INCIDENTE_MIN'),
+  'maior_incidente_texto', '22 de outubro de 2025, em Paranhos, no Porto',
+  'reclamacoes_2025_n', (select VALOR from pf where ID = 'DIST_RECLAMACOES'), 'reclamacoes_respondidas_no_prazo_n', (select VALOR from pf where ID = 'DIST_RECLAMACOES_PRAZO'),
+  'reclamacoes_2024_n', (select VALOR from pf where ID = 'DIST_RECLAMACOES_2024'), 'prazo_de_resposta_dias_uteis', (select VALOR from pf where ID = 'DIST_RECLAMACOES_LIMITE')
+), array_construct('CORE.REN_DIST_KPIS', 'CORE.REN_DIST_RANKING', 'CORE.REN_DIST_CONTINUITY', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
+-- Gases renováveis · Hidrogénio
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS)
+select 'gases-renovaveis/hidrogenio', object_construct(
+  'limite_na_rede_de_transporte_pct', (select VALOR from pf where ID = 'H2_LIMITE_RNTG'), 'limite_nas_redes_de_distribuicao_pct', (select VALOR from pf where ID = 'H2_LIMITE_RNDG'),
+  'limite_na_mistura_a_injetar_na_distribuicao_pct', (select VALOR from pf where ID = 'H2_TRANSITORIO_RNDG'),
+  'quota_do_regulamento_de_2022_revogado_pct', (select VALOR from pf where ID = 'H2_QUOTA_2022'),
+  'certificacao_transporte_e_carrico_pct', (select VALOR from pf where ID = 'H2_CERT_RNTG'), 'certificacao_distribuicao_ren_portgas_pct', (select VALOR from pf where ID = 'H2_CERT_RNDG'),
+  'custo_de_adaptar_a_10_pct_milhoes_eur', (select VALOR from pf where ID = 'H2_CUSTO_10'),
+  'h2_braga_duracao_meses', (select VALOR from pf where ID = 'H2_BRAGA_DURACAO'), 'h2_braga_mistura_maxima_pct', (select VALOR from pf where ID = 'H2_BRAGA_MISTURA'),
+  'h2_braga_clientes_n', (select VALOR from pf where ID = 'H2_BRAGA_CLIENTES'), 'h2_braga_aprovacao_texto', '24 de junho de 2025',
+  'h2_braga_comissionamento_previsto_texto', 'início de fevereiro de 2026',
+  'h2_braga_inicio_da_injecao_texto', 'nenhuma publicação encontrada confirma o início da injeção',
+  'injecao_de_gas_renovavel_na_ren_portgas_ate_2025_texto', 'nenhuma',
+  'pedidos_de_pronuncia_de_hidrogenio_a_rede_de_transporte_2025_n', (select VALOR from pf where ID = 'PEDIDOS_RNTG_H2'),
+  'pedidos_de_informacao_de_hidrogenio_a_ren_portgas_ate_marco_de_2026_n', (select VALOR from pf where ID = 'PEDIDOS_PORTGAS_H2'),
+  'projetos_de_hidrogenio_do_primeiro_leilao_n', (select VALOR from pf where ID = 'LEILAO_PROJETOS_H2'),
+  'hidrogenio_do_leilao_na_rede_de_transporte_gwh_ano', (select VALOR from pf where ID = 'LEILAO_RNTG_GWH'),
+  'hidrogenio_do_leilao_nas_redes_de_distribuicao_gwh_ano', (select VALOR from pf where ID = 'LEILAO_RNDG_GWH'),
+  'pureza_minima_do_hidrogenio_injetado_pct', (select VALOR from pf where ID = 'QUAL_H2_PUREZA')
+), array_construct('CORE.REN_GAS_PUBLISHED_FACTS', 'CORE.REN_GAS_RENEWABLE_MILESTONES');
+
+-- Gases renováveis · Biometano
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS),
+b as (select * from CORE.REN_DIST_RENOVAVEL_CONCELHOS)
+select 'gases-renovaveis/biometano', object_construct(
+  'peso_nas_entradas_no_sistema_2025_pct', (select VALOR from pf where ID = 'BIO_PESO_2025'), 'primeira_descarga_de_biognl_texto', '4 de novembro de 2025',
+  'pedidos_de_informacao_de_biometano_a_ren_portgas_ate_marco_de_2026_n', (select VALOR from pf where ID = 'PEDIDOS_PORTGAS_BIO'), 'pedidos_de_pronuncia_de_biometano_a_rede_de_transporte_2025_n', (select VALOR from pf where ID = 'PEDIDOS_RNTG_BIO'),
+  'concelhos_com_injecao_projetada_n', (select count(*) from b),
+  'concelho_com_maior_injecao_projetada', (select max_by(CONCELHO, INJECAO_MWH) from b), 'maior_injecao_projetada_mwh', (select max(INJECAO_MWH) from b),
+  'concelho_com_maior_substituicao', (select max_by(CONCELHO, SUBSTITUICAO_PCT) from b), 'maior_substituicao_pct', (select max(SUBSTITUICAO_PCT) from b),
+  'concelho_sem_projeto_em_tramitacao', 'Gondomar',
+  'potencial_2030_twh', (select VALOR from pf where ID = 'PAB_2030_TWH'), 'substituicao_em_2030_pct', (select VALOR from pf where ID = 'PAB_2030_PCT'),
+  'potencial_2040_twh', (select VALOR from pf where ID = 'PAB_2040_TWH'), 'substituicao_em_2040_pct', (select VALOR from pf where ID = 'PAB_2040_PCT'),
+  'potencial_na_area_da_ren_portgas_minimo_pct', (select VALOR from pf where ID = 'BIO_PORTGAS_POTENCIAL'), 'potencial_na_area_da_ren_portgas_maximo_pct', 20,
+  'primeiras_unidades_a_ligar_a_ren_portgas_em_2026_n', (select VALOR from pf where ID = 'BIO_PORTGAS_2026'),
+  'metano_minimo_do_biometano_injetado_pct', (select VALOR from pf where ID = 'QUAL_BIO_CH4')
+), array_construct('CORE.REN_DIST_RENOVAVEL_CONCELHOS', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
+-- Gases renováveis · Qualidade do gás: ERSE's 2025 figures and ENTSOG's daily higher heating value at Sines
+insert into REN_PAGE_FACTS
+with p as (select * from REN_PERIODS),
+pf as (select ID, VALOR from CORE.REN_GAS_PUBLISHED_FACTS),
+g as (select * from CORE.REN_GAS_QUALITY),
+e as (select * from CORE.REN_GAS_ENTSOG_DAILY where DAY > dateadd(day, -365, (select DIA_GAS from p)) and DAY <= (select DIA_GAS from p))
+select 'gases-renovaveis/qualidade', object_construct(
+  'ano', 2025, 'pontos_monitorizados_n', (select count(*) from g),
+  'wobbe_minimo_registado_2025_mj_m3', (select min(WOBBE_MIN) from g), 'wobbe_maximo_registado_2025_mj_m3', (select max(WOBBE_MAX) from g),
+  'wobbe_limite_minimo_mj_m3', (select VALOR from pf where ID = 'QUAL_WOBBE_MIN'), 'wobbe_limite_maximo_mj_m3', (select VALOR from pf where ID = 'QUAL_WOBBE_MAX'),
+  'pcs_minimo_registado_2025_kwh_m3', (select min(PCS_MIN) from g), 'pcs_maximo_registado_2025_kwh_m3', (select max(PCS_MAX) from g),
+  'ponto_com_pcs_mais_alto', (select max_by(PONTO, PCS_MAX) from g),
+  'metano_minimo_na_rede_de_transporte_pct', (select VALOR from pf where ID = 'QUAL_METANO_RNTG_MIN'), 'metano_maximo_na_rede_de_transporte_pct', (select VALOR from pf where ID = 'QUAL_METANO_RNTG_MAX'),
+  'limites_cumpridos_em_2025_texto', 'todos, nos pontos monitorizados',
+  'pcs_sines_365_dias_minimo_kwh_m3', (select round(min(PCS_SINES), 2) from e), 'pcs_sines_365_dias_maximo_kwh_m3', (select round(max(PCS_SINES), 2) from e),
+  'pcs_sines_365_dias_medio_kwh_m3_calculado', (select round(avg(PCS_SINES), 2) from e), 'dias_com_pcs_em_sines_n', (select count(PCS_SINES) from e),
+  'dia_texto', REN_DIA((select DIA_GAS from p))
+), array_construct('CORE.REN_GAS_QUALITY', 'CORE.REN_GAS_ENTSOG_DAILY', 'CORE.REN_GAS_PUBLISHED_FACTS');
+
 -- The readings: a title and two points per page, written from the page's facts only, then checked and rewritten once.
 create or replace table REN_PAGE_PROMPTS as
 select ROUTE, FACTS, SOURCES,
@@ -865,13 +1013,17 @@ select ROUTE, FACTS, SOURCES,
       'A REN opera a rede de transporte de gás e é o Gestor Técnico Global do sistema nacional de gás; só compra ou vende gás nas ações de compensação que equilibram a rede.\n'
     when ROUTE like 'terminal-gnl/%' or ROUTE like 'armazenamento/%' then
       'A REN opera o terminal de GNL de Sines (REN Atlântico) e o armazenamento subterrâneo do Carriço (REN Armazenagem): recebe, guarda e entrega o gás dos agentes de mercado, sem o comprar nem vender.\n'
+    when ROUTE like 'distribuicao/%' then
+      'A REN Portgás opera a rede de distribuição de gás em 29 concelhos dos distritos do Porto, de Braga e de Viana do Castelo: liga os clientes, lê os contadores e responde às emergências; não vende gás.\n'
+    when ROUTE like 'gases-renovaveis/%' then
+      'A REN opera as redes de transporte e de distribuição (REN Portgás) onde o hidrogénio e o biometano podem ser injetados, dentro dos limites que a lei e a ERSE fixam; não produz nem vende estes gases.\n'
     else 'A REN opera as redes de transporte e gere o sistema elétrico; não compra nem vende energia.\n' end ||
   'Regras, sem exceção:\n' ||
   '- Português de Portugal, nunca do Brasil, com a ortografia do Acordo de 1990 (eletricidade, elétrico, ação; nunca electricidade, acção).\n' ||
   '- Cada número que escreveres tem de ser igual a um valor dos factos, com a mesma precisão. Não calcules diferenças, rácios nem percentagens novas.\n' ||
-  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3): o facto 45007 escreve-se 45 007 e 9686.6 escreve-se 9 686,6. Unidades: GWh, GWh/d, MW, MWh, MVA, km, €/MWh, %, minutos, m3, Mm3, M€. Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir; uma hora do dia que nos factos é um número inteiro (11) escreve-se 11h.\n' ||
+  '- Números como em Portugal: vírgula decimal e espaço nos milhares em todos os números de 4 ou mais algarismos que não sejam anos (3 099; 10 265; 98,3): o facto 45007 escreve-se 45 007 e 9686.6 escreve-se 9 686,6. Unidades: GWh, GWh/d, GWh/ano, MW, MWh, MVA, km, €/MWh, %, minutos, m3, Mm3, M€, kWh/m3(n), MJ/m3(n). Escreve sempre €/MWh. Não acrescentes zeros à direita. Horas como 19:45, sem «h» a seguir; uma hora do dia que nos factos é um número inteiro (11) escreve-se 11h.\n' ||
   '- Copia cada número exatamente como está nos factos, sem arredondar (169,16 e não 169,2) e sem fazer contas: somas, diferenças e médias que não estejam nos factos não podem aparecer.\n' ||
-  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _gwh_d é GWh/d, _mva é MVA, _min é minutos, _eur_mwh é €/MWh, _m3 é m3, _mm3 é Mm3, _milhoes_eur é M€; _n é um número de navios, cisternas, dias ou cavidades): nunca a troques. Os factos terminados em _texto escrevem-se como estão (horas como 20:38:53).\n' ||
+  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _gwh_d é GWh/d, _mva é MVA, _min é minutos, _eur_mwh é €/MWh, _m3 é m3, _mm3 é Mm3, _milhoes_eur é M€, _gwh_ano é GWh por ano, _kwh_m3 é kWh/m3(n), _mj_m3 é MJ/m3(n), _meses é meses, _anos é anos, _dias_uteis é dias úteis; _n é um número de navios, cisternas, dias, cavidades, clientes, pedidos, leituras ou operadores): nunca a troques. Os factos terminados em _texto escrevem-se como estão (horas como 20:38:53).\n' ||
   '- Usa cada facto com o significado do seu nome: um valor de potência instalada não é um crescimento, a ponta de uma linha não é a ponta do consumo, uma média não é um máximo.\n' ||
   '- ' || case ROUTE
       when 'operacao-eletrica/balanco-diario' then 'Cada ponta é o máximo dessa linha no dia, à sua própria hora; só a ponta do consumo é a ponta do sistema. Usa os nomes das linhas do balanço da REN: hídrica (não hidráulica), eólica, solar, bombagem, saldo importador.'
@@ -894,6 +1046,13 @@ select ROUTE, FACTS, SOURCES,
       when 'terminal-gnl/cisternas' then 'As cisternas do ano vão de janeiro ao último mês que a REN fechou; uma variação do ano é face ao mesmo período do ano anterior: escreve «face ao mesmo período de» e o ano anterior. Para 2025, os Dados Técnicos e a ERSE dão um número de cisternas e o Relatório Integrado outro: se falares de 2025, dá os dois. A carga média por cisterna é um cálculo nosso. Os tempos e os atrasos de enchimento são os que a ERSE publica para 2025.'
       when 'armazenamento/existencias' then 'A percentagem do Data Hub divide as existências pela capacidade disponível para fins comerciais (definição da ERSE), não pela capacidade das seis cavidades: acima de 100% é acima da capacidade comercial. Quando escreveres uma percentagem de existências, diz «da capacidade comercial». Não compares as existências com a capacidade das cavidades: o PDIRG e o Relatório Integrado dão valores diferentes para ela. A meta europeia é de enchimento a 1 de novembro.'
       when 'armazenamento/injecao-extracao' then 'A injeção é o gás que entra nas cavidades, vindo da rede de transporte; a extração é o que sai para a rede. A capacidade de extração disponível para fins comerciais e a técnica são diferentes: diz qual usas. Os totais do ano vão de janeiro ao último mês que a REN fechou; uma variação do ano é face ao mesmo período do ano anterior: escreve «face ao mesmo período de» e o ano anterior.'
+      when 'distribuicao/clientes' then 'Os valores são de 2025, de documentos publicados. A energia de 2025 não é a mesma no Relatório Integrado e no PDIRD: se usares uma, diz de qual é. O peso no país e a posição entre os operadores comparam a REN Portgás com os onze operadores de distribuição da ERSE, pelos pontos de entrega: diz que a posição é pelos pontos; o peso é um cálculo nosso. O aumento de pontos é líquido, não o número de pontos novos ligados: escreve «mais N pontos do que no fim de 2024».'
+      when 'distribuicao/rede' then 'Os valores são de 2025. A extensão da rede inclui os ramais; o PDIRD dá outra extensão, sem ramais. O investimento do PDIRD é previsto para 2027 a 2031, não gasto. O peso no país é um cálculo nosso.'
+      when 'distribuicao/contadores' then 'A frequência de leitura é a percentagem de leituras feitas até 64 dias depois da anterior, para clientes até 10 000 m3 por ano; o padrão aplicável à REN Portgás é de 98%. A renovação ao fim de 20 anos é a do Relatório Integrado e o ciclo de vida de 12 anos é o do PDIRD 2026, e os dois documentos não coincidem: não os ponhas na mesma frase e, se deres o ciclo de vida, diz que é do PDIRD 2026. Os contadores instalados em 2025 são os que a REN Portgás instalou nesse ano, não o total da rede: escreve «instalou em 2025 cerca de», e «cerca de» também para os renovados. A REN não publica quantos contadores inteligentes instalou: não dês um número para eles.'
+      when 'distribuicao/emergencia' then 'A chegada até 60 minutos é a percentagem de emergências em que a REN Portgás chegou ao local em 60 minutos; a ERSE exige 85%: põe os 85% junto da percentagem, não do tempo, e escreve «até 60 minutos», não «em menos de uma hora». O tempo médio de resposta é uma média, não o tempo de todas as emergências: escreve «com um tempo médio de resposta de», não «respondeu a N emergências em». O tempo médio de resposta é o das emergências, não o das interrupções nem o das reclamações, que têm um prazo de resposta em dias úteis: não o ponhas na frase das interrupções. A chegada no conjunto dos operadores é o valor global da ERSE, não uma média: escreve «no conjunto dos operadores». As interrupções e o maior incidente são de 2025. Não atribuas causas que os factos não dão.'
+      when 'gases-renovaveis/hidrogenio' then 'Os limites de hidrogénio são limites técnicos fixados pelos regulamentos das redes de 2025, não metas: quem os fixa são os regulamentos, não as redes, e o de 20% em volume aplica-se a todas as redes de distribuição, não só à da REN Portgás. Não digas que uma rede está preparada ou pronta: diz o limite e, à parte, a certificação. Os pedidos à rede de transporte são pedidos de pronúncia de 2025, que a DGEG enviou ao operador da rede; os da REN Portgás são pedidos de informação, contados até março de 2026: se deres uns e outros, diz o tipo e a data de cada um. O H2 Braga é um projeto-piloto aprovado pela ERSE, com comissionamento previsto, mas nenhuma publicação confirma que a injeção começou: não digas que começou. Nenhum pedido é uma ligação feita. Até 2025 não houve injeção de gás renovável na rede da REN Portgás.'
+      when 'gases-renovaveis/biometano' then 'Os pedidos à rede de transporte são pedidos de pronúncia de 2025; os da REN Portgás são pedidos de informação contados até março de 2026: não os somes nem os ponhas sob o mesmo ano, e escreve «em 2025» para os pedidos de pronúncia e «até março de 2026» para os de informação. A injeção por concelho é uma projeção do PDIRD 2026, não gás injetado. Os 0,01% de 2025 são BioGNL entregue numa unidade autónoma de gás, não injetado nas redes da REN. Os valores do plano para 2030 e 2040 são potenciais do Plano de Ação para o Biometano, não metas vinculativas.'
+      when 'gases-renovaveis/qualidade' then 'Os valores de 2025 são da ERSE, nos dez pontos monitorizados da rede de transporte; o poder calorífico dos últimos 365 dias em Sines é da ENTSOG. O índice de Wobbe tem limites regulamentares; o poder calorífico não tem: não digas que cumpre um limite.'
       when 'armazenamento/cavidades' then 'As capacidades por cavidade são as do PDIRG 2026-2035, no fim de 2024. As duas novas cavidades estão previstas, não decididas: dependem da decisão do Concedente. O investimento é a custos diretos externos e não inclui o cushion gas. A capacidade total não é a mesma no PDIRG e no Relatório Integrado: se a usares, dá as duas.'
       else '' end || '\n' ||
   '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro. Não escrevas «o mais alto», «o mais baixo», «recorde» ou «máximo» sem um facto com máximo, mínimo ou recorde no nome que o diga.\n' ||
@@ -1143,6 +1302,38 @@ from CORE.REN_GAS_NETWORK_YEARLY;
 create or replace view REN_V_ARM_CAVIDADES as
 select CAVIDADE, GWH CAPACIDADE_GWH from CORE.REN_ARM_CAVITIES;
 
+create or replace view REN_V_DIST_CONCELHOS as
+select CONCELHO, DISTRITO, YEAR ANO, PONTOS PONTOS_DE_ABASTECIMENTO, MWH ENERGIA_VEICULADA_MWH, KM_BP KM_REDE_SECUNDARIA_BP, INVESTIMENTO_KEUR
+from CORE.REN_DIST_CONCELHOS;
+
+create or replace view REN_V_DIST_OPERADORES as
+select ORD OPERADOR, PONTOS PONTOS_DE_ENTREGA_2025, PONTOS_2024 PONTOS_DE_ENTREGA_2024, KM KM_REDE_2025, KM_2024 KM_REDE_2024 from CORE.REN_DIST_OPERATORS;
+
+create or replace view REN_V_DIST_INDICADORES as
+select INDICADOR, YEAR ANO, VALOR, UNIDADE from CORE.REN_DIST_KPIS;
+
+-- One row per operator, year, indicator and type of interruption, as ERSE prints them: minutes per interruption cannot be
+-- added across types (each is an average over its own interruptions), so the view keeps the types apart.
+create or replace view REN_V_DIST_CONTINUIDADE as
+select ORD OPERADOR, YEAR ANO, INDICADOR, TIPO, VALOR from CORE.REN_DIST_CONTINUITY
+unpivot (VALOR for TIPO in (NAO_CONTROLAVEL_ACIDENTAL, NAO_CONTROLAVEL_PREVISTA, CONTROLAVEL_ACIDENTAL, CONTROLAVEL_PREVISTA_RENOVACAO, CONTROLAVEL_PREVISTA_OUTRAS))
+where VALOR > 0;
+
+-- The daily higher heating value ENTSOG publishes at the entry points (kWh/m3(n)); a point has a value on the days gas
+-- enters through it.
+create or replace view REN_V_GAS_PCS_DIARIO as
+select DAY DIA, PCS_SINES PCS_SINES_KWH_M3, PCS_VIP_ENTRADA PCS_VIP_IBERICO_KWH_M3, PCS_CARRICO PCS_CARRICO_KWH_M3 from CORE.REN_GAS_ENTSOG_DAILY
+where PCS_SINES is not null or PCS_VIP_ENTRADA is not null or PCS_CARRICO is not null;
+
+create or replace view REN_V_DIST_RANKING as
+select ORD OPERADOR, INDICADOR, PCT, PADRAO, CUMPRE from CORE.REN_DIST_RANKING;
+
+create or replace view REN_V_GAS_QUALIDADE as
+select PONTO, PCS_MIN, PCS_MEDIANA, PCS_MAX, WOBBE_MIN, WOBBE_MAX, DENSIDADE_MIN, DENSIDADE_MAX from CORE.REN_GAS_QUALITY;
+
+create or replace view REN_V_GAS_RENOVAVEL_CONCELHOS as
+select CONCELHO, INJECAO_MWH INJECAO_PROJETADA_MWH, CONSUMO_MWH, SUBSTITUICAO_PCT from CORE.REN_DIST_RENOVAVEL_CONCELHOS;
+
 create or replace view REN_V_GAS_MERCADO as
 select MONTH MES, PT_EUR_MWH PRECO_GAS_PT, ES_EUR_MWH PRECO_GAS_ES, ELEC_PT_EUR_MWH PRECO_ELETRICIDADE_PT, TOTAL_MWH NEGOCIADO_PT_MWH,
   DIARIO_MWH, INTRADIARIO_MWH, FIM_DE_SEMANA_MWH, CAP_IMPORTACAO_GWH, CAP_EXPORTACAO_GWH
@@ -1204,7 +1395,15 @@ create or replace semantic view REN_INSIGHTS_SV
     armm as REN_V_ARM_MENSAL primary key (MES) comment = 'Armazenamento subterrâneo do Carriço por mês desde 2010, do quadro mensal da REN: injeção, extração e existências no fim do mês (GWh, e em % da capacidade disponível para fins comerciais)',
     armd as REN_V_ARM_DIARIO primary key (DIA) comment = 'Armazenamento do Carriço por dia desde 2010: injeção e extração (GWh) e existências (GWh, e em % da capacidade disponível para fins comerciais, 3 570 GWh segundo a ERSE)',
     infra as REN_V_GAS_INFRAESTRUTURA primary key (ANO) comment = 'Infraestrutura de gás da REN no fim de cada ano desde 2010, do quadro da rede do Data Hub: km de gasoduto, tanques e capacidade de GNL, regaseificação, maior navio, enchimento de cisternas, cavidades e capacidade de armazenamento',
-    cavid as REN_V_ARM_CAVIDADES primary key (CAVIDADE) comment = 'Capacidade de cada uma das seis cavidades do Carriço no fim de 2024, GWh (PDIRG 2026-2035)'
+    cavid as REN_V_ARM_CAVIDADES primary key (CAVIDADE) comment = 'Capacidade de cada uma das seis cavidades do Carriço no fim de 2024, GWh (PDIRG 2026-2035)',
+    dconc as REN_V_DIST_CONCELHOS primary key (CONCELHO, ANO) comment = 'Os 29 concelhos da REN Portgás, 2022 a 2025 (PDIRD 2026, Anexo 1): pontos de abastecimento e energia veiculada (MWh); em 2025 também km de rede secundária de baixa pressão e investimento (k€)',
+    dop as REN_V_DIST_OPERADORES primary key (OPERADOR) comment = 'Os onze operadores das redes de distribuição de gás no fim de 2025 e de 2024 (ERSE): pontos de entrega e km de rede',
+    dind as REN_V_DIST_INDICADORES primary key (INDICADOR, ANO) comment = 'Indicadores da REN Portgás de 2021 a 2025 (Relatório Integrado 2025): gás veiculado, km de rede, ramais, pontos de abastecimento, chamadas e intervenções de emergência, tempos de resposta e roturas',
+    dcont as REN_V_DIST_CONTINUIDADE primary key (OPERADOR, ANO, INDICADOR, TIPO) comment = 'Continuidade de serviço de cada operador de distribuição, 2022 a 2025 (ERSE), por tipo de interrupção: interrupções por 1 000 clientes, minutos por cliente e minutos por interrupção. Os minutos por interrupção de tipos diferentes não se somam',
+    gpcs as REN_V_GAS_PCS_DIARIO primary key (DIA) comment = 'Poder calorífico superior de cada dia nos pontos de entrada (ENTSOG), kWh/m3(n): Sines (terminal de GNL), VIP Ibérico e Carriço; um ponto só tem valor nos dias em que entra gás por ele',
+    drank as REN_V_DIST_RANKING primary key (OPERADOR, INDICADOR) comment = 'Os onze operadores de distribuição em 2025 (ERSE): % de leituras até 64 dias e % de emergências com chegada ao local até 60 minutos, o padrão aplicável quando publicado e se o operador o cumpre',
+    gqual as REN_V_GAS_QUALIDADE primary key (PONTO) comment = 'Qualidade do gás nos dez pontos monitorizados da rede de transporte em 2025 (ERSE): poder calorífico superior (kWh/m3(n)), índice de Wobbe (MJ/m3(n)) e densidade relativa',
+    grenc as REN_V_GAS_RENOVAVEL_CONCELHOS primary key (CONCELHO) comment = 'Injeção de gases renováveis projetada pelo PDIRD 2026 em oito concelhos da REN Portgás: MWh por ano, consumo do concelho e % substituída'
   )
   facts (
     elec.consumo_f as CONSUMO_GWH, elec.corrigido_f as CONSUMO_CORRIGIDO_GWH, elec.hidrica_f as HIDRICA_GWH, elec.eolica_f as EOLICA_GWH,
@@ -1269,7 +1468,13 @@ create or replace semantic view REN_INSIGHTS_SV
     armd.ad_inj_f as INJECAO_GWH, armd.ad_ext_f as EXTRACAO_GWH, armd.ad_exist_f as EXISTENCIAS_GWH, armd.ad_pct_f as EXISTENCIAS_PCT_CAPACIDADE_COMERCIAL,
     infra.if_km_f as KM_GASODUTO, infra.if_tanques_f as TANQUES_GNL, infra.if_gnlm3_f as CAPACIDADE_TANQUES_M3, infra.if_navio_f as MAIOR_NAVIO_M3,
     infra.if_cav_f as CAVIDADES, infra.if_armm3_f as CAPACIDADE_ARMAZENAMENTO_MM3,
-    cavid.cv_gwh_f as CAPACIDADE_GWH
+    cavid.cv_gwh_f as CAPACIDADE_GWH,
+    dconc.dc_pontos_f as PONTOS_DE_ABASTECIMENTO, dconc.dc_mwh_f as ENERGIA_VEICULADA_MWH, dconc.dc_km_f as KM_REDE_SECUNDARIA_BP, dconc.dc_inv_f as INVESTIMENTO_KEUR,
+    dop.do_pontos_f as PONTOS_DE_ENTREGA_2025, dop.do_pontos24_f as PONTOS_DE_ENTREGA_2024, dop.do_km_f as KM_REDE_2025, dop.do_km24_f as KM_REDE_2024,
+    dind.di_valor_f as VALOR, dcont.dt_valor_f as VALOR, drank.dr_pct_f as PCT, drank.dr_padrao_f as PADRAO,
+    gpcs.gp_sines_f as PCS_SINES_KWH_M3, gpcs.gp_vip_f as PCS_VIP_IBERICO_KWH_M3, gpcs.gp_car_f as PCS_CARRICO_KWH_M3,
+    gqual.gq_pcsmin_f as PCS_MIN, gqual.gq_pcsmed_f as PCS_MEDIANA, gqual.gq_pcsmax_f as PCS_MAX, gqual.gq_wmin_f as WOBBE_MIN, gqual.gq_wmax_f as WOBBE_MAX,
+    grenc.gr_inj_f as INJECAO_PROJETADA_MWH, grenc.gr_cons_f as CONSUMO_MWH, grenc.gr_pct_f as SUBSTITUICAO_PCT
   )
   dimensions (
     elec.dia as DIA comment = 'Dia de operação',
@@ -1344,7 +1549,17 @@ create or replace semantic view REN_INSIGHTS_SV
     armm.am_mes as MES comment = 'Primeiro dia do mês',
     armd.ad_dia as DIA comment = 'Dia de gás',
     infra.if_ano as ANO comment = 'Fim do ano',
-    cavid.cv_nome as CAVIDADE comment = 'Cavidade do Carriço (TGC-1S, TGC-2, RENC-3 a RENC-6)'
+    cavid.cv_nome as CAVIDADE comment = 'Cavidade do Carriço (TGC-1S, TGC-2, RENC-3 a RENC-6)',
+    dconc.dc_concelho as CONCELHO, dconc.dc_distrito as DISTRITO, dconc.dc_ano as ANO,
+    dop.do_operador as OPERADOR comment = 'Operador da rede de distribuição (REN Portgás e os outros dez)',
+    dind.di_indicador as INDICADOR comment = 'Indicador da REN Portgás no Relatório Integrado', dind.di_ano as ANO, dind.di_unidade as UNIDADE,
+    dcont.dt_operador as OPERADOR, dcont.dt_ano as ANO, dcont.dt_indicador as INDICADOR comment = 'INTERRUPCOES_POR_1000_CLIENTES, MINUTOS_POR_CLIENTE ou MINUTOS_POR_INTERRUPCAO',
+    dcont.dt_tipo as TIPO comment = 'Tipo de interrupção: NAO_CONTROLAVEL_ACIDENTAL (danos de terceiros, casos fortuitos), NAO_CONTROLAVEL_PREVISTA, CONTROLAVEL_ACIDENTAL, CONTROLAVEL_PREVISTA_RENOVACAO ou CONTROLAVEL_PREVISTA_OUTRAS',
+    gpcs.gp_dia as DIA comment = 'Dia de gás',
+    drank.dr_operador as OPERADOR, drank.dr_indicador as INDICADOR comment = 'LEITURAS_64_DIAS ou EMERGENCIAS_60_MIN',
+    drank.dr_cumpre as CUMPRE comment = 'Se o operador cumpre o padrão aplicável, segundo a ERSE',
+    gqual.gq_ponto as PONTO comment = 'Ponto monitorizado da rede de transporte',
+    grenc.gr_concelho as CONCELHO
   )
   metrics (
     elec.consumo_total as sum(elec.consumo_f) comment = 'Consumo de eletricidade no período, GWh',
@@ -1475,7 +1690,20 @@ create or replace semantic view REN_INSIGHTS_SV
     armd.ad_existencias as max(armd.ad_exist_f) comment = 'Existências no Carriço, GWh (filtre um dia; max dá o máximo do período)',
     armd.ad_pct as max(armd.ad_pct_f) comment = 'Existências em % da capacidade disponível para fins comerciais (filtre um dia)',
     infra.if_cavidades as max(infra.if_cav_f) comment = 'Cavidades do Carriço no fim do ano (filtre um ano)',
-    cavid.cv_capacidade as sum(cavid.cv_gwh_f) comment = 'Capacidade de armazenamento, GWh'
+    cavid.cv_capacidade as sum(cavid.cv_gwh_f) comment = 'Capacidade de armazenamento, GWh',
+    dconc.dc_pontos as sum(dconc.dc_pontos_f) comment = 'Pontos de abastecimento (filtre um ano)', dconc.dc_energia as sum(dconc.dc_mwh_f) comment = 'Energia veiculada, MWh (filtre um ano)',
+    dop.do_pontos as sum(dop.do_pontos_f) comment = 'Pontos de entrega no fim de 2025', dop.do_km as sum(dop.do_km_f) comment = 'km de rede no fim de 2025',
+    dind.di_valor as max(dind.di_valor_f) comment = 'Valor do indicador (filtre um INDICADOR e um ANO)',
+    dcont.dt_valor as max(dcont.dt_valor_f) comment = 'Valor do indicador de continuidade (filtre OPERADOR, ANO, INDICADOR e TIPO)',
+    gpcs.gp_sines_min as min(gpcs.gp_sines_f) comment = 'Poder calorífico superior mínimo em Sines no período, kWh/m3(n)',
+    gpcs.gp_sines_max as max(gpcs.gp_sines_f) comment = 'Poder calorífico superior máximo em Sines no período, kWh/m3(n)',
+    gpcs.gp_sines_media as avg(gpcs.gp_sines_f) comment = 'Poder calorífico superior médio em Sines no período, kWh/m3(n)',
+    gpcs.gp_dias_sines as count(gpcs.gp_sines_f) comment = 'Dias com valor em Sines',
+    drank.dr_pct as max(drank.dr_pct_f) comment = 'Percentagem do indicador (filtre OPERADOR e INDICADOR)',
+    drank.dr_padrao as max(drank.dr_padrao_f) comment = 'Padrão aplicável ao operador, %, quando publicado: nas leituras 98% ou 96% conforme os contadores dentro das instalações dos clientes, nas emergências 85%',
+    gqual.gq_pcs_max as max(gqual.gq_pcsmax_f) comment = 'Poder calorífico superior máximo, kWh/m3(n)', gqual.gq_wobbe_max as max(gqual.gq_wmax_f) comment = 'Índice de Wobbe máximo, MJ/m3(n)',
+    gqual.gq_wobbe_min as min(gqual.gq_wmin_f) comment = 'Índice de Wobbe mínimo, MJ/m3(n)',
+    grenc.gr_injecao as sum(grenc.gr_inj_f) comment = 'Injeção projetada, MWh por ano (projeção do PDIRD, não gás injetado)'
   )
   comment = 'REN Insights: dados públicos do Data Hub REN (eletricidade, mercado e gás), previsões Snowflake ML e alertas dos agentes';
 
@@ -1489,7 +1717,7 @@ create or replace agent REN_INSIGHTS_AGENT
     orchestration: auto
   instructions:
     response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia (no gás, como Gestor Técnico Global, só compra e vende nas ações de compensação que equilibram a rede). Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
-    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. No gás, o dia de gás vai das 5h às 5h do dia seguinte e as horas são as do início de cada hora; a energia é em GWh e a hora de maior consumo em MW. Para entradas e saídas da rede de transporte usa o balanço diário ou mensal do gás; para a hora de maior consumo e o peso de cada segmento numa hora usa a tabela horária do gás. O dia de maior consumo de gás segue a definição da REN: consumo menos as UAG, abastecidas por camião. Na origem do aprovisionamento, Interligações Espanha é só o saldo importador diário: quando não aparece, não digas que não entrou gás de Espanha; o gás que entrou de Espanha está no balanço da rede de transporte. A sensibilidade do gás à temperatura e o peso de Sines nas entradas são cálculos nossos: diz que são calculados. Os preços do gás são do mercado diário do MIBGAS publicados pela REN; o volume negociado é da zona portuguesa do MIBGAS. Os valores de 2025 publicados nos relatórios da REN estão nos factos publicados (tema Gás); quando dois documentos diferem, diz os dois. A percentagem de existências do Carriço é da capacidade disponível para fins comerciais (3 570 GWh, segundo a ERSE), não da capacidade das cavidades; não digas se uma percentagem acima de 100% fica abaixo ou acima da capacidade física, porque os documentos dão valores diferentes para ela. O gás armazenado no Carriço e no terminal é dos agentes de mercado, não da REN. A percentagem de existências de GNL em Sines é a que a REN publica, sobre uma referência que não indica: escreve «segundo o Data Hub» e nunca «da capacidade». Não digas que algo cresce, diminui ou é «cada vez mais» sem comparar pelo menos dois períodos nos dados, incluindo o ano corrente. Quando um valor publicado não tem número, a informação está na sua citação: usa-a. Para navios, cisternas e existências de GNL por mês usa o quadro mensal do terminal; para a origem do GNL descarregado, a origem do GNL por mês. Para um total do terminal ou do Carriço de janeiro até um mês, usa o acumulado do ano que a REN publica nesse mês (e o do mesmo mês do ano anterior), não a soma dos meses: é o valor que a página mostra. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
+    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. No gás, o dia de gás vai das 5h às 5h do dia seguinte e as horas são as do início de cada hora; a energia é em GWh e a hora de maior consumo em MW. Para entradas e saídas da rede de transporte usa o balanço diário ou mensal do gás; para a hora de maior consumo e o peso de cada segmento numa hora usa a tabela horária do gás. O dia de maior consumo de gás segue a definição da REN: consumo menos as UAG, abastecidas por camião. Na origem do aprovisionamento, Interligações Espanha é só o saldo importador diário: quando não aparece, não digas que não entrou gás de Espanha; o gás que entrou de Espanha está no balanço da rede de transporte. A sensibilidade do gás à temperatura e o peso de Sines nas entradas são cálculos nossos: diz que são calculados. Os preços do gás são do mercado diário do MIBGAS publicados pela REN; o volume negociado é da zona portuguesa do MIBGAS. Os valores de 2025 publicados nos relatórios da REN estão nos factos publicados (tema Gás); quando dois documentos diferem, diz os dois. A percentagem de existências do Carriço é da capacidade disponível para fins comerciais (3 570 GWh, segundo a ERSE), não da capacidade das cavidades; não digas se uma percentagem acima de 100% fica abaixo ou acima da capacidade física, porque os documentos dão valores diferentes para ela. O gás armazenado no Carriço e no terminal é dos agentes de mercado, não da REN. A percentagem de existências de GNL em Sines é a que a REN publica, sobre uma referência que não indica: escreve «segundo o Data Hub» e nunca «da capacidade». Não digas que algo cresce, diminui ou é «cada vez mais» sem comparar pelo menos dois períodos nos dados, incluindo o ano corrente. Quando um valor publicado não tem número, a informação está na sua citação: usa-a. Sobre a REN Portgás: os pedidos de gases renováveis são pedidos de informação ou de pronúncia, não ligações; a injeção por concelho é uma projeção do PDIRD; até 2025 não houve injeção de gás renovável na sua rede, e nenhuma publicação confirma o início da injeção no H2 Braga. Os limites de hidrogénio (10% no transporte, 20% em volume na distribuição) são limites técnicos dos regulamentos de 2025, não metas. Não digas que um concelho é industrial, residencial ou de outro tipo nem expliques porque consome mais ou menos: os dados por concelho só têm pontos de abastecimento e energia. O que a REN Portgás construiu num ano (rede secundária e ramais) está nos valores publicados: usa-os e não o calcules pela diferença dos totais. No ranking dos operadores da ERSE, o padrão aplicável e se cada operador o cumpre estão no próprio ranking: nas leituras o padrão é de 98% para os operadores com menos de 15% dos contadores dentro das instalações dos clientes e de 96% para os outros, e nas emergências é de 85%. Para a continuidade de serviço, os minutos por interrupção de cada tipo não se somam: usa o tipo NAO_CONTROLAVEL_ACIDENTAL quando é o único com valor e diz o tipo. O «Terminal Atlântico» da ERSE é o terminal de GNL de Sines. O poder calorífico de cada dia nos pontos de entrada está no poder calorífico diário (ENTSOG). Para navios, cisternas e existências de GNL por mês usa o quadro mensal do terminal; para a origem do GNL descarregado, a origem do GNL por mês. Para um total do terminal ou do Carriço de janeiro até um mês, usa o acumulado do ano que a REN publica nesse mês (e o do mesmo mês do ano anterior), não a soma dos meses: é o valor que a página mostra. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
       - question: "Quantos dias de cobertura tem o GNL em Sines?"

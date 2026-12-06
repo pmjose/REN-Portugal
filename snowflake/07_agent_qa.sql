@@ -10,19 +10,19 @@ create or replace table REN_AGENT_QUESTIONS as
 with f as (select FACTS from REN_FACTS where SCOPE = 'hoje'),
 p as (select * from REN_PERIODS),
 d as (
-  select REN_DIA((select DIA from p)) DIA, REN_DIA((select DIA_PRECOS from p)) DIA_PRECOS,
+  select REN_DIA((select DIA from p)) DIA, REN_DIA((select DIA_GAS from p)) DIA_GAS, REN_DIA((select DIA_PRECOS from p)) DIA_PRECOS,
     REN_DIA(dateadd(day, 1, (select DIA from p))) D1, REN_DIA(dateadd(day, 7, (select DIA from p))) D7,
     get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month((select MES from p)) - 1)::string MES,
     year((select MES from p)) ANO, year((select MES from p)) - 1 ANO1,
     REN_MES_TEXTO((select MES from p)) MES_TEXTO, REN_MES_TEXTO(dateadd(year, -1, (select MES from p))) MES1_TEXTO
 )
 select ROUTE, ORD, CHART, QUESTION from (
-  select 'inicio' ROUTE, 1 ORD, null::string CHART, 'Resume o estado do sistema elétrico e do gás a ' || DIA || ' em quatro números.' QUESTION from d
+  select 'inicio' ROUTE, 1 ORD, null::string CHART, 'Resume o estado do sistema elétrico' || iff(DIA = DIA_GAS, ' e do gás a ' || DIA, ' a ' || DIA || ' e do gás a ' || DIA_GAS) || ' em quatro números.' QUESTION from d
   union all select 'inicio', 2, null, 'Qual é o erro de previsão dos modelos Snowflake ML em uso e com quantos dias foram treinados?' from d
   union all select 'cockpit/hoje', 1, 'mix', 'Qual foi a quota renovável no abastecimento a ' || DIA || ' e que fontes a asseguraram?' from d
   union all select 'cockpit/hoje', 2, 'precos', 'Como compara o preço médio do mercado diário para ' || DIA_PRECOS || ' com a média dos 30 dias anteriores?' from d
   union all select 'cockpit/hoje', 3, 'previsao', 'Qual é o consumo de eletricidade previsto entre ' || D1 || ' e ' || D7 || ' e em que dia é o pico?' from d
-  union all select 'cockpit/hoje', 4, 'gas', 'Quantos dias de cobertura tinha o GNL em Sines a ' || DIA || ' e quanto foi descarregado de navios nos 7 dias anteriores?' from d
+  union all select 'cockpit/hoje', 4, 'gas', 'Quantos dias de cobertura tinha o GNL em Sines a ' || DIA_GAS || ' e quanto trouxe a última descarga de navios?' from d
   union all select 'cockpit/mes', 1, 'mix-mes', 'Qual foi a quota renovável no abastecimento em ' || MES || ' de ' || ANO || ' e como compara com ' || MES || ' de ' || ANO1 || '?' from d
   union all select 'cockpit/mes', 2, null, 'Que fonte renovável mais cresceu em ' || MES || ' de ' || ANO || ' face a ' || MES || ' de ' || ANO1 || '?' from d
   union all select 'cockpit/mes', 3, 'precos-mes', 'Qual foi o preço médio do mercado diário em ' || MES || ' de ' || ANO || ' e em que percentagem do tempo houve separação de mercado com Espanha?' from d
@@ -69,8 +69,8 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'rede-transporte/capacidade', 1, 'atribuivel', 'Quanta capacidade de injeção na RNT ainda pode ser atribuída e de onde vem?' from d
   union all select 'rede-transporte/capacidade', 2, 'comprometida', 'Que instalações da RNT têm mais capacidade comprometida com nova produção que ainda não está ligada?' from d
   -- Gás · Gestão do sistema de gás
-  union all select 'sistema-gas/balanco-diario', 1, 'entradas-saidas', 'De onde veio o gás que entrou na rede de transporte a ' || DIA || ' e para onde saiu?' from d
-  union all select 'sistema-gas/balanco-diario', 2, 'horas-gas', 'A que hora foi o maior consumo de gás a ' || DIA || ' e quanto pesou a produção de eletricidade nessa hora?' from d
+  union all select 'sistema-gas/balanco-diario', 1, 'entradas-saidas', 'De onde veio o gás que entrou na rede de transporte a ' || DIA_GAS || ' e para onde saiu?' from d
+  union all select 'sistema-gas/balanco-diario', 2, 'horas-gas', 'A que hora foi o maior consumo de gás a ' || DIA_GAS || ' e quanto pesou a produção de eletricidade nessa hora?' from d
   union all select 'sistema-gas/balanco-mensal', 1, 'balanco-gas-mes', 'Quanto gás saiu para Espanha em ' || MES_TEXTO || ' e como compara com ' || MES1_TEXTO || '?' from d
   union all select 'sistema-gas/balanco-mensal', 2, 'origem-gas', 'Qual foi a origem do aprovisionamento de gás em ' || MES_TEXTO || ' e quanto pesou Espanha em janeiro de 2010?' from d
   union all select 'sistema-gas/consumo', 1, 'anual-gas', 'Qual foi o ano de maior consumo de gás desde 2010 e quanto se consumiu em 2025?' from d
@@ -92,6 +92,22 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'armazenamento/injecao-extracao', 2, 'saldo-arm', 'Qual foi o dia de maior extração do Carriço em ' || ANO || ' e como compara com a capacidade de extração?' from d
   union all select 'armazenamento/cavidades', 1, 'cavidades', 'Qual é a maior cavidade do Carriço e quanto gás armazenam as seis no total?' from d
   union all select 'armazenamento/cavidades', 2, 'cavidades-historia', 'Quando passou o Carriço de três para seis cavidades e o que está previsto a seguir?' from d
+  -- Gás · Distribuição (REN Portgás), from the 2025 publications
+  union all select 'distribuicao/clientes', 1, 'mapa-concelhos', 'Quais são os concelhos da REN Portgás com mais pontos de abastecimento e com mais energia veiculada em 2025?' from d
+  union all select 'distribuicao/clientes', 2, 'operadores', 'Que peso tem a REN Portgás nos pontos de entrega dos operadores de distribuição de gás em 2025?' from d
+  union all select 'distribuicao/rede', 1, 'rede-anos', 'Quantos km de rede e quantos ramais tinha a REN Portgás no fim de 2025, e quanto construiu nesse ano?' from d
+  union all select 'distribuicao/rede', 2, 'roturas', 'Quantas roturas teve a rede da REN Portgás em 2025, por 1 000 km, face aos anos anteriores?' from d
+  union all select 'distribuicao/contadores', 1, 'leituras-ranking', 'Que percentagem das leituras da REN Portgás foi feita até 64 dias depois da anterior em 2025, face ao padrão da ERSE?' from d
+  union all select 'distribuicao/contadores', 2, 'leituras-trimestres', 'Quantas leituras fez a REN Portgás em 2025 e quantas foram comunicadas pelos clientes?' from d
+  union all select 'distribuicao/emergencia', 1, 'emergencias-anos', 'Quantas emergências teve a REN Portgás em 2025 e qual foi o tempo médio de resposta, face a 2024?' from d
+  union all select 'distribuicao/emergencia', 2, 'continuidade', 'Quantos minutos sem gás teve em média cada cliente da REN Portgás em 2025, face aos outros grandes operadores?' from d
+  -- Gás · Gases renováveis
+  union all select 'gases-renovaveis/hidrogenio', 1, 'limites-h2', 'Que limites de hidrogénio fixam os regulamentos de 2025 para as redes de transporte e de distribuição?' from d
+  union all select 'gases-renovaveis/hidrogenio', 2, 'pedidos', 'Quantos pedidos de pronúncia sobre projetos de hidrogénio e de biometano recebeu a rede de transporte em 2025?' from d
+  union all select 'gases-renovaveis/biometano', 1, 'biometano-concelhos', 'Em que concelhos da REN Portgás o PDIRD 2026 projeta mais injeção de gases renováveis?' from d
+  union all select 'gases-renovaveis/biometano', 2, 'plano-biometano', 'Que potencial de biometano prevê o Plano de Ação para o Biometano para 2030 e 2040?' from d
+  union all select 'gases-renovaveis/qualidade', 1, 'wobbe', 'Os valores do índice de Wobbe na rede de transporte em 2025 cumpriram os limites regulamentares?' from d
+  union all select 'gases-renovaveis/qualidade', 2, 'pcs-diario', 'Como variou o poder calorífico do gás em Sines nos últimos 365 dias até ' || DIA_GAS || '?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

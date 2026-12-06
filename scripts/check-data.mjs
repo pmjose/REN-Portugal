@@ -32,6 +32,11 @@ for (const scope of ['hoje', 'mes']) {
 // ---------- Every chart lands on the KPI printed above it ----------
 const h = doc.hoje, hf = h.factos;
 check(doc.meta.dia === hf.dia, 'meta.dia differs from the Hoje facts');
+// REN publishes the gas day later than the electricity day: the gas day may lag the portal's day by one, never more, and
+// the Cockpit's gas KPIs are of the gas day.
+const lag = (Date.parse(doc.meta.dia) - Date.parse(doc.meta.dia_gas)) / 864e5;
+check(lag === 0 || lag === 1, `the gas day ${doc.meta.dia_gas} is ${lag} days behind the portal's day ${doc.meta.dia}`);
+check(hf.gas_dia === doc.meta.dia_gas, 'the Hoje gas facts are not of the gas day');
 const lastReal = [...h.previsao].reverse().find(p => p.real != null);
 check(lastReal?.d === hf.dia && lastReal.real === hf.consumo_gwh, `Hoje: forecast chart ends on ${lastReal?.d}=${lastReal?.real}, KPI says ${hf.dia}=${hf.consumo_gwh}`);
 const firstPrev = h.previsao.find(p => p.prev != null);
@@ -43,7 +48,7 @@ const mixGwh = sum(h.mix.map(p => p.consumo)) / 4 / 1000;
 check(Math.abs(mixGwh / hf.consumo_gwh - 1) < 0.02, `Hoje: quarter-hour consumption sums to ${mixGwh.toFixed(1)} GWh vs ${hf.consumo_gwh}`);
 check(h.mix.length === 96 || h.mix.length === 92 || h.mix.length === 100, `Hoje: mix has ${h.mix.length} quarter-hours`);
 const lastGas = h.gas[h.gas.length - 1];
-check(lastGas.d === hf.dia && lastGas.gnl_pct === hf.gnl_existencias_pct && lastGas.consumo === hf.gas_consumo_gwh && lastGas.cobertura === hf.gnl_dias_cobertura,
+check(lastGas.d === hf.gas_dia && lastGas.gnl_pct === hf.gnl_existencias_pct && lastGas.consumo === hf.gas_consumo_gwh && lastGas.cobertura === hf.gnl_dias_cobertura,
   'Hoje: gas chart last day differs from the gas KPIs');
 const pk = h.previsao.filter(p => p.prev != null && p.d >= hf.dia_precos).slice(0, 14).reduce((a, b) => (b.prev > a.prev ? b : a));
 check(pk.prev === hf.pico_previsto_14d_gwh, 'Hoje: forecast peak differs from the peak fact');
@@ -178,6 +183,8 @@ const AREAS = {
   gas: ['sistema-gas', ['balanco-diario', 'balanco-mensal', 'consumo', 'mercado']],
   gnl: ['terminal-gnl', ['navios', 'existencias', 'cisternas']],
   armazenamento: ['armazenamento', ['existencias', 'injecao-extracao', 'cavidades']],
+  distribuicao: ['distribuicao', ['clientes', 'rede', 'contadores', 'emergencia']],
+  'gases-renovaveis': ['gases-renovaveis', ['hidrogenio', 'biometano', 'qualidade']],
 };
 const area = {};
 let readings = 0;
@@ -305,7 +312,7 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   const g = area.gas, P = g.paginas;
   const df = P['balanco-diario'].factos, mf = P['balanco-mensal'].factos, cf = P.consumo.factos, kf = P.mercado.factos;
   const day = g.dias[g.dias.length - 1];
-  check(day.d === g.meta.dia, `Gás · Balanço diário: series ends on ${day.d}, meta says ${g.meta.dia}`);
+  check(day.d === g.meta.dia_gas, `Gás · Balanço diário: series ends on ${day.d}, the gas day is ${g.meta.dia_gas}`);
   check(Math.abs(day.e_sines + day.e_espanha + day.e_carrico - df.entradas_na_rede_gwh) < 0.01 && Math.abs(day.s_grms + day.s_espanha + day.s_carrico - df.saidas_da_rede_gwh) < 0.01,
     'Gás · Balanço diário: entries or exits differ between the chart and the facts');
   const hrs = g.horas.find(h => h.d === day.d);
@@ -364,7 +371,7 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   const y25 = t.anual.find(y => y.ano === 2025);
   check(y25?.navios === nf.navios_2025_dados_tecnicos_n && y25?.cisternas === cf.cisternas_2025_dados_tecnicos_e_erse_n, 'GNL: 2025 ships or trucks differ from the publications');
   const day = t.dias[t.dias.length - 1];
-  check(day.d === t.meta.dia, `GNL · Existências: daily series ends on ${day.d}, meta says ${t.meta.dia}`);
+  check(day.d === t.meta.dia_gas, `GNL · Existências: daily series ends on ${day.d}, the gas day is ${t.meta.dia_gas}`);
   const yr = t.dias.filter(x => x.d.slice(0, 4) === day.d.slice(0, 4) && x.emissao != null);
   check(Math.max(...yr.map(x => x.emissao)) === ef.maior_emissao_diaria_do_ano_gwh, 'GNL · Existências: the highest send-out differs between the chart and the facts');
   const stockYear = t.existencias_anos.find(y => y.ano === +day.d.slice(0, 4));
@@ -372,6 +379,48 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(t.existencias_anos.filter(y => y.ano < +day.d.slice(0, 4)).every(y => y.gwh.length === (y.ano % 4 === 0 ? 366 : 365)), 'GNL · Existências: a past year has a gap in its stock curve');
   check(t.factos_publicados.filter(x => x.valor != null).every(x => x.citacao && x.url?.includes('#page=')), 'GNL: a published figure has no quote or page');
   check(cf.ano_com_mais_cisternas_desde_2010 === t.anual.filter(y => y.meses === 12).reduce((a, b) => (b.cisternas > a.cisternas ? b : a)).ano, 'GNL · Cisternas: the record year differs between the chart and the facts');
+}
+
+// Distribuição: the 29 concelhos add up to REN Portgás's published totals, ERSE's operators to the national total, and each
+// KPI reads the fact the page and the reading share.
+{
+  const d = area.distribuicao, P = d.paginas;
+  const cf = P.clientes.factos, rf = P.rede.factos, lf = P.contadores.factos, ef = P.emergencia.factos;
+  const c25 = d.concelhos.filter(x => x.ano === 2025);
+  check(c25.length === cf.concelhos_n && c25.length === 29, `Distribuição: ${c25.length} concelhos in 2025`);
+  check(sum(c25.map(x => x.pontos)) === cf.pontos_de_abastecimento_2025_n, 'Distribuição · Clientes: the concelhos do not add up to the supply points');
+  check(c25.every(x => x.pontos === x.web_pontos), 'Distribuição: a concelho has different supply points in the PDIRD and on portgas.pt');
+  check(Math.round(sum(c25.map(x => x.mwh)) / 1000) === cf.energia_veiculada_2025_pdird_gwh, 'Distribuição · Clientes: the concelhos do not add up to the PDIRD energy');
+  check(c25.find(x => x.pontos === Math.max(...c25.map(y => y.pontos)))?.concelho === cf.concelho_com_mais_pontos, 'Distribuição · Clientes: the largest concelho differs between the map and the facts');
+  check([2022, 2023, 2024, 2025].every(y => d.concelhos.filter(x => x.ano === y).length === 29), 'Distribuição: a year lacks a concelho');
+  const portgas = d.operadores.find(o => o.ord === 'REN Portgás');
+  check(portgas?.pontos === cf.pontos_de_abastecimento_2025_n && portgas?.km === rf.extensao_da_rede_2025_km, 'Distribuição: ERSE and the Relatório Integrado differ for REN Portgás');
+  check(d.operadores.length === 11 && sum(d.operadores.map(o => o.pontos)) === d.factos_publicados.find(f => f.id === 'DIST_ERSE_TOTAL_PONTOS')?.valor, 'Distribuição: the operators do not add up to ERSE\'s total');
+  const rk = o => d.ranking.filter(r => r.indicador === o);
+  check(rk('LEITURAS_64_DIAS').find(r => r.ord === 'REN Portgás')?.pct === lf.frequencia_de_leitura_2025_pct, 'Distribuição · Contadores: the ranking and the facts differ');
+  check(rk('EMERGENCIAS_60_MIN').find(r => r.ord === 'REN Portgás')?.pct === ef.chegada_ate_60_minutos_2025_pct, 'Distribuição · Emergência: the ranking and the facts differ');
+  const rd = (k, q) => d.leituras.find(x => x.indicador === k && x.ano === 2025 && x.trimestre === q)?.n;
+  check(['LEITURAS_ORD', 'LEITURAS_CLIENTES', 'LEITURAS_64_DIAS'].every(k => [1, 2, 3, 4].reduce((s, q) => s + rd(k, q), 0) === rd(k, null)), 'Distribuição · Contadores: the quarters do not add up to the year');
+  const kp = (k, y) => d.indicadores.find(x => x.chave === k && x.ano === y)?.valor;
+  check(kp('EMERGENCIAS', 2025) === ef.emergencias_2025_n && kp('TEMPO_EMERGENCIAS', 2025) === ef.tempo_medio_de_resposta_as_emergencias_2025_min, 'Distribuição · Emergência: the yearly table and the facts differ');
+  check(d.factos_publicados.filter(x => x.valor != null).every(x => x.citacao && x.url?.includes('#page=')), 'Distribuição: a published figure has no quote or page');
+}
+
+// Gases renováveis: the daily heating value ends on the portal's day, ERSE's points all lie inside the Wobbe limits the
+// page draws, and the projected injection per concelho matches the facts.
+{
+  const g = area['gases-renovaveis'], P = g.paginas;
+  const qf = P.qualidade.factos, bf = P.biometano.factos, hf = P.hidrogenio.factos;
+  const last = g.pcs_dias[g.pcs_dias.length - 1];
+  check(last?.d === g.meta.dia_gas, `Gases renováveis · Qualidade: the daily heating value ends on ${last?.d}, the gas day is ${g.meta.dia_gas}`);
+  check(g.qualidade.length === qf.pontos_monitorizados_n && g.qualidade.length === 10, `Gases renováveis · Qualidade: ${g.qualidade.length} monitored points`);
+  const w = g.limites.find(l => l.caracteristica === 'Índice de Wobbe');
+  check(w && g.qualidade.every(p => p.wobbe_min >= w.minimo && p.wobbe_max <= w.maximo), 'Gases renováveis · Qualidade: a point is outside the Wobbe limits');
+  check(Math.min(...g.qualidade.map(p => p.wobbe_min)) === qf.wobbe_minimo_registado_2025_mj_m3, 'Gases renováveis · Qualidade: the Wobbe minimum differs between the chart and the facts');
+  check(g.renovavel_concelhos.length === bf.concelhos_com_injecao_projetada_n && g.renovavel_concelhos[0]?.concelho === bf.concelho_com_maior_injecao_projetada, 'Gases renováveis · Biometano: the projection chart and the facts differ');
+  check(hf.limite_na_rede_de_transporte_pct === 10 && hf.limite_nas_redes_de_distribuicao_pct === 20, 'Gases renováveis · Hidrogénio: the limits are not those of the 2025 regulations');
+  check(g.marcos.length >= 5 && g.marcos.every(m => m.url?.includes('#page=')), 'Gases renováveis: a milestone has no page');
+  check(g.factos_publicados.filter(x => x.valor != null).every(x => x.citacao && x.url?.includes('#page=')), 'Gases renováveis: a published figure has no quote or page');
 }
 
 // Armazenamento: the stock above 100% is explained by the commercial capacity, the 1 November values come from the day
@@ -382,7 +431,7 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   const mon = a.meses[a.meses.length - 1];
   check(mon.m === a.meta.mes && mon.existencias === xf.existencias_no_fim_do_mes_gwh, 'Armazenamento · Existências: the month\'s stock differs between the table and the facts');
   const day = a.dias[a.dias.length - 1];
-  check(day.d === a.meta.dia, `Armazenamento: daily series ends on ${day.d}, meta says ${a.meta.dia}`);
+  check(day.d === a.meta.dia_gas, `Armazenamento: daily series ends on ${day.d}, the gas day is ${a.meta.dia_gas}`);
   const nov = a.novembro.find(n => n.ano === +day.d.slice(0, 4));
   check(!nov || nov.pct === xf.enchimento_a_1_de_novembro_do_ano_pct, 'Armazenamento · Existências: the 1 November fill differs between the chart and the facts');
   const ref = a.referencia.filter(r => r.ano >= 2015);

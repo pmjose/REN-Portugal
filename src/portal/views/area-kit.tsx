@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, BookOpenCheck, ChevronDown, ChevronLeft, ChevronRight, Cpu, Database, ExternalLink, FileText, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import type { AreaCheck, AreaMeta, Page, PublishedSource } from '../data/types';
-import { diaHora, hora, num, qty, typeset } from '../data/fmt';
+import { diaAno, diaHora, hora, mes, num, qty, typeset } from '../data/fmt';
 import { useDoc } from '../data/store';
 import { useCowork, useOpenAlerts } from '../state';
 import { portalHref } from '../../lib/route';
@@ -120,6 +120,16 @@ export function DiscrepancyCard({ title, items, wide }: { title: string; items: 
   );
 }
 
+/** Dated milestones, oldest first, each with the document it comes from. */
+// A milestone whose document gives only the month shows the month.
+export function MilestonesList({ items }: { items: { dia: string; precisao: 'dia' | 'mes'; marco: string; url: string }[] }) {
+  return (
+    <ol className="v-milestones">
+      {items.map(m => <li key={m.dia + m.marco}><time dateTime={m.precisao === 'mes' ? m.dia.slice(0, 7) : m.dia}>{m.precisao === 'mes' ? mes(m.dia) : diaAno(m.dia)}</time><span>{m.marco} <SourceLink url={m.url} /></span></li>)}
+    </ol>
+  );
+}
+
 // Documents hosted on a file service are named by their publisher, not by the host.
 const SITE: Record<string, string> = { 'eepublicdownloads.blob.core.windows.net': 'entsoe.eu' };
 /** A link to the document a published figure comes from, named by its site. */
@@ -143,7 +153,7 @@ export function Stepper({ items, index, onChange, label }: { items: string[]; in
 
 // Check names carry their unit, and a scale when the SQL compares integers: «… (MW)», «… (% x10)», «… (TWh x10)», «… (€/MWh x100)».
 function readCheck(c: AreaCheck, drop?: RegExp) {
-  const m = c.nome.match(/\s*\((MW|MWh|GWh|TWh|MVA|Mvar|km|min|%|€\/MWh)(?:\s+x(10|100))?\)/);
+  const m = c.nome.match(/\s*\((MW|MWh|GWh|TWh|MVA|Mvar|km|min|%|€\/MWh|kWh\/m3\(n\))(?:\s+x(10|100))?\)/);
   const unit = m ? m[1] : '';
   const scale = m?.[2] ? Number(m[2]) : 1;
   const label = (m ? c.nome.replace(m[0], '') : c.nome).replace(drop ?? /^$/, '');

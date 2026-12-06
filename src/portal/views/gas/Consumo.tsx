@@ -99,7 +99,7 @@ export default function Consumo() {
 
         <ChartCard title="O dia de gás médio" sub="Consumo médio em cada hora do dia de gás, das 5h às 5h, MW"
           legend={<Legend items={profYears.map((y, i) => ({ label: String(y), color: profColours[i] }))} />}
-          foot={`Média dos dias de cada ano com todas as horas publicadas; ${g.meta.ano} até ${dia(g.meta.dia)}. A série horária do Data Hub começa em 2014. A hora é a do início, das 5h às 4h do dia seguinte.`}>
+          foot={`Média dos dias de cada ano com todas as horas publicadas; ${g.meta.ano} até ${dia((g.meta.dia_gas ?? g.meta.dia))}. A série horária do Data Hub começa em 2014. A hora é a do início, das 5h às 4h do dia seguinte.`}>
           <GasProfileChart data={g.perfil} years={profYears} colours={profColours} />
         </ChartCard>
 

@@ -249,6 +249,18 @@
 .v-map-toggles button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card-bg); color: var(--text); font-family: var(--font-display); font-size: 12.5px; font-weight: 800; cursor: pointer; }
 .v-map-toggles button[aria-pressed='false'] { opacity: 0.45; }
 .v-map-toggles i { width: 16px; height: 3px; border-radius: 2px; }
+/* Choropleth of the Portgás concelhos: five classes of one hue, the hovered concelho outlined. */
+.v-choro { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 16px; align-items: start; }
+.v-choro svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
+.v-choro path { stroke: var(--card-bg); stroke-width: 0.8; cursor: pointer; transition: opacity 0.15s; }
+.v-choro path:hover, .v-choro path:focus { stroke: var(--ink); stroke-width: 1.6; outline: none; }
+.v-choro-side { font-size: 12px; color: var(--muted); }
+.v-choro-side b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+.v-choro-side .is-value { font-size: 22px; font-weight: 700; color: var(--ink); }
+.v-choro-legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.v-choro-legend li { display: flex; align-items: center; gap: 8px; }
+.v-choro-legend i { width: 18px; height: 12px; border-radius: 2px; }
+@media (max-width: 720px) { .v-choro { grid-template-columns: 1fr; } }
 .v-timeline { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
 .v-timeline li { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 0 0 14px; }
 .v-timeline li::before { content: ''; position: absolute; left: 70px; top: 6px; bottom: -6px; width: 2px; background: var(--line); }
@@ -385,3 +397,12 @@
 @media (prefers-reduced-motion: reduce) {
   .v-live i, .p-today-fresh i, .p-card-live i { animation: none; }
 }
+
+/* Dated milestones (Gases renováveis): the date in a fixed column, the text beside it. */
+.v-milestones { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.v-milestones li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.v-milestones li:last-child { border-bottom: 0; }
+.v-milestones time { font-weight: 600; color: var(--ink); }
+@media (max-width: 720px) { .v-milestones li { grid-template-columns: 1fr; gap: 2px; } }
+.v-rules { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: var(--text); }
+.v-rules b { color: var(--ink); }

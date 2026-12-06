@@ -20,6 +20,8 @@ export default function Hoje() {
   const f = h.factos;
   const n = (k: string) => factNum(f, k);
   const day = doc.meta.dia;
+  // REN publishes the gas day later than the electricity day: the gas KPIs say which day they are.
+  const gasDay = doc.meta.dia_gas ?? day;
   const lastYear = addDays(day, -364);
   const model = doc.modelos.find(m => m.modelo === 'REN_DEMAND_FORECAST');
   const pricePoints = h.precos.filter(p => p.pt != null).length;
@@ -53,10 +55,10 @@ export default function Hoje() {
         <Kpi label="Preço do mercado diário" scope={`Para ${diaSemana(f.dia_precos as string)}`} value={num(n('preco_medio_eur_mwh'), 2)} unit="€/MWh"
           delta={{ text: `${signed(n('preco_vs_media_30d_pct'))}% face à média de 30 dias (${num(n('preco_media_30d_eur_mwh'), 2)})`, tone: priceHigh ? 'warn' : 'neutral' }}
           note={`Máximo ${num(n('preco_maximo_eur_mwh'), 2)} · percentil 95 do último ano ${num(n('preco_p95_365d_eur_mwh'), 2)}`} />
-        <Kpi label="Consumo de gás" scope={diaSemana(day)} value={num(n('gas_consumo_gwh'))} unit="GWh"
+        <Kpi label="Consumo de gás" scope={diaSemana(gasDay)} value={num(n('gas_consumo_gwh'))} unit="GWh"
           delta={{ text: `${signed(n('gas_consumo_var_pct'))}% face a ${dia(lastYear)} de 2025`, tone: 'neutral' }}
           note={`Para produção de eletricidade: ${num(n('gas_mercado_eletrico_gwh'))} GWh (${num(n('gas_mercado_eletrico_mesmo_dia_2025_gwh'))} em 2025)`} />
-        <Kpi label="GNL em Sines" scope={diaSemana(day)} value={pct(n('gnl_existencias_pct'))}
+        <Kpi label="GNL em Sines" scope={diaSemana(gasDay)} value={pct(n('gnl_existencias_pct'))}
           delta={{ text: `${num(cover, 1)} dias de cobertura ao ritmo de saída atual`, tone: coverTone }}
           note={`Última descarga a ${factStr(f, 'gnl_ultima_descarga_inicio_texto')}: ${num(n('gnl_ultima_descarga_gwh'))} GWh · Carriço ${pct(n('carrico_pct'))}`} />
       </div>
