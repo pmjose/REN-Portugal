@@ -481,6 +481,25 @@ select 'gases-renovaveis', object_construct_keep_null(
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_GAS_DISCREPANCIES where PAGINA like 'gases-renovaveis/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA, 'mes', MES, 'dia', DIA))
       from CORE.REN_GAS_CHECKS where AREA = 'gases-renovaveis')
+)
+union all
+-- Ativos e território · Investimento e projetos: investment and transfers by segment, the two network plans (proposals),
+-- their milestones, and the environmental impact assessments with a REN company as proponent (APA, SIAIA).
+select 'investimento', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'investimento'),
+  'capex', (select array_agg(object_construct_keep_null('periodo', PERIODO, 'ord', ORD, 'segmento', SEGMENTO, 'capex', CAPEX, 'transferencias', TRANSFERENCIAS, 'url', URL))
+      within group (order by ORD, SEGMENTO) from CORE.REN_INV_CAPEX),
+  'pdirt_complementares', (select array_agg(object_construct_keep_null('codigo', CODIGO, 'projeto', PROJETO, 'indutor', INDUTOR, 'min', MEUR_MIN, 'max', MEUR_MAX, 'url', URL))
+      within group (order by coalesce(MEUR_MAX, MEUR_MIN) desc) from CORE.REN_INV_PDIRT_COMPLEMENTARES),
+  'marcos', (select array_agg(object_construct_keep_null('dia', DIA, 'precisao', PRECISAO, 'plano', PLANO, 'marco', MARCO, 'url', URL)) within group (order by DIA) from CORE.REN_INV_MILESTONES),
+  'aia', (select array_agg(object_construct_keep_null('n', N_AIA, 'projeto', PROJETO, 'proponente', PROPONENTE, 'concelhos', CONCELHOS, 'tipo', TIPO, 'kv', KV,
+      'cp_inicio', CP_INICIO, 'cp_fim', CP_FIM, 'decisao', DECISAO, 'data', DATA_DECISAO, 'url', URL)) within group (order by DATA_DECISAO desc nulls first, N_AIA desc) from CORE.REN_INV_AIA),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_ATIVOS_PUBLISHED_FACTS where PAGINA = 'investimento'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_ATIVOS_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_ATIVOS_DISCREPANCIES where PAGINA like 'investimento/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_ATIVOS_CHECKS where AREA = 'investimento')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

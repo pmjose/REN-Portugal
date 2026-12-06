@@ -284,3 +284,21 @@ export type GasesRenovaveis = GasDocArea & {
   limites: { caracteristica: string; minimo: N; maximo: N; unidade: string | null }[];
   pcs_dias: { d: Iso; sines: N; espanha: N; carrico: N }[];
 };
+
+// ---------- Ativos e território: public/data/investimento.json, from published documents and APA's SIAIA ----------
+export type InvSegment = 'ELETRICIDADE' | 'GAS_TRANSPORTE' | 'GAS_DISTRIBUICAO' | 'INTERNACIONAL' | 'OUTROS';
+export type Investimento = {
+  meta: AreaMeta;
+  paginas: Record<'realizado' | 'pdirt' | 'pdirg' | 'licenciamento', Page>;
+  factos_publicados: (PublishedFact & { id: string })[];
+  fontes: PublishedSource[];
+  discrepancias: { pagina: string; tema: string; a: string; b: string }[];
+  verificacao: (AreaCheck & { pagina: string })[];
+  /** Years 2023 to 2025 and January to September of 2025 and 2026 (ord orders them), M€. */
+  capex: { periodo: string; ord: number; segmento: InvSegment; capex: number; transferencias: N; url: string }[];
+  /** The complementary projects of the PDIRT proposal, M€ at direct external costs (max: a range). */
+  pdirt_complementares: { codigo: string; projeto: string; indutor: string; min: number; max: N; url: string }[];
+  marcos: { dia: Iso; precisao: 'dia' | 'mes'; plano: 'PDIRT' | 'PDIRG'; marco: string; url: string }[];
+  aia: { n: number; projeto: string; proponente: string; concelhos: string; tipo: string; kv: N; cp_inicio: Iso | null; cp_fim: Iso | null;
+    decisao: string | null; data: Iso | null; url: string }[];
+};

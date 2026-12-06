@@ -406,3 +406,5 @@
 @media (max-width: 720px) { .v-milestones li { grid-template-columns: 1fr; gap: 2px; } }
 .v-rules { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: var(--text); }
 .v-rules b { color: var(--ink); }
+.v-aia td:first-child { min-width: 320px; }
+.v-aia td:nth-child(3), .v-aia td:nth-child(5) { white-space: nowrap; }

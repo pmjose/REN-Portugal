@@ -181,13 +181,13 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'investimento', name: 'Investimento e projetos', short: 'Investimento e projetos', icon: 'HardHat', owner: GRUPO, sources: ['renpt', 'exemplo'],
-        text: 'Os planos de desenvolvimento das redes e a execução dos projetos.',
+        id: 'investimento', name: 'Investimento e projetos', short: 'Investimento e projetos', icon: 'HardHat', owner: GRUPO, sources: ['oficial'],
+        text: 'O investimento realizado, os planos de investimento das redes e a avaliação ambiental dos projetos.',
         tabs: [
-          { id: 'pdirt', label: 'PDIRT · eletricidade', text: 'Os projetos do Plano de Desenvolvimento e Investimento da Rede de Transporte de Eletricidade.' },
-          { id: 'pdirgn', label: 'PDIRGN · gás', text: 'Os projetos do Plano de Desenvolvimento e Investimento da Rede de Gás Natural.' },
-          { id: 'execucao', label: 'Execução do CAPEX', text: 'O investimento realizado face ao orçamentado, por projeto.' },
-          { id: 'licenciamento', label: 'Licenciamento', text: 'Projetos em licenciamento, a aguardar Declaração de Impacte Ambiental, em curso e concluídos.' },
+          { id: 'realizado', label: 'Investimento realizado', text: 'O investimento e as transferências para a base de ativos por segmento, de 2023 a setembro de 2026.' },
+          { id: 'pdirt', label: 'PDIRT · eletricidade', text: 'A proposta de plano de investimento da rede de transporte de eletricidade para 2025-2034 e o parecer da ERSE.' },
+          { id: 'pdirg', label: 'PDIRG · gás', text: 'A proposta de plano de investimento da rede de transporte de gás para 2026-2035 e o parecer da ERSE.' },
+          { id: 'licenciamento', label: 'Licenciamento ambiental', text: 'Os processos de avaliação de impacte ambiental dos projetos da REN desde 1995, e o tempo até à decisão.' },
         ],
       },
       {

@@ -29,13 +29,13 @@ again.
 
 `src/portal/menu.ts` is the single source for the sidebar, the search, the breadcrumbs and the home directory (whose
 area and view counts are derived from it). Areas and views are named in REN's own terms (the Data Hub's balanço
-diário and mensal, RNT and RNTG, the Sines LNG terminal, Carriço storage, REN Portgás, RENTELECOM, PDIRT and PDIRGN,
+diário and mensal, RNT and RNTG, the Sines LNG terminal, Carriço storage, REN Portgás, RENTELECOM, PDIRT and PDIRG,
 ERSE). Each area names the REN company that owns it and where its figures will come from: the public **Data Hub
 REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, **official publications** (REN, ERSE, DGEG and
 ENTSO-E reports), or an **illustrative example** where the data sits in REN's internal systems.
 
-**Visão geral** and the whole **Eletricidade** section (Operação do sistema, Rede de transporte, Mercado e
-interligações) run on real data (below). Every other view is marked *Em preparação* and shows the layout it will take,
+**Visão geral**, the whole **Eletricidade** and **Gás** sections, and **Investimento e projetos** in Ativos e
+território run on real data (below). Every other view is marked *Em preparação* and shows the layout it will take,
 with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
@@ -209,6 +209,34 @@ refresh can have electricity for a day that gas does not have yet. The gas pages
 forecast use the gas day (`DIA_GAS` in `REN_PERIODS`, `REN_ASOF_GAS` in `04_ml.sql`), and check-data accepts a lag of
 one day, never more.
 
+## Ativos e território · Investimento e projetos
+
+Four views from published documents only (`snowflake/13_ativos.sql`): REN's Relatórios Integrados 2024 and 2025 and its
+9M26 results report, the proposals of PDIRT-E 2025-2034 and PDIRG 2026-2035 with ERSE's public-consultation documents
+and opinions (consultas públicas n.º 128 and n.º 132), DGEG's page on the network plans, and APA's environmental-impact
+database (SIAIA, read on 6 December 2026).
+
+- **Investimento realizado**: investment and transfers to the asset base by segment, 2023 to 2025 and January to
+  September of 2025 and 2026 (the Relatórios Integrados and the 9M26 annex table), the strategic plan's yearly targets
+  against 2025's organic investment, electricity investment by type of project and the largest projects that entered
+  service.
+- **PDIRT · eletricidade**: the proposal's 1 691,5 M€ (base and complementary projects in each five years), the thirteen
+  complementary projects from their sheets in Anexo 8 (at direct external costs; the Viana do Castelo free zone is a
+  range), the investment to be made in 2025-2029 including earlier plans, ERSE's opinion and the Sines works approved
+  outside the plan in August 2024.
+- **PDIRG · gás**: the proposal's four blocks (472,7 M€), the 163,2 M€ proposed for approval in 2026-2030 by
+  infrastructure against ERSE's scenario (92,7 M€), and the last plan approved.
+- **Licenciamento ambiental**: the 137 SIAIA cases with a REN Group company as proponent since 1995, the decisions of
+  each year by outcome, the days from the end of the public consultation to the decision since 2019 (our calculation,
+  from the cases with both dates), and the cases since 2023, each linked to its SIAIA page.
+
+Neither proposal is approved: DGEG lists PDIRT-E 2021 and PDIRGN 2017 as the plans in force, and the pages say so.
+Plan totals are at total costs (direct external costs plus overheads); the complementary projects' sheets are at direct
+external costs, and the chart says so. `REN_ATIVOS_CHECKS` checks that the segments add up to the published totals,
+that each plan's blocks, five-year periods and project sheets add up to ERSE's totals, and that SIAIA's favourable
+decisions each year match the Relatório Integrado. Figures are stored with their wording and page
+(`REN_ATIVOS_PUBLISHED_FACTS`); where two documents disagree, the pages show both.
+
 ## Content and sources
 
 All text and figures of the story page live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos;
@@ -234,7 +262,7 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
 area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
 KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone; `qa/eletricidade.mjs` does the same for the
-Eletricidade and Gás views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
+Eletricidade, Gás and Investimento views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
 title repeats one shown on the Cockpit or on another page.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

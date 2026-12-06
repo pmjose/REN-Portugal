@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { PortgasMap } from '../data/types';
 import { num, pct } from '../data/fmt';
-import { C, axisProps, niceScale, reduceMotion } from './scale';
+import { C, axisProps, niceScale, reduceMotion, useNarrow } from './scale';
 import { Tip, type TipContent } from './kit';
 
 const anim = !reduceMotion;
@@ -225,14 +225,15 @@ export function ProjectionChart({ data }: { data: ProjectionRow[] }) {
 // ---------- A few published values side by side (limits, requests), one colour each ----------
 export type BarItem = { label: string; valor: number; color: string; nota?: string };
 export function BarsChart({ data, unit, digits = 0 }: { data: BarItem[]; unit: string; digits?: number }) {
+  const narrow = useNarrow();
   const tip = (p: BarItem): TipContent => ({ title: p.label, rows: [{ name: unit, value: num(p.valor, digits), color: p.color, strong: true }], note: p.nota });
   const { domain, ticks } = niceScale(0, Math.max(...data.map(r => r.valor)), 5);
   return (
-    <ResponsiveContainer width="100%" height={60 + data.length * 38}>
+    <ResponsiveContainer width="100%" height={60 + data.length * (narrow ? 50 : 38)}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 28, bottom: 0, left: 0 }} barCategoryGap="24%">
         <CartesianGrid horizontal={false} />
         <XAxis type="number" domain={domain} ticks={ticks} tickFormatter={v => num(v)} {...axisProps} />
-        <YAxis type="category" dataKey="label" width={230} {...axisProps} />
+        <YAxis type="category" dataKey="label" width={narrow ? 120 : 230} {...axisProps} tick={{ fontSize: narrow ? 11 : 12 }} />
         <Tooltip content={<Tip<BarItem> render={tip} />} cursor={{ fill: 'rgba(99, 197, 240, 0.08)' }} />
         <Bar dataKey="valor" isAnimationActive={anim}>
           {data.map(r => <Cell key={r.label} fill={r.color} />)}

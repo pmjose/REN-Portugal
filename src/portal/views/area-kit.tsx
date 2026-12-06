@@ -153,7 +153,7 @@ export function Stepper({ items, index, onChange, label }: { items: string[]; in
 
 // Check names carry their unit, and a scale when the SQL compares integers: «… (MW)», «… (% x10)», «… (TWh x10)», «… (€/MWh x100)».
 function readCheck(c: AreaCheck, drop?: RegExp) {
-  const m = c.nome.match(/\s*\((MW|MWh|GWh|TWh|MVA|Mvar|km|min|%|€\/MWh|kWh\/m3\(n\))(?:\s+x(10|100))?\)/);
+  const m = c.nome.match(/\s*\((MW|MWh|GWh|TWh|MVA|Mvar|km|min|%|€\/MWh|M€|kWh\/m3\(n\))(?:\s+x(10|100))?\)/);
   const unit = m ? m[1] : '';
   const scale = m?.[2] ? Number(m[2]) : 1;
   const label = (m ? c.nome.replace(m[0], '') : c.nome).replace(drop ?? /^$/, '');

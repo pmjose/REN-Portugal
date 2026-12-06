@@ -108,6 +108,14 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'gases-renovaveis/biometano', 2, 'plano-biometano', 'Que potencial de biometano prevê o Plano de Ação para o Biometano para 2030 e 2040?' from d
   union all select 'gases-renovaveis/qualidade', 1, 'wobbe', 'Os valores do índice de Wobbe na rede de transporte em 2025 cumpriram os limites regulamentares?' from d
   union all select 'gases-renovaveis/qualidade', 2, 'pcs-diario', 'Como variou o poder calorífico do gás em Sines nos últimos 365 dias até ' || DIA_GAS || '?' from d
+  union all select 'investimento/realizado', 1, 'investimento-segmentos', 'Quanto investiu o Grupo REN em 2025, por segmento, e como compara com 2023 e 2024?' from d
+  union all select 'investimento/realizado', 2, 'investimento-9m', 'Quanto investiu a REN de janeiro a setembro de 2026, face ao mesmo período de 2025, e porque desceu?' from d
+  union all select 'investimento/pdirt', 1, 'pdirt-quinquenios', 'Quanto investimento propõe a REN no PDIRT 2025-2034 e como se reparte entre projetos base e complementares em cada quinquénio?' from d
+  union all select 'investimento/pdirt', 2, 'pdirt-complementares', 'Quais são os maiores projetos complementares da proposta de PDIRT 2025-2034 e o que os motiva?' from d
+  union all select 'investimento/pdirg', 1, 'pdirg-blocos', 'Quanto investimento propõe a REN Gasodutos no PDIRG 2026-2035 e em que blocos se divide?' from d
+  union all select 'investimento/pdirg', 2, 'pdirg-erse', 'Quanto propôs a REN Gasodutos para 2026-2030 no PDIRG e quanto considera a ERSE no seu cenário?' from d
+  union all select 'investimento/licenciamento', 1, 'aia-anos', 'Quantas decisões de avaliação de impacte ambiental tiveram os projetos da REN em cada ano desde 2019, e com que sentido?' from d
+  union all select 'investimento/licenciamento', 2, 'aia-prazos', 'Quanto tempo passou entre o fim da consulta pública e a decisão nos processos de avaliação ambiental da REN desde 2019?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

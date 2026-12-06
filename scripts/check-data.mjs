@@ -185,6 +185,7 @@ const AREAS = {
   armazenamento: ['armazenamento', ['existencias', 'injecao-extracao', 'cavidades']],
   distribuicao: ['distribuicao', ['clientes', 'rede', 'contadores', 'emergencia']],
   'gases-renovaveis': ['gases-renovaveis', ['hidrogenio', 'biometano', 'qualidade']],
+  investimento: ['investimento', ['realizado', 'pdirt', 'pdirg', 'licenciamento']],
 };
 const area = {};
 let readings = 0;
@@ -441,6 +442,25 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(sum(a.cavidades.map(x => x.gwh)) === vf.capacidade_das_cavidades_pdirg_gwh && a.cavidades.length === vf.cavidades_em_operacao_n, 'Armazenamento · Cavidades: the cavities do not add up to the published total');
   check(a.enchimento.filter(y => y.ano < +day.d.slice(0, 4)).every(y => y.gwh.length === (y.ano % 4 === 0 ? 366 : 365)), 'Armazenamento: a past year has a gap in its fill curve');
   check(a.factos_publicados.filter(x => x.valor != null).every(x => x.citacao && x.url?.includes('#page=')), 'Armazenamento: a published figure has no quote or page');
+}
+
+// Investimento: the segments the chart stacks are the ones the facts total, the plans are proposals, and the licensing
+// counts come from the cases on the page. Figures from web pages carry the page's link instead of a PDF page.
+{
+  const v = area.investimento, P = v.paginas;
+  const rf = P.realizado.factos, tf = P.pdirt.factos, gf = P.pdirg.factos, lf = P.licenciamento.factos;
+  const tot = per => Math.round(10 * sum(v.capex.filter(c => c.periodo === per).map(c => c.capex))) / 10;
+  check(Math.abs(tot('2025') - rf.investimento_2025_milhoes_eur) <= 0.2 && Math.abs(tot('9M2026') - rf.investimento_de_janeiro_a_setembro_de_2026_milhoes_eur) <= 0.2,
+    'Investimento · Realizado: the segments do not add up to the totals in the facts');
+  check(v.capex.find(c => c.periodo === '2025' && c.segmento === 'ELETRICIDADE')?.capex === rf.investimento_na_eletricidade_2025_milhoes_eur, 'Investimento · Realizado: electricity differs between the chart and the facts');
+  check(/por aprovar/.test(tf.estado_texto) && /por aprovar/.test(gf.estado_texto), 'Investimento: a network plan is not shown as a proposal');
+  check(v.pdirt_complementares.length === tf.projetos_complementares_n, 'Investimento · PDIRT: the complementary projects differ between the chart and the facts');
+  check(v.aia.length === lf.processos_com_proponente_ren_n && v.aia.filter(a => !a.decisao).length === lf.processos_sem_decisao_registada_n, 'Investimento · Licenciamento: the cases differ between the table and the facts');
+  check(v.aia.every(a => a.url?.startsWith('https://siaia.apambiente.pt/ProcessoAIA/Detalhes/')), 'Investimento · Licenciamento: a case has no link to SIAIA');
+  const web = ['https://www.ren.pt/media/noticias/', 'https://www.ren.pt/pt-pt/media/noticias/', 'https://www.dgeg.gov.pt/'];
+  check(v.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
+    'Investimento: a published figure has no quote, or no page and no web page');
+  check(v.marcos.length >= 8 && v.marcos.every(m => m.url), 'Investimento: a milestone has no source');
 }
 
 // ---------- Recorded agent answers ----------

@@ -45,8 +45,8 @@ export default function Cisternas() {
         <Kpi label="Cisternas carregadas no ano" scope={scope} value={num(factNum(f, 'cisternas_no_ano_n'))}
           delta={{ text: `${signedPct(factNum(f, 'cisternas_no_ano_var_pct'))} face ao mesmo período de ${y - 1}`, tone: 'neutral' }}
           note={`${num(factNum(f, 'cisternas_no_mes_n'))} em ${mesNome(month.m)} · ${num(factNum(f, 'cisternas_no_ano_anterior_n'))} de janeiro a ${mesNome(month.m)} de ${y - 1}`} />
-        <Kpi label="Energia expedida por cisterna" scope={scope} value={num(factNum(f, 'energia_expedida_por_cisterna_no_ano_gwh'))} unit="GWh"
-          delta={{ text: `${num(factNum(f, 'energia_expedida_por_cisterna_no_ano_anterior_gwh'))} GWh no mesmo período de ${y - 1}`, tone: 'neutral' }}
+        <Kpi label="Energia expedida em cisternas" scope={scope} value={num(factNum(f, 'energia_expedida_em_cisternas_no_ano_gwh'))} unit="GWh"
+          delta={{ text: `${num(factNum(f, 'energia_expedida_em_cisternas_no_ano_anterior_gwh'))} GWh no mesmo período de ${y - 1}`, tone: 'neutral' }}
           note="Para as unidades autónomas de gaseificação (UAG), fora da rede de gasodutos" />
         <Kpi label="Carga média por cisterna" scope={`${scope} · cálculo nosso`} value={num(factNum(f, 'carga_media_por_cisterna_no_ano_mwh_calculado'))} unit="MWh"
           delta={{ text: y25?.mwh_por_cisterna != null ? `${num(y25.mwh_por_cisterna)} MWh em 2025` : '—', tone: 'neutral' }}

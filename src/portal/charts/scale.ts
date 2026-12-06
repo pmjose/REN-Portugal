@@ -1,4 +1,5 @@
 // Chart helpers that are not components: palette, labels, scales and series utilities.
+import { useSyncExternalStore } from 'react';
 
 // Colours per source, chosen to read on both themes. Lines that should follow the theme's ink use the
 // .p-ink-stroke / .p-ink-fill classes instead (styled in views.css).
@@ -74,3 +75,12 @@ export const finite = (xs: (number | null | undefined)[]) => xs.filter((x): x is
 export const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export const axisProps = { tickLine: false, axisLine: false, tick: { fontSize: 12 }, tickMargin: 8 } as const;
+
+// Phones: horizontal bar charts give their category labels less room, so the bars keep most of the width.
+const NARROW = '(max-width: 640px)';
+const subscribeNarrow = (cb: () => void) => {
+  const m = window.matchMedia?.(NARROW);
+  m?.addEventListener('change', cb);
+  return () => m?.removeEventListener('change', cb);
+};
+export const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => !!window.matchMedia?.(NARROW).matches, () => false);
