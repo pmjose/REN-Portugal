@@ -149,7 +149,7 @@ from REN_AGENT_QA;
 select array_size(DOC:hoje:mix) MIX_POINTS, array_size(DOC:hoje:precos) PRICE_POINTS, array_size(DOC:hoje:previsao) FC_POINTS, array_size(DOC:alertas) ALERTS, length(to_varchar(DOC)) BYTES
 from REN_EXPORT_DOC;
 
--- ---------- One document per area (operacao, mercado, rede, gas, gnl, armazenamento, distribuicao, gases-renovaveis, investimento, ativos, territorio, financas, internacional), written to public/data/<NAME>.json ----------
+-- ---------- One document per area (operacao, mercado, rede, gas, gnl, armazenamento, distribuicao, gases-renovaveis, investimento, ativos, territorio, financas, internacional, sustentabilidade, pessoas, telecom, compras, regulacao, garantias-origem), written to public/data/<NAME>.json ----------
 create or replace view REN_EXPORT_PAGES as
 with p as (select * from REN_PERIODS),
 -- A reading that still has a number outside its facts after the rewrite is withheld: the page shows no reading.
@@ -649,6 +649,62 @@ select 'pessoas', object_construct_keep_null(
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'pessoas/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
       from CORE.REN_EMP_CHECKS where AREA = 'pessoas')
+)
+union all
+-- Negócios · Telecomunicações: the revenues of 2025 by market and the change of each service, from the Relatório Integrado 2025.
+select 'telecom', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'telecom'),
+  'receitas', (select array_agg(object_construct_keep_null('mercado', MERCADO, 'pct', PCT, 'url', URL)) within group (order by ORD) from CORE.REN_TEL_RECEITAS),
+  'variacoes', (select array_agg(object_construct_keep_null('servico', SERVICO, 'var_pct', VAR_PCT, 'url', URL)) within group (order by ORD) from CORE.REN_TEL_VARIACOES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'telecom'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'telecom/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'telecom')
+)
+union all
+-- Empresa · Compras e fornecedores: purchasing volumes, processes and suppliers of 2023 to 2025, from the Relatório Integrado 2025.
+select 'compras', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'compras'),
+  'anos', (select array_agg(object_construct_keep_null('ano', ANO, 'volume', VOLUME, 'volume_dc', VOLUME_DC, 'processos', PROCESSOS, 'processos_dc', PROCESSOS_DC,
+      'qualificacoes', QUALIFICACOES, 'qualificados', QUALIFICADOS, 'url', URL)) within group (order by ANO) from CORE.REN_COM_ANOS),
+  'niveis', (select array_agg(object_construct_keep_null('nivel', NIVEL, 'pct', PCT, 'perfil', PERFIL, 'url', URL)) within group (order by NIVEL) from CORE.REN_COM_NIVEIS),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'compras'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'compras/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'compras')
+)
+union all
+-- Empresa · Regulação: ERSE's allowed revenues and tariffs for REN's activities (electricity 2026, gas year 2025-2026).
+select 'regulacao', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'regulacao'),
+  'proveitos', (select array_agg(object_construct_keep_null('setor', SETOR, 'atividade', ATIVIDADE, 'empresa', EMPRESA, 'anterior', ANTERIOR, 'atual', ATUAL,
+      'periodo_anterior', PERIODO_ANTERIOR, 'periodo_atual', PERIODO_ATUAL, 'url', URL)) within group (order by ORD) from CORE.REN_REG_PROVEITOS),
+  'tarifas', (select array_agg(object_construct_keep_null('setor', SETOR, 'tipo', TIPO, 'tarifa', TARIFA, 'var_pct', VAR_PCT, 'periodo', PERIODO, 'url', URL)) within group (order by ORD)
+      from CORE.REN_REG_TARIFAS),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'regulacao'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'regulacao/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'regulacao')
+)
+union all
+-- Negócios · Garantias de Origem: the EEGO's monthly statistics workbook (each flow by year, issuance by technology), with the
+-- ENSE's audit of the EEGO, the AIB's residual mix and the Relatório Integrado 2025.
+select 'garantias-origem', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'garantias-origem'),
+  'fluxos', (select array_agg(object_construct_keep_null('fluxo', FLUXO, 'ano', ANO, 'go', GO)) within group (order by ORD, ANO) from CORE.REN_GO_FLUXOS),
+  'tecnologias', (select array_agg(object_construct_keep_null('tecnologia', TECNOLOGIA, 'ano', ANO, 'go', GO)) within group (order by ORD, ANO) from CORE.REN_GO_TECNOLOGIAS),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'garantias-origem'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'garantias-origem/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'garantias-origem')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

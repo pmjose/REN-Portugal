@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Armazenamento, Ativos, Cowork, Distribuicao, Doc, Financas, Gas, GasMap, GasesRenovaveis, Gnl, Internacional, Investimento, Mercado, Operacao, Pessoas, PortgasMap, Rede, RntMap, Sustentabilidade, Territorio, TerritorioMap } from './types';
+import type { Armazenamento, Ativos, Compras, Cowork, Distribuicao, Doc, Financas, GarantiasOrigem, Gas, GasMap, GasesRenovaveis, Gnl, Internacional, Investimento, Mercado, Operacao, Pessoas, PortgasMap, Rede, Regulacao, RntMap, Sustentabilidade, Telecom, Territorio, TerritorioMap } from './types';
 
 // One fetch per file per page load, shared by every component that needs it. Components read a snapshot and show
 // their placeholder until it is ready, so the shell never waits for data.
@@ -57,6 +57,10 @@ const finStore = createStore<Financas>('data/financas.json');
 const intStore = createStore<Internacional>('data/internacional.json');
 const susStore = createStore<Sustentabilidade>('data/sustentabilidade.json');
 const pesStore = createStore<Pessoas>('data/pessoas.json');
+const telStore = createStore<Telecom>('data/telecom.json');
+const comStore = createStore<Compras>('data/compras.json');
+const regStore = createStore<Regulacao>('data/regulacao.json');
+const goStore = createStore<GarantiasOrigem>('data/garantias-origem.json');
 const terMapStore = createStore<TerritorioMap>('data/territorio-mapa.json');
 
 export const useDoc = () => useSyncExternalStore(docStore.subscribe, docStore.get, docStore.get);
@@ -79,4 +83,8 @@ export const useFinancas = () => useSyncExternalStore(finStore.subscribe, finSto
 export const useInternacional = () => useSyncExternalStore(intStore.subscribe, intStore.get, intStore.get);
 export const useSustentabilidade = () => useSyncExternalStore(susStore.subscribe, susStore.get, susStore.get);
 export const usePessoas = () => useSyncExternalStore(pesStore.subscribe, pesStore.get, pesStore.get);
+export const useTelecom = () => useSyncExternalStore(telStore.subscribe, telStore.get, telStore.get);
+export const useCompras = () => useSyncExternalStore(comStore.subscribe, comStore.get, comStore.get);
+export const useRegulacao = () => useSyncExternalStore(regStore.subscribe, regStore.get, regStore.get);
+export const useGarantiasOrigem = () => useSyncExternalStore(goStore.subscribe, goStore.get, goStore.get);
 export const useTerritorioMap = () => useSyncExternalStore(terMapStore.subscribe, terMapStore.get, terMapStore.get);

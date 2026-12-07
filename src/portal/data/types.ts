@@ -418,3 +418,28 @@ export type Pessoas = ReportArea & {
   seguranca: { grupo: string; ano: number; indice_frequencia: number; indice_gravidade: number; url: string }[];
   acidentes: { grupo: string; homens: number; mulheres: number; horas_homens: number; horas_mulheres: number; mortais: number; nao_mortais: number; dias_perdidos: number; url: string }[];
 };
+export type Telecom = ReportArea & {
+  paginas: Record<'rede', Page>;
+  receitas: { mercado: string; pct: number; url: string }[];
+  /** The changes in 2025 against 2024 that REN gives for the turnover and each service line, %. */
+  variacoes: { servico: string; var_pct: number; url: string }[];
+};
+export type Compras = ReportArea & {
+  paginas: Record<'despesa' | 'fornecedores', Page>;
+  /** The group's purchasing by year: volumes in M€ (the group and its purchasing department), processes and suppliers. */
+  anos: { ano: number; volume: number; volume_dc: number; processos: number; processos_dc: number; qualificacoes: number; qualificados: number; url: string }[];
+  niveis: { nivel: number; pct: number; perfil: string; url: string }[];
+};
+export type Regulacao = ReportArea & {
+  paginas: Record<'proveitos' | 'tarifas', Page>;
+  /** ERSE's allowed revenues of each REN activity, thousands of euros: electricity 2025 and 2026, gas years 2024-2025 and 2025-2026. */
+  proveitos: { setor: 'Eletricidade' | 'Gás'; atividade: string; empresa: string; anterior: number; atual: number; periodo_anterior: string; periodo_atual: string; url: string }[];
+  /** The change in each tariff, as ERSE publishes it (%): the tariffs of REN's infrastructures and the access tariffs by level. */
+  tarifas: { setor: 'Eletricidade' | 'Gás'; tipo: 'Infraestrutura' | 'Acesso'; tarifa: string; var_pct: number; periodo: string; url: string }[];
+};
+export type GarantiasOrigem = ReportArea & {
+  paginas: Record<'emissao' | 'transferencias' | 'cancelamentos', Page>;
+  /** Each flow of guarantees of origin by year, in GO (1 GO = 1 MWh), from the EEGO's monthly statistics; 2026 runs to November. */
+  fluxos: { fluxo: string; ano: number; go: number }[];
+  tecnologias: { tecnologia: string; ano: number; go: number }[];
+};

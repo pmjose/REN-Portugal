@@ -192,6 +192,10 @@ const AREAS = {
   internacional: ['internacional', ['transemel', 'electrogas', 'cahora-bassa']],
   sustentabilidade: ['sustentabilidade', ['emissoes', 'metano', 'energia-agua', 'indicadores']],
   pessoas: ['pessoas', ['colaboradores', 'formacao', 'seguranca']],
+  telecom: ['telecom', ['rede']],
+  compras: ['compras', ['despesa', 'fornecedores']],
+  regulacao: ['regulacao', ['proveitos', 'tarifas']],
+  'garantias-origem': ['garantias-origem', ['emissao', 'transferencias', 'cancelamentos']],
 };
 const area = {};
 let readings = 0;
@@ -558,6 +562,30 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(p.formacao_areas.length === 12 && p.seguranca.length === 9 && p.acidentes.length === 2, 'Pessoas: a training area, a safety index or an accident row is missing');
   check(p.acidentes.every(a => a.mortais === 0), 'Pessoas · Segurança: the 2025 table has fatal accidents the page does not show');
   check(p.discrepancias.length === 3, 'Pessoas: a discrepancy is missing');
+}
+
+// Telecomunicações, Compras, Regulação and Garantias de Origem: every figure keeps its page or its web page (the EEGO's
+// statistics workbook has no pages: its quotes give the sheet and the cells), and the tables match the published figures.
+{
+  const t = area.telecom, c = area.compras, r = area.regulacao, g = area['garantias-origem'];
+  const pub = (d, id) => d.factos_publicados.find(x => x.id === id)?.valor;
+  const web = ['https://www.ren.pt/media/noticias/', 'https://eego.ren.pt/EEGO/Statistics'];
+  for (const [name, d] of [['Telecomunicações', t], ['Compras', c], ['Regulação', r], ['Garantias de Origem', g]]) {
+    check(d.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
+      `${name}: a published figure has no quote, or no page and no web page`);
+  }
+  check(sum(t.receitas.map(x => x.pct)) === 100 && t.variacoes.length === 4, 'Telecomunicações: the markets do not add up to 100% or a service is missing');
+  check(c.anos.length === 3 && c.anos.at(-1).volume === pub(c, 'COM_VOLUME_2025') && sum(c.niveis.map(x => x.pct)) === 100,
+    'Compras: a year is missing, the table does not end on the published 2025 volume, or the levels do not add up to 100%');
+  check(r.proveitos.length === 7 && r.tarifas.length === 14, 'Regulação: an activity or a tariff is missing');
+  check(Math.abs(sum(r.proveitos.filter(x => x.setor === 'Eletricidade').map(x => x.atual)) - pub(r, 'REG_EE_REN_PP_2026')) <= 1,
+    'Regulação: the electricity activities do not add up to the published 2026 total');
+  for (const ano of [2024, 2025, 2026]) {
+    const tot = g.fluxos.find(x => x.fluxo === 'Emissão' && x.ano === ano)?.go;
+    check(sum(g.tecnologias.filter(x => x.ano === ano).map(x => x.go)) === tot && tot === pub(g, `GO_EEGO_${ano}_EMISSAO_TRANSACAO`),
+      `Garantias de Origem: the technologies do not add up to the ${ano} issuance`);
+  }
+  check(g.fluxos.length === 30 && g.discrepancias.length === 2, 'Garantias de Origem: a flow or a discrepancy is missing');
 }
 
 // ---------- Recorded agent answers ----------

@@ -157,6 +157,23 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'pessoas/formacao', 2, 'formacao-areas', 'Como se repartiram as horas de formação da REN por área em 2025?' from d
   union all select 'pessoas/seguranca', 1, 'seguranca-indices', 'Como evoluíram os índices de frequência e de gravidade dos acidentes de trabalho na REN de 2023 a 2025?' from d
   union all select 'pessoas/seguranca', 2, 'seguranca-acidentes', 'Quantos acidentes de trabalho e dias perdidos houve em 2025 entre os colaboradores da REN e os prestadores de serviços?' from d
+
+  union all select 'telecom/rede', 1, 'telecom-receitas', 'Como se repartiram as receitas da REN Telecom por mercado em 2025?' from d
+  union all select 'telecom/rede', 2, 'telecom-servicos', 'Como variaram em 2025, face a 2024, o volume de negócios da REN Telecom e as receitas de cada serviço?' from d
+  union all select 'compras/despesa', 1, 'compras-volume', 'Como evoluiu o volume de compras do Grupo REN e da sua Direção de Compras de 2023 a 2025?' from d
+  union all select 'compras/despesa', 2, 'compras-processos', 'Quantos processos de compra adjudicaram o Grupo REN e a Direção de Compras de 2023 a 2025?' from d
+  union all select 'compras/fornecedores', 1, 'fornecedores-niveis', 'Como se repartem por nível os fornecedores qualificados da REN, segundo o Relatório Integrado 2025?' from d
+  union all select 'compras/fornecedores', 2, 'fornecedores-anos', 'Quantos fornecedores qualificados e quantas qualificações teve a REN de 2023 a 2025?' from d
+  union all select 'regulacao/proveitos', 1, 'proveitos-eletricidade', 'Que proveitos permitidos fixou a ERSE para as atividades da REN na eletricidade em 2026, face a 2025?' from d
+  union all select 'regulacao/proveitos', 2, 'proveitos-gas', 'Que proveitos permitidos fixou a ERSE para as atividades de gás do Grupo REN no ano gás 2025-2026, face a 2024-2025?' from d
+  union all select 'regulacao/tarifas', 1, 'tarifas-gas', 'Como variaram as tarifas das infraestruturas de gás da REN no ano gás 2025-2026?' from d
+  union all select 'regulacao/tarifas', 2, 'tarifas-acesso', 'Como variaram as tarifas de acesso às redes de eletricidade em 2026, por nível de tensão?' from d
+  union all select 'garantias-origem/emissao', 1, 'go-tecnologias', 'Quantas garantias de origem foram emitidas em Portugal por tecnologia em 2024, em 2025 e de janeiro a novembro de 2026?' from d
+  union all select 'garantias-origem/emissao', 2, 'go-emissao-producao', 'Quantas garantias de origem foram emitidas em 2024 e em 2025, pela data da emissão e pelo mês de produção?' from d
+  union all select 'garantias-origem/transferencias', 1, 'go-trocas', 'Quantas garantias de origem Portugal importou e exportou em 2024, em 2025 e de janeiro a novembro de 2026?' from d
+  union all select 'garantias-origem/transferencias', 2, 'go-transferencias', 'Quantas garantias de origem foram transferidas para a DGEG, para o CUR e entre outras contas em 2024, em 2025 e de janeiro a novembro de 2026?' from d
+  union all select 'garantias-origem/cancelamentos', 1, 'go-cancelamentos', 'Quantas garantias de origem foram canceladas pelo CUR e por outros titulares em 2024, em 2025 e de janeiro a novembro de 2026?' from d
+  union all select 'garantias-origem/cancelamentos', 2, 'go-expiradas', 'Quantas garantias de origem expiraram em 2024, em 2025 e de janeiro a novembro de 2026?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

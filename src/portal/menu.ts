@@ -207,11 +207,11 @@ export const groups: Group[] = [
     label: 'Negócios',
     areas: [
       {
-        id: 'telecom', name: 'Telecomunicações · RENTELECOM', short: 'Telecomunicações', icon: 'RadioTower', owner: 'RENTELECOM', sources: ['exemplo'],
+        id: 'telecom', name: 'Telecomunicações · RENTELECOM', short: 'Telecomunicações', icon: 'RadioTower', owner: 'RENTELECOM', sources: ['renpt', 'exemplo'],
         text: 'Serviços de telecomunicações para utilities e operadores, sobre a infraestrutura da REN.',
         tabs: [
-          { id: 'rede', label: 'Rede de fibra', text: 'A fibra ótica instalada nas redes de energia e a capacidade disponível.' },
-          { id: 'clientes', label: 'Clientes e serviços', text: 'Contratos, serviços ativos e receita por segmento.' },
+          { id: 'rede', label: 'Rede e serviços', text: 'A fibra ótica das redes de energia, os centros de dados e as receitas de 2025 por mercado e por serviço.' },
+          { id: 'clientes', label: 'Clientes e contratos', text: 'Os contratos e os serviços ativos de cada cliente.' },
           { id: 'disponibilidade', label: 'Disponibilidade', text: 'A disponibilidade dos serviços e o cumprimento dos níveis acordados.' },
         ],
       },
@@ -225,12 +225,12 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'garantias-origem', name: 'Garantias de Origem', short: 'Garantias de Origem', icon: 'BadgeCheck', owner: GRUPO, sources: ['exemplo'],
-        text: 'A emissão das garantias que certificam a origem renovável da energia produzida em Portugal.',
+        id: 'garantias-origem', name: 'Garantias de Origem', short: 'Garantias de Origem', icon: 'BadgeCheck', owner: GRUPO, sources: ['renpt', 'oficial'],
+        text: 'A REN é a entidade emissora das garantias que certificam a origem da eletricidade produzida em Portugal.',
         tabs: [
-          { id: 'emissao', label: 'Emissão', text: 'Garantias emitidas, por tecnologia e por mês.' },
-          { id: 'transferencias', label: 'Transferências', text: 'Transferências entre contas e com outros registos europeus.' },
-          { id: 'cancelamentos', label: 'Cancelamentos', text: 'Garantias usadas para provar a origem da energia fornecida.' },
+          { id: 'emissao', label: 'Emissão', text: 'As garantias emitidas de 2024 a novembro de 2026, por tecnologia, pela data da emissão e pelo mês de produção.' },
+          { id: 'transferencias', label: 'Transferências', text: 'As importações e exportações, as transferências para a DGEG, para o CUR e entre contas, e os leilões da DGEG.' },
+          { id: 'cancelamentos', label: 'Cancelamentos', text: 'As garantias canceladas pelo CUR e por outros titulares, as que expiraram e o consumo sem garantias de origem.' },
         ],
       },
     ],
@@ -249,11 +249,11 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'regulacao', name: 'Regulação', short: 'Regulação', icon: 'Scale', owner: GRUPO, sources: ['exemplo'],
+        id: 'regulacao', name: 'Regulação', short: 'Regulação', icon: 'Scale', owner: GRUPO, sources: ['oficial', 'exemplo'],
         text: 'A relação com a ERSE: proveitos, tarifas e obrigações de reporte.',
         tabs: [
-          { id: 'proveitos', label: 'Proveitos permitidos', text: 'Os proveitos aceites pelo regulador, por atividade.' },
-          { id: 'tarifas', label: 'Tarifas', text: 'As tarifas de uso das redes de transporte e a sua evolução.' },
+          { id: 'proveitos', label: 'Proveitos permitidos', text: 'Os proveitos que a ERSE permitiu a cada atividade da REN: eletricidade em 2026 e gás no ano gás 2025-2026.' },
+          { id: 'tarifas', label: 'Tarifas', text: 'A variação das tarifas das infraestruturas da REN e das tarifas de acesso às redes, fixadas pela ERSE.' },
           { id: 'reporte', label: 'Reporte à ERSE', text: 'O calendário e o estado das obrigações de informação.' },
         ],
       },
@@ -277,11 +277,11 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'compras', name: 'Compras e fornecedores', short: 'Compras e fornecedores', icon: 'Handshake', owner: GRUPO, sources: ['exemplo'],
+        id: 'compras', name: 'Compras e fornecedores', short: 'Compras e fornecedores', icon: 'Handshake', owner: GRUPO, sources: ['renpt', 'exemplo'],
         text: 'A despesa com fornecedores, o seu desempenho e os contratos em vigor.',
         tabs: [
-          { id: 'despesa', label: 'Despesa', text: 'A despesa por categoria, por empresa do grupo e por fornecedor.' },
-          { id: 'fornecedores', label: 'Fornecedores', text: 'A avaliação de desempenho e a qualificação de fornecedores.' },
+          { id: 'despesa', label: 'Despesa', text: 'O volume de compras e os processos adjudicados de 2023 a 2025, o prazo de pagamento e os fornecedores locais.' },
+          { id: 'fornecedores', label: 'Fornecedores', text: 'A qualificação de fornecedores, os seus níveis, as metas SBTi e a Academia de Sustentabilidade.' },
           { id: 'contratos', label: 'Contratos', text: 'Os contratos em vigor e os que terminam nos próximos meses.' },
         ],
       },

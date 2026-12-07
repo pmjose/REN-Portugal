@@ -36,8 +36,10 @@ ENTSO-E reports), **open data** (OpenStreetMap, DGT, ICNF, Open-Meteo), or an **
 sits in REN's internal systems.
 
 **Visão geral**, the whole **Eletricidade**, **Gás** and **Ativos e território** sections, **Negócios · Internacional** and
-**Empresa · Finanças**, **Sustentabilidade** and **Pessoas e segurança** run on real data (below).
-Every other view is marked *Em preparação* and shows the layout it will take, with no figures.
+**Garantias de Origem**, *Rede e serviços* of **Telecomunicações**, and **Empresa · Finanças**, **Sustentabilidade**, **Pessoas
+e segurança**, **Compras e fornecedores** and the *Proveitos* and *Tarifas* of **Regulação** run on real data (below).
+Every other view (RENTELECOM's clients and availability, the reporting to ERSE) is marked *Em preparação* and shows the
+layout it will take, with no figures: its data sits in REN's internal systems.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -63,7 +65,7 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
    from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
    The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
-6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 129 questions, phrased with the data's own dates,
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 145 questions, phrased with the data's own dates,
    which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
 7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade, Gás, Ativos e
    território, Internacional, Finanças, Sustentabilidade and Pessoas area and one for CoWork.
@@ -349,6 +351,29 @@ text, 2 148 t by the table), the 2024 grid emission factor (52 or 51 g/kWh), the
 56 340 by area), the frequency index (the charts do not follow from the accident table) and the September 2026 headcount
 (822 in the ESG table, 795 in the domestic personnel costs). The safety indices, the training investment per employee
 and a few table cells were read on the rendered pages, as the SQL file notes.
+
+## Negócios · Garantias de Origem, Telecomunicações, Compras e Regulação
+
+Eight more views (`14_empresa.sql`), from REN's own publications and the official ones:
+
+- **Garantias de Origem** (*Emissão*, *Transferências*, *Cancelamentos*): REN is the issuing body (EEGO). The pages read
+  the EEGO's monthly statistics workbook (the November 2026 edition, from eego.ren.pt; 1 GO = 1 MWh): issuance by
+  technology and by month of production, imports and exports, transfers to the DGEG, to the last-resort supplier (CUR) and
+  between accounts, cancellations and expired guarantees, 2024 to November 2026. The ENSE's audit of the EEGO adds the
+  registered entities, the import origins and the DGEG auctions, the Relatório Integrado 2025 the auctions since July 2021,
+  and the AIB's residual mix the share of consumption without guarantees of origin. The workbook has no pages: each figure
+  quotes its sheet and the cells it sums.
+- **Telecomunicações · Rede e serviços**: RENTELECOM's fibre, data centres, the 2025 revenue split by market and the change
+  of each service, which the Relatório Integrado 2025 gives without euro amounts.
+- **Compras e fornecedores** (*Despesa*, *Fornecedores*): purchasing volumes of the group and of its purchasing department,
+  awarded processes, payment time, local suppliers, qualified suppliers by level and the SBTi share, 2023 to 2025.
+- **Regulação** (*Proveitos permitidos*, *Tarifas*): ERSE's allowed revenues for each REN activity (electricity 2026, gas year
+  2025-2026) and the changes in the tariffs of REN's infrastructures and in the access tariffs.
+
+`REN_EMP_CHECKS` adds 23 checks: the technologies against the issuance of each year, the workbook's exports, imports and
+transfers against the ENSE's audit, the markets and supplier levels against 100%, the electricity activities against REN's
+total, and the published changes recomputed. The ENSE and the workbook disagree on the 2025 issuance (31,9 million against
+34,79 by date of issue) and cancellations (11,1 against 17,06 million, our sum), and the pages show both.
 
 ## Content and sources
 
