@@ -25,6 +25,7 @@ if [ -z "${EXPORT_ONLY:-}" ]; then
   run snowflake/11_rede.sql
   run snowflake/12_gas.sql
   run snowflake/13_ativos.sql
+  run snowflake/14_empresa.sql
   [ -n "${SKIP_ML:-}" ] || run snowflake/04_ml.sql
   run snowflake/05_alerts.sql
   run snowflake/06_ai.sql

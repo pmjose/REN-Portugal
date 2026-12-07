@@ -130,6 +130,19 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'territorio/incendios', 2, 'faixas', 'Que faixas de gestão de combustível exige a lei junto às linhas e aos gasodutos da REN, e que área representam?' from d
   union all select 'territorio/clima', 1, 'kristin', 'Que danos causou a depressão Kristin na rede da REN e que rajadas houve nas subestações?' from d
   union all select 'territorio/clima', 2, 'clima-anos', 'Em que anos desde 2016 houve mais dias com rajadas de 100 km/h ou mais e com 40 °C ou mais nas subestações da REN?' from d
+  -- Empresa · Finanças and Negócios · Internacional, from the Relatórios Integrados and the 9M26 results report
+  union all select 'financas/resultados', 1, 'resultados-anos', 'Como evoluíram o EBITDA, o resultado líquido e o resultado líquido recorrente do Grupo REN de 2023 a 2025?' from d
+  union all select 'financas/resultados', 2, 'resultado-ponte', 'O que explica a subida do resultado líquido do Grupo REN de 2024 para 2025?' from d
+  union all select 'financas/base-ativos', 1, 'rab-negocios', 'Qual foi o RAB médio de cada negócio da REN de janeiro a setembro de 2026, face ao mesmo período de 2025?' from d
+  union all select 'financas/base-ativos', 2, 'retorno-rab', 'Qual foi o retorno base do RAB de cada negócio de janeiro a setembro de 2026, e o rendimento das obrigações do Tesouro a 10 anos?' from d
+  union all select 'financas/divida', 1, 'divida-ponte', 'O que fez descer a dívida líquida da REN de dezembro de 2025 a setembro de 2026?' from d
+  union all select 'financas/divida', 2, 'divida-vencimentos', 'Quando vence a dívida bruta da REN e que liquidez tem disponível?' from d
+  union all select 'internacional/transemel', 1, 'aquisicoes-chile', 'Que aquisições fez a REN no Chile e por quanto?' from d
+  union all select 'internacional/transemel', 2, 'ebitda-internacional', 'Como evoluiu o EBITDA dos negócios internacionais da REN em 2025 e de janeiro a setembro de 2026?' from d
+  union all select 'internacional/electrogas', 1, 'electrogas-acionistas', 'Quem são os acionistas da Electrogas e qual é a participação da REN?' from d
+  union all select 'internacional/electrogas', 2, 'electrogas-participacao', 'Quanto rendeu à REN a participação na Electrogas em 2024 e em 2025?' from d
+  union all select 'internacional/cahora-bassa', 1, 'hcb-producao', 'Quanto produziu a Hidroeléctrica de Cahora Bassa em 2025, face a 2024, e porquê?' from d
+  union all select 'internacional/cahora-bassa', 2, 'hcb-participacao', 'Como evoluíram o justo valor e os dividendos da participação da REN na HCB de 2023 a 2025?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

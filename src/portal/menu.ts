@@ -219,9 +219,9 @@ export const groups: Group[] = [
         id: 'internacional', name: 'Internacional', short: 'Internacional', icon: 'Globe', owner: GRUPO, sources: ['renpt'],
         text: 'As participações da REN no Chile e em Moçambique.',
         tabs: [
-          { id: 'transemel', label: 'Transemel · Chile', text: 'Transporte de eletricidade no norte do Chile: 423 km de linhas e cinco subestações.' },
-          { id: 'electrogas', label: 'Electrogas · Chile', text: 'Transporte de gás no Chile: 165,6 km de gasodutos reversíveis.' },
-          { id: 'cahora-bassa', label: 'Cahora Bassa · Moçambique', text: 'A participação na Hidroeléctrica de Cahora Bassa.' },
+          { id: 'transemel', label: 'Transemel · Chile', text: 'Transporte de eletricidade no Chile: cerca de 423 km de linhas, as aquisições de 2025, as concessões e o EBITDA.' },
+          { id: 'electrogas', label: 'Electrogas · Chile', text: 'A participação de 42,5% no transporte de gás no centro do Chile: os acionistas, o gás transportado e o que rende à REN.' },
+          { id: 'cahora-bassa', label: 'Cahora Bassa · Moçambique', text: 'A participação de 7,5% na Hidroeléctrica de Cahora Bassa: a produção da barragem, o justo valor e os dividendos.' },
         ],
       },
       {
@@ -243,9 +243,9 @@ export const groups: Group[] = [
         id: 'financas', name: 'Finanças', short: 'Finanças', icon: 'Euro', owner: GRUPO, sources: ['renpt'],
         text: 'Os resultados, a base de ativos e o financiamento do Grupo REN.',
         tabs: [
-          { id: 'resultados', label: 'Resultados', text: 'EBITDA, resultado líquido e CAPEX, por trimestre.' },
-          { id: 'base-ativos', label: 'Base de ativos regulada', text: 'A evolução da base de ativos e da sua remuneração.' },
-          { id: 'divida', label: 'Dívida e financiamento', text: 'Dívida líquida, custo médio e maturidades.' },
+          { id: 'resultados', label: 'Resultados', text: 'EBITDA e resultado líquido de 2023 a 2025 e de janeiro a setembro de 2026, e o que os explica.' },
+          { id: 'base-ativos', label: 'Base de ativos regulada', text: 'O RAB médio de cada negócio, o seu retorno base e os proveitos regulados de 2025.' },
+          { id: 'divida', label: 'Dívida e financiamento', text: 'Dívida líquida, vencimentos, liquidez, custo médio da dívida e notações de risco.' },
         ],
       },
       {

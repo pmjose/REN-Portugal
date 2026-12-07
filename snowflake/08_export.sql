@@ -149,7 +149,7 @@ from REN_AGENT_QA;
 select array_size(DOC:hoje:mix) MIX_POINTS, array_size(DOC:hoje:precos) PRICE_POINTS, array_size(DOC:hoje:previsao) FC_POINTS, array_size(DOC:alertas) ALERTS, length(to_varchar(DOC)) BYTES
 from REN_EXPORT_DOC;
 
--- ---------- Eletricidade and Gás: one document per area (operacao, mercado, rede, gas, gnl, armazenamento, distribuicao, gases-renovaveis), written to public/data/<NAME>.json ----------
+-- ---------- One document per area (operacao, mercado, rede, gas, gnl, armazenamento, distribuicao, gases-renovaveis, investimento, ativos, territorio, financas, internacional), written to public/data/<NAME>.json ----------
 create or replace view REN_EXPORT_PAGES as
 with p as (select * from REN_PERIODS),
 -- A reading that still has a number outside its facts after the rewrite is withheld: the page shows no reading.
@@ -552,6 +552,57 @@ select 'territorio', object_construct_keep_null(
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_ATIVOS_DISCREPANCIES where PAGINA like 'territorio/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
       from CORE.REN_ATIVOS_CHECKS where AREA = 'territorio')
+)
+union all
+-- Empresa · Finanças: the group's results, regulated asset base and debt, from the Relatórios Integrados (2025 restates
+-- 2023 and 2024) and the 9M26 results report and press release.
+select 'financas', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'financas'),
+  'anos', (select array_agg(object_construct_keep_null('ano', ANO, 'ebitda', EBITDA, 'resultado_liquido', RESULTADO_LIQUIDO, 'resultado_recorrente', RESULTADO_RECORRENTE,
+      'resultado_financeiro', RESULTADO_FINANCEIRO, 'rab_medio', RAB_MEDIO, 'divida_liquida', DIVIDA_LIQUIDA, 'custo_divida', CUSTO_DIVIDA_PCT, 'url', URL)) within group (order by ANO)
+      from CORE.REN_FIN_ANOS),
+  'nove_meses', (select array_agg(object_construct_keep_null('periodo', PERIODO, 'ebitda', EBITDA, 'resultado_liquido', RESULTADO_LIQUIDO, 'resultado_financeiro', RESULTADO_FINANCEIRO,
+      'rab_medio', RAB_MEDIO, 'divida_liquida', DIVIDA_LIQUIDA, 'custo_divida', CUSTO_DIVIDA_PCT, 'url', URL)) within group (order by ORD) from CORE.REN_FIN_NOVE_MESES),
+  'ponte_resultado', (select array_agg(object_construct_keep_null('ord', ORD, 'parcela', PARCELA, 'meur', MEUR, 'tipo', TIPO, 'url', URL)) within group (order by ORD)
+      from CORE.REN_FIN_PONTE_RESULTADO),
+  'negocios', (select array_agg(object_construct_keep_null('negocio', NEGOCIO, 'ebitda_9m25', EBITDA_9M25, 'ebitda_9m26', EBITDA_9M26, 'rab_9m25', RAB_9M25, 'rab_9m26', RAB_9M26,
+      'ror_9m25', ROR_9M25, 'ror_9m26', ROR_9M26, 'url', URL)) within group (order by ORD) from CORE.REN_FIN_NEGOCIOS_9M),
+  'domestico', (select array_agg(object_construct_keep_null('ord', ORD, 'rubrica', RUBRICA, 'nivel', NIVEL, 'v2025', V2025, 'v2024', V2024, 'url', URL)) within group (order by ORD)
+      from CORE.REN_FIN_DOMESTICO),
+  'ponte_divida', (select array_agg(object_construct_keep_null('ord', ORD, 'parcela', PARCELA, 'meur', MEUR, 'tipo', TIPO, 'url', URL)) within group (order by ORD)
+      from CORE.REN_FIN_PONTE_DIVIDA),
+  'maturidades', (select array_agg(object_construct_keep_null('ano', ANO, 'divida', DIVIDA, 'liquidez', LIQUIDEZ, 'url', URL)) within group (order by ORD) from CORE.REN_FIN_MATURIDADES),
+  'custo_divida', (select array_agg(object_construct_keep_null('ano', ANO, 'pct', PCT, 'url', URL)) within group (order by ORD) from CORE.REN_FIN_CUSTO_DIVIDA),
+  'notacoes', (select array_agg(object_construct_keep_null('agencia', AGENCIA, 'notacao', NOTACAO, 'perspetiva', PERSPETIVA, 'desde', DESDE, 'url', URL)) within group (order by ORD)
+      from CORE.REN_FIN_NOTACOES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'financas'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'financas/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'financas')
+)
+union all
+-- Negócios · Internacional: Transemel (with Tensa), the 42,5% stake in Electrogas and the 7,5% stake in Hidroeléctrica de
+-- Cahora Bassa, from the Relatórios Integrados and the 9M26 results report.
+select 'internacional', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'internacional'),
+  'aquisicoes', (select array_agg(object_construct_keep_null('dia', DIA, 'precisao', PRECISAO, 'empresa', EMPRESA, 'ativo', ATIVO, 'meur', MEUR, 'url', URL)) within group (order by DIA)
+      from CORE.REN_INT_AQUISICOES),
+  'ebitda', (select array_agg(object_construct_keep_null('ord', ORD, 'rubrica', RUBRICA, 'v2025', V2025, 'v2024', V2024, 'url', URL)) within group (order by ORD) from CORE.REN_INT_EBITDA),
+  'chile_9m', (select array_agg(object_construct_keep_null('empresa', EMPRESA, 'indicador', INDICADOR, 'v9m25', V9M25, 'v9m26', V9M26, 'url', URL)) within group (order by ORD)
+      from CORE.REN_INT_CHILE_9M),
+  'acionistas', (select array_agg(object_construct_keep_null('empresa', EMPRESA, 'acionista', ACIONISTA, 'pct', PCT, 'url', URL)) within group (order by EMPRESA, ORD)
+      from CORE.REN_INT_ACIONISTAS),
+  'series', (select array_agg(object_construct_keep_null('empresa', EMPRESA, 'indicador', INDICADOR, 'ano', ANO, 'valor', VALOR, 'unidade', UNIDADE, 'url', URL))
+      within group (order by EMPRESA, INDICADOR, ANO) from CORE.REN_INT_SERIES),
+  'concessoes', (select array_agg(object_construct_keep_null('nome', NOME, 'tipo', TIPO, 'url', URL)) within group (order by ORD) from CORE.REN_INT_CONCESSOES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'internacional'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'internacional/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'internacional')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

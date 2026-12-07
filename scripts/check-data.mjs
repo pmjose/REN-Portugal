@@ -188,6 +188,8 @@ const AREAS = {
   investimento: ['investimento', ['realizado', 'pdirt', 'pdirg', 'licenciamento']],
   ativos: ['ativos', ['idade', 'falhas', 'vegetacao']],
   territorio: ['territorio', ['areas-protegidas', 'incendios', 'clima']],
+  financas: ['financas', ['resultados', 'base-ativos', 'divida']],
+  internacional: ['internacional', ['transemel', 'electrogas', 'cahora-bassa']],
 };
 const area = {};
 let readings = 0;
@@ -498,6 +500,32 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(v.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
     'Território: a published figure has no quote, or no page and no web page');
   check(v.discrepancias.length === 3, 'Território: a discrepancy is missing');
+}
+
+// Finanças and Internacional: the charts add up to the published totals the KPIs show, and every figure keeps its page or
+// its web page (the 9M2026 press release).
+{
+  const f = area.financas, i = area.internacional;
+  const pub = (d, id) => d.factos_publicados.find(x => x.id === id)?.valor;
+  const web = ['https://www.ren.pt/media/noticias/'];
+  for (const [name, d] of [['Finanças', f], ['Internacional', i]]) {
+    check(d.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
+      `${name}: a published figure has no quote, or no page and no web page`);
+  }
+  check(f.anos.length === 3 && f.anos.at(-1).ebitda === pub(f, 'FIN_EBITDA_2025') && f.anos.at(-1).resultado_liquido === pub(f, 'FIN_RL_2025'),
+    'Finanças · Resultados: the yearly table does not end on the published 2025 figures');
+  const pr = f.ponte_resultado;
+  check(Math.abs(pr.filter(p => p.tipo === 'variacao').reduce((s, p) => s + p.meur, pr[0].meur) - pr.at(-1).meur) < 0.15, 'Finanças · Resultados: the bridge does not reach the 2025 net profit');
+  check(Math.abs(sum(f.negocios.map(n => n.rab_9m26)) - f.nove_meses.at(-1).rab_medio) < 0.15, 'Finanças · Base de ativos: the businesses do not add up to the group RAB');
+  check(Math.abs(sum(f.domestico.filter(d => d.nivel === 1).map(d => d.v2025)) - pub(f, 'FIN_EBITDA_DOM')) < 0.15, 'Finanças · Base de ativos: the domestic table does not add up to its EBITDA');
+  const pd = f.ponte_divida;
+  check(Math.abs(pd.filter(p => p.tipo === 'variacao').reduce((s, p) => s + p.meur, pd[0].meur) - pd.at(-1).meur) < 0.25, 'Finanças · Dívida: the bridge does not reach the September net debt');
+  check(Math.abs(sum(f.maturidades.map(m => m.divida)) - pub(f, 'FIN_DIVIDA_BRUTA')) <= 1, 'Finanças · Dívida: the maturities do not add up to the gross debt');
+  check(f.custo_divida.length === 11 && f.notacoes.length === 3, 'Finanças · Dívida: a year of the cost of debt or a rating is missing');
+  for (const e of ['Electrogas', 'HCB']) check(Math.abs(sum(i.acionistas.filter(a => a.empresa === e).map(a => a.pct)) - 100) < 0.01, `Internacional: the ${e} shareholders do not add up to 100%`);
+  check(i.aquisicoes.length === 4 && i.concessoes.length === 10 && i.ebitda.length === 6, 'Internacional: an acquisition, a concession or an EBITDA line is missing');
+  check(Math.abs(sum(i.ebitda.map(e => e.v2025)) - pub(i, 'INT_EBITDA_2025')) < 0.15, 'Internacional · Transemel: the EBITDA lines do not add up to the published total');
+  check(i.discrepancias.length === 1, 'Internacional: a discrepancy is missing');
 }
 
 // ---------- Recorded agent answers ----------

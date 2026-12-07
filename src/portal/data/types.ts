@@ -352,3 +352,44 @@ export type TerritorioMap = {
   proj: { k: number; x: number; y: number };
   fontes: { nome: string; licenca: string; url: string }[]; obtido_em: Iso;
 };
+
+// ---------- Empresa · Finanças and Negócios · Internacional: public/data/financas.json and internacional.json, from REN's
+// Relatórios Integrados and the 9M26 results report ----------
+type ReportArea = {
+  meta: AreaMeta;
+  factos_publicados: (PublishedFact & { id: string })[];
+  fontes: PublishedSource[];
+  discrepancias: { pagina: string; tema: string; a: string; b: string }[];
+  verificacao: (AreaCheck & { pagina: string })[];
+};
+/** A line of a bridge: the first and the last are totals, the others the changes between them, M€. */
+export type BridgeStep = { ord: number; parcela: string; meur: number; tipo: 'total' | 'variacao'; url: string };
+export type Financas = ReportArea & {
+  paginas: Record<'resultados' | 'base-ativos' | 'divida', Page>;
+  /** 2023 to 2025 as the Relatório Integrado 2025 restates them, M€ (cost of debt in %). */
+  anos: { ano: number; ebitda: number; resultado_liquido: number; resultado_recorrente: number; resultado_financeiro: number; rab_medio: number;
+    divida_liquida: number; custo_divida: number; url: string }[];
+  nove_meses: { periodo: '9M2025' | '9M2026'; ebitda: number; resultado_liquido: number; resultado_financeiro: number; rab_medio: number; divida_liquida: number;
+    custo_divida: number; url: string }[];
+  ponte_resultado: BridgeStep[];
+  /** The three domestic businesses from January to September: EBITDA and average RAB in M€, base return on the RAB in %. */
+  negocios: { negocio: string; ebitda_9m25: number; ebitda_9m26: number; rab_9m25: number; rab_9m26: number; ror_9m25: number; ror_9m26: number; url: string }[];
+  /** The domestic EBITDA table of 2025 and 2024, M€, costs negative (nivel 2: the parts of the proveitos de ativos). */
+  domestico: { ord: number; rubrica: string; nivel: 1 | 2; v2025: number; v2024: number; url: string }[];
+  ponte_divida: BridgeStep[];
+  /** Adjusted gross debt by year of maturity and the liquidity of the commercial paper and loans by year, M€. */
+  maturidades: { ano: string; divida: number; liquidez: number; url: string }[];
+  custo_divida: { ano: string; pct: number; url: string }[];
+  notacoes: { agencia: string; notacao: string; perspetiva: string; desde: string; url: string }[];
+};
+export type Internacional = ReportArea & {
+  paginas: Record<'transemel' | 'electrogas' | 'cahora-bassa', Page>;
+  aquisicoes: { dia: Iso; precisao: 'dia' | 'mes'; empresa: string; ativo: string; meur: number; url: string }[];
+  /** The international EBITDA of 2025 and 2024 line by line, M€, costs negative. */
+  ebitda: { ord: number; rubrica: string; v2025: number; v2024: number; url: string }[];
+  chile_9m: { empresa: string; indicador: 'Receitas' | 'EBITDA'; v9m25: number; v9m26: number; url: string }[];
+  acionistas: { empresa: 'Electrogas' | 'HCB'; acionista: string; pct: number; url: string }[];
+  /** Electrogas and HCB by year: values in thousands of euros, HCB's production in GWh. */
+  series: { empresa: 'Electrogas' | 'HCB'; indicador: string; ano: number; valor: number; unidade: string; url: string }[];
+  concessoes: { nome: string; tipo: string; url: string }[];
+};

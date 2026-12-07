@@ -97,6 +97,13 @@ create or replace task REN_REFRESH_ATIVOS
   after REN_REFRESH_CORE
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/13_ativos.sql;
 
+-- Negócios and Empresa: Internacional, Finanças, Sustentabilidade and Pessoas e segurança from REN's publications.
+create or replace task REN_REFRESH_EMPRESA
+  warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 900000
+  comment = 'REN Insights: Internacional and Empresa from the Relatórios Integrados and results reports, with checks'
+  after REN_REFRESH_CORE
+as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/14_empresa.sql;
+
 -- The models retrain every day (about 20 minutes on XSMALL): a Snowflake ML forecast starts where its training data
 -- ends, so retraining is what keeps D+1 the day after the last day REN published.
 create or replace task REN_REFRESH_ML
@@ -114,7 +121,7 @@ as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/05_a
 create or replace task REN_REFRESH_AI
   warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 1800000
   comment = 'REN Insights: facts, Cortex AI briefs and page readings checked against the facts, semantic view and Cortex Agent'
-  after REN_REFRESH_ALERTS, REN_REFRESH_RNT, REN_REFRESH_GAS, REN_REFRESH_ATIVOS
+  after REN_REFRESH_ALERTS, REN_REFRESH_RNT, REN_REFRESH_GAS, REN_REFRESH_ATIVOS, REN_REFRESH_EMPRESA
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/06_ai.sql;
 
 create or replace task REN_REFRESH_QA
@@ -155,6 +162,7 @@ alter task REN_REFRESH_QA resume;
 alter task REN_REFRESH_AI resume;
 alter task REN_REFRESH_ALERTS resume;
 alter task REN_REFRESH_ML resume;
+alter task REN_REFRESH_EMPRESA resume;
 alter task REN_REFRESH_ATIVOS resume;
 alter task REN_REFRESH_GAS resume;
 alter task REN_REFRESH_RNT resume;
