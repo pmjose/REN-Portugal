@@ -38,8 +38,8 @@ sits in REN's internal systems.
 **Visão geral**, the whole **Eletricidade**, **Gás** and **Ativos e território** sections, **Negócios · Internacional** and
 **Garantias de Origem**, *Rede e serviços* of **Telecomunicações**, and **Empresa · Finanças**, **Sustentabilidade**, **Pessoas
 e segurança**, **Compras e fornecedores** and the *Proveitos* and *Tarifas* of **Regulação** run on real data (below).
-Every other view (RENTELECOM's clients and availability, the reporting to ERSE) is marked *Em preparação* and shows the
-layout it will take, with no figures: its data sits in REN's internal systems.
+Every other view (RENTELECOM's clients and availability, the purchasing contracts, the reporting to ERSE) is marked *Em
+preparação* and shows the layout it will take, with no figures: its data sits in REN's internal systems.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
