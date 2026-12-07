@@ -275,7 +275,8 @@ html[data-theme='dark'] .p-top { background: color-mix(in srgb, var(--bg) 70%, t
 .p-chip.is-datahub { color: var(--lime-ink); background: color-mix(in srgb, var(--ren-lime) 14%, var(--card-bg)); box-shadow: none; }
 .p-chip.is-renpt, .p-chip.is-oficial { color: var(--sky-ink); background: color-mix(in srgb, var(--ren-sky) 14%, var(--card-bg)); box-shadow: none; }
 .p-chip.is-exemplo { color: var(--amber-ink); background: color-mix(in srgb, var(--amber) 13%, var(--card-bg)); box-shadow: none; }
-.p-chip.is-datahub svg, .p-chip.is-renpt svg, .p-chip.is-oficial svg, .p-chip.is-exemplo svg { color: currentColor; }
+.p-chip.is-abertos { color: var(--lime-ink); background: color-mix(in srgb, var(--ren-lime) 10%, var(--card-bg)); box-shadow: none; }
+.p-chip.is-datahub svg, .p-chip.is-renpt svg, .p-chip.is-oficial svg, .p-chip.is-abertos svg, .p-chip.is-exemplo svg { color: currentColor; }
 
 /* Tabs: one segmented control with a sliding pill */
 .p-tabs {
@@ -404,6 +405,7 @@ html[data-theme='dark'] .p-top { background: color-mix(in srgb, var(--bg) 70%, t
 .p-dot.is-datahub { background: var(--ren-lime); }
 .p-dot.is-renpt, .p-dot.is-oficial { background: var(--ren-sky); }
 .p-dot.is-exemplo { background: var(--amber); }
+.p-dot.is-abertos { background: color-mix(in srgb, var(--ren-lime) 55%, var(--ren-sky)); }
 
 .p-dir { margin-top: 34px; }
 .p-dir-title { margin-bottom: 14px; font-size: 13px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime-ink); }

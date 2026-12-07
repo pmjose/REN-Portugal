@@ -23,6 +23,15 @@ function phasesOf(a: CoworkAnswer, view: string, wh: string): Phase[] {
 
 type Entry = { a: CoworkAnswer; start: number; key: number };
 
+/** A result cell. Snowflake returns a FLOAT as its full binary expansion (146.19999999999999): show the shortest decimal
+ *  that reads back as the same number, written the Portuguese way. Whole numbers, years, dates and text stay as returned. */
+function cell(v: string | null) {
+  if (v == null) return '—';
+  if (!/^-?\d+\.\d+$/.test(v)) return v;
+  const short = String(Number(v));
+  return short.includes('e') ? v : num(Number(v), short.split('.')[1]?.length ?? 0);
+}
+
 /** **bold** and paragraphs, nothing else: the agent answers in plain prose. */
 function Prose({ text }: { text: string }) {
   return (
@@ -73,7 +82,7 @@ function AnswerBlock({ e, now, view, wh }: { e: Entry; now: number; view: string
               <div className="cwp-table-wrap">
                 <table className="cwp-table">
                   <thead><tr>{e.a.tables[0].cols.map(c => <th key={c}>{c.replace(/_/g, ' ').toLowerCase()}</th>)}</tr></thead>
-                  <tbody>{e.a.tables[0].rows.slice(0, 8).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v ?? '—'}</td>)}</tr>)}</tbody>
+                  <tbody>{e.a.tables[0].rows.slice(0, 8).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{cell(v)}</td>)}</tr>)}</tbody>
                 </table>
               </div>
             )}

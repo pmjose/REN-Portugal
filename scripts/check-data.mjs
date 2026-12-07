@@ -187,6 +187,7 @@ const AREAS = {
   'gases-renovaveis': ['gases-renovaveis', ['hidrogenio', 'biometano', 'qualidade']],
   investimento: ['investimento', ['realizado', 'pdirt', 'pdirg', 'licenciamento']],
   ativos: ['ativos', ['idade', 'falhas', 'vegetacao']],
+  territorio: ['territorio', ['areas-protegidas', 'incendios', 'clima']],
 };
 const area = {};
 let readings = 0;
@@ -479,6 +480,24 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(v.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && x.url?.includes('#page=')),
     'Ativos: a published figure has no quote or no page');
   check(v.discrepancias.length === 3, 'Ativos: a discrepancy is missing');
+}
+
+// Território: our open-data calculations stay inside their totals, every year since 2009 is there, and REN's figures keep
+// their page or their web page.
+{
+  const v = area.territorio, P = v.paginas;
+  const km = (rede, classe) => v.km_classificadas.find(k => k.rede === rede && k.classe === classe)?.km;
+  for (const rede of ['linha', 'gasoduto']) {
+    const any = km(rede, 'Qualquer'), total = km(rede, 'Total'), parts = ['ZEC', 'ZPE', 'Área protegida'].map(c => km(rede, c));
+    check(any != null && total != null && any <= total && parts.every(p => p <= any) && any <= sum(parts), `Território · Áreas protegidas: the ${rede} km do not fit inside each other`);
+  }
+  check(v.ardidas.length === 17 && v.ardidas[0].ano === 2009 && v.ardidas.at(-1).ano === 2025, 'Território · Incêndios: a year of burnt areas is missing');
+  check(v.kristin.length === P.clima.factos.subestacoes_com_dados_n, 'Território · Clima: the substations differ between the map and the facts');
+  check(v.cegonhas.length === 3, 'Território · Áreas protegidas: the stork table is incomplete');
+  const web = ['https://www.ren.pt/media/noticias/', 'https://www.ren.pt/pt-pt/media/noticias/', 'https://www.pgdlisboa.pt/'];
+  check(v.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
+    'Território: a published figure has no quote, or no page and no web page');
+  check(v.discrepancias.length === 3, 'Território: a discrepancy is missing');
 }
 
 // ---------- Recorded agent answers ----------

@@ -8,7 +8,7 @@ export type IconName =
   | 'Scale' | 'Leaf' | 'Users' | 'Handshake';
 
 /** Where an area's figures will come from in the content phase. */
-export type Source = 'datahub' | 'renpt' | 'oficial' | 'exemplo';
+export type Source = 'datahub' | 'renpt' | 'oficial' | 'abertos' | 'exemplo';
 
 export type Tab = { id: string; label: string; text: string };
 export type Area = { id: string; name: string; short: string; icon: IconName; owner: string; text: string; sources: Source[]; tabs: Tab[] };
@@ -49,6 +49,7 @@ export const SOURCES: Record<Source, { label: string; note: string }> = {
   datahub: { label: 'Data Hub REN', note: 'dados públicos do Data Hub da REN' },
   renpt: { label: 'Publicações da REN', note: 'números publicados pela REN' },
   oficial: { label: 'Publicações oficiais', note: 'relatórios publicados pela REN, pela ERSE, pela DGEG e pela ENTSO-E' },
+  abertos: { label: 'Dados abertos', note: 'dados abertos do OpenStreetMap, da DGT, do ICNF e do Open-Meteo, com cálculos nossos' },
   exemplo: { label: 'Exemplo ilustrativo', note: 'dados ilustrativos, até à ligação aos sistemas da REN' },
 };
 
@@ -191,12 +192,12 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'territorio', name: 'Território e resiliência', short: 'Território e resiliência', icon: 'Trees', owner: GRUPO, sources: ['datahub', 'exemplo'],
-        text: 'As redes no território: uso do solo, faixas de proteção e riscos climáticos.',
+        id: 'territorio', name: 'Território e resiliência', short: 'Território e resiliência', icon: 'Trees', owner: GRUPO, sources: ['oficial', 'abertos'],
+        text: 'As redes no território: áreas protegidas, incêndios rurais, tempestades e calor.',
         tabs: [
-          { id: 'uso-solo', label: 'Uso e ocupação do solo', text: 'O que existe sob as linhas e junto aos gasodutos.' },
-          { id: 'redes-defesa', label: 'Redes de defesa da floresta', text: 'Faixas de gestão de combustível e prevenção de incêndios.' },
-          { id: 'clima', label: 'Riscos climáticos', text: 'A exposição da rede a tempestades, incêndios e calor extremo.' },
+          { id: 'areas-protegidas', label: 'Áreas protegidas', text: 'As linhas e os gasodutos nas áreas classificadas, segundo a REN e pelos nossos cálculos, e a proteção da cegonha-branca.' },
+          { id: 'incendios', label: 'Incêndios rurais', text: 'As faixas de gestão de combustível que a lei exige e a rede dentro das áreas ardidas de cada ano, desde 2009.' },
+          { id: 'clima', label: 'Tempestades e clima', text: 'A depressão Kristin como a REN a publicou, e as rajadas e o calor nas subestações desde 2016.' },
         ],
       },
     ],

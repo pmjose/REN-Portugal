@@ -32,11 +32,11 @@ area and view counts are derived from it). Areas and views are named in REN's ow
 diário and mensal, RNT and RNTG, the Sines LNG terminal, Carriço storage, REN Portgás, RENTELECOM, PDIRT and PDIRG,
 ERSE). Each area names the REN company that owns it and where its figures will come from: the public **Data Hub
 REN** API (`servicebus.ren.pt/datahubapi`), **REN's publications**, **official publications** (REN, ERSE, DGEG and
-ENTSO-E reports), or an **illustrative example** where the data sits in REN's internal systems.
+ENTSO-E reports), **open data** (OpenStreetMap, DGT, ICNF, Open-Meteo), or an **illustrative example** where the data
+sits in REN's internal systems.
 
-**Visão geral**, the whole **Eletricidade** and **Gás** sections, and **Investimento e projetos** and **Gestão de
-ativos** in Ativos e território run on real data (below). Every other view is marked *Em preparação* and shows the layout it will take,
-with no figures.
+**Visão geral** and the whole **Eletricidade**, **Gás** and **Ativos e território** sections run on real data (below).
+Every other view is marked *Em preparação* and shows the layout it will take, with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -62,13 +62,14 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
    from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
    The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
-6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 57 questions, phrased with the data's own dates,
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 103 questions, phrased with the data's own dates,
    which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
-7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade and Gás area and
-   one for CoWork.
+7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade, Gás and Ativos e
+   território area and one for CoWork.
 
 `scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json`, `gas.json`,
-`gnl.json`, `armazenamento.json`, `distribuicao.json`, `gases-renovaveis.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
+`gnl.json`, `armazenamento.json`, `distribuicao.json`, `gases-renovaveis.json`, `investimento.json`, `ativos.json`,
+`territorio.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
 KPI landing on the chart beside it, alerts and their traces complete, every AI text grounded in its facts and written
 in European Portuguese, every answer present and free of English working notes. Decisions on alerts are simulated in
 the page and kept for the session.
@@ -259,6 +260,40 @@ total, recomputes ERSE's quarterly availability from the hours and Quadro B's ch
 leak survey and the vegetation areas. Where the quality-of-service report and the Caracterização differ (defects per
 100 km, planned interruptions), or the PDIRG's table and text disagree on a period, the pages show both.
 
+## Ativos e território · Território e resiliência
+
+Three views on open geographic data, measured on Snowflake beside what REN publishes. `02_load.sql` fetches, through
+the same external access integration, OpenStreetMap's 150, 220 and 400 kV lines, gas pipelines and substations in
+Portugal (Overpass API, ODbL), DGT's ZEC, ZPE and protected areas (OGC API, CC BY 4.0), ICNF's burnt areas of every
+year from 2009 to 2025 (WFS), and Open-Meteo's daily maximum gust and temperature since 2016 at the 99 RNT substations
+mapped in OpenStreetMap (CC BY 4.0). `13_ativos.sql` measures lengths and areas in PT-TM06 (EPSG:3763). The loads run
+once, not in the daily refresh, which recomputes from them:
+
+```sql
+call REN_INSIGHTS.RAW.REN_LOAD_OPEN_GEO('osm_linhas');   -- also osm_gasodutos, osm_subestacoes, dgt_zec, dgt_zpe,
+                                                         -- dgt_areas_protegidas and icnf_2009 to icnf_2025
+call REN_INSIGHTS.RAW.REN_LOAD_WEATHER_POINTS('2016-01-01', '2026-11-30');
+```
+
+- **Áreas protegidas**: REN's figures (4 767 ha of servitude strips and property in SNAC areas, 1 584,5 km of lines and
+  pipelines in sensitive areas, the white storks on its towers) beside our calculation of the network inside ZEC, ZPE
+  and protected areas: 1 002,3 km of lines and 143,4 km of pipelines, each stretch counted once however many areas
+  overlap, and the areas with most network.
+- **Incêndios rurais**: the fuel-management strips that Decreto-Lei n.º 82/2021 (art. 49.º) asks for, 10 m on each side
+  of a line's outer conductors and 7 m on each side of a pipeline's axis (a lower estimate, measured from the axis), and
+  the network inside each year's burnt areas since 2009. Burnt areas show where to look, not km damaged.
+- **Tempestades e clima**: storm Kristin as REN reported it on 29 January and 10 February 2026, the gusts at each
+  substation on 28 January, each year's days with a gust of 100 km/h or more and with 40 °C or more, and REN's
+  emergency plan. The gusts come from a modelled reanalysis, not from REN's instruments, and the page says so.
+
+`REN_ATIVOS_CHECKS` compares the OpenStreetMap pipelines with REN's 1 375 km (within 3%) and the mapped lines' circuit km
+with the RNT's 9 895 km (within 6%), each year's burnt geometries with the area ICNF publishes (within 0,5%), and the
+weather points with the mapped substations. Where REN's two Kristin releases disagree (61 or 101 towers, the night of
+the 27th or of the 28th), the page shows both. `scripts/build-territorio-map.mjs` writes `public/data/territorio-mapa.json`
+(the areas, the burnt areas of 2017 and 2025 and REN's pipelines, projected like the RNT map, with the projection so the
+gusts are placed from each substation's coordinates); a substation without a name in OpenStreetMap shows its kind and
+its OSM number.
+
 ## Content and sources
 
 All text and figures of the story page live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos;
@@ -284,7 +319,7 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
 area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
 KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone; `qa/eletricidade.mjs` does the same for the
-Eletricidade, Gás, Investimento and Gestão de ativos views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
+Eletricidade, Gás and Ativos e território views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
 title repeats one shown on the Cockpit or on another page.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

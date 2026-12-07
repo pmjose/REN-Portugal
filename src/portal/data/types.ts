@@ -323,3 +323,32 @@ export type Ativos = {
   intervencoes: { quadro: number; intervencao: string; instalacao: 'RNTG' | 'TGNL' | 'AS'; estado: string; capex: number; url: string }[];
   especies: { ano: number; ord: number; especie: string; pct: number; citacao: string; url: string }[];
 };
+
+export type Territorio = {
+  meta: AreaMeta;
+  paginas: Record<'areas-protegidas' | 'incendios' | 'clima', Page>;
+  factos_publicados: (PublishedFact & { id: string })[];
+  fontes: PublishedSource[];
+  discrepancias: { pagina: string; tema: string; a: string; b: string }[];
+  verificacao: (AreaCheck & { pagina: string })[];
+  /** Our km of OpenStreetMap lines and pipelines in DGT's classified areas (Qualquer: each stretch once; Total: all mapped). */
+  km_classificadas: { rede: 'linha' | 'gasoduto'; classe: 'ZEC' | 'ZPE' | 'Área protegida' | 'Qualquer' | 'Total'; km: number }[];
+  km_por_area: { classe: string; area: string; km_linhas: number; km_gasodutos: number }[];
+  /** ICNF's burnt areas of each year and our km of network inside them. */
+  ardidas: { ano: number; areas: number; ha: number; km_linhas: number; km_gasodutos: number }[];
+  faixas: { rede: 'linha' | 'gasoduto'; km: number; largura_m: number; ha: number }[];
+  clima_anos: { ano: number; dias: number; dias_rajada_100: number; rajada_max: number; dia_rajada_max: Iso; subestacao_rajada_max: string;
+    dias_40c: number; tmax_max: number; dia_tmax: Iso; subestacao_tmax: string }[];
+  /** Open-Meteo's maximum gust at each substation on 27 and 28 January 2026, km/h. */
+  kristin: { nome: string; lat: number; lon: number; r27: N; r28: N }[];
+  cegonhas: { ano: number; ninhos: number; taxa: number; plataformas: number; dissuasores: number; transferidos: number; url: string }[];
+};
+
+export type TerritorioMap = {
+  w: number; h: number;
+  areas: { classe: 'ZEC' | 'ZPE' | 'Área protegida'; d: string; n: number; aneis: number }[];
+  ardidas: { ano: number; d: string; n: number; aneis: number }[];
+  gasodutos: string; n_gasodutos: number;
+  proj: { k: number; x: number; y: number };
+  fontes: { nome: string; licenca: string; url: string }[]; obtido_em: Iso;
+};

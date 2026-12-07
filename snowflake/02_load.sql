@@ -418,3 +418,171 @@ def run(session, start_year, end_year):
         """).collect()
     return f'{len(trades)} PT trades and {len(imb)} PT imbalance days loaded'
 $$;
+
+-- ---------- Território: open geodata, loaded once per layer and reloaded on demand (call again to refresh a layer) ----------
+-- OpenStreetMap through Overpass (ODbL; the public server is often busy, so it retries with a long backoff), DGT's OGC
+-- API (CC BY 4.0) and ICNF's burnt areas of each year (WFS, in PT-TM06). Each call replaces the rows of its layer.
+create or replace procedure REN_LOAD_OPEN_GEO(LAYER string)
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Loads one open geodata layer into RAW.REN_OPEN_GEO: osm_linhas, osm_gasodutos, osm_subestacoes, dgt_zec, dgt_zpe, dgt_areas_protegidas or icnf_YYYY'
+as
+$$
+import json
+import time
+
+import requests
+from requests.adapters import HTTPAdapter
+from snowflake.snowpark.types import IntegerType, StringType, StructField, StructType
+from urllib3.util.retry import Retry
+
+UA = {'User-Agent': 'REN-Insights-open-data-load'}
+PT = 'area["ISO3166-1"="PT"]["admin_level"="2"]->.pt;'
+KV = '["voltage"~"(^|;)(150000|220000|400000)(;|$)"]'
+OSM = {
+    'osm_linhas': f'way["power"="line"]{KV}(area.pt);out tags geom;',
+    'osm_gasodutos': 'way["man_made"="pipeline"]["substance"~"gas"](area.pt);out tags geom;',
+    'osm_subestacoes': f'(node["power"="substation"]{KV}(area.pt);way["power"="substation"]{KV}(area.pt););out tags center;',
+}
+DGT = {'dgt_zec': 'srup_zec', 'dgt_zpe': 'srup_zpe', 'dgt_areas_protegidas': 'srup_areas_protegidas'}
+SCHEMA = StructType([StructField('FEATURE_ID', StringType()), StructField('PROPS', StringType()), StructField('SRID', IntegerType()),
+                     StructField('GEOJSON', StringType())])
+
+
+def overpass(http, q):
+    status = None
+    for attempt in range(6):
+        r = http.post('https://overpass-api.de/api/interpreter', data={'data': '[out:json][timeout:240];' + PT + q}, headers=UA, timeout=330)
+        status = r.status_code
+        if status == 200 and r.text.lstrip().startswith('{'):
+            return r.json()['elements']
+        time.sleep(30 * (attempt + 1))
+    raise Exception(f'Overpass did not answer (last status {status})')
+
+
+def osm_rows(elements):
+    rows = []
+    for e in elements:
+        if e['type'] == 'way' and e.get('geometry'):
+            geom = {'type': 'LineString', 'coordinates': [[p['lon'], p['lat']] for p in e['geometry']]}
+        else:
+            c = e.get('center') or {'lat': e.get('lat'), 'lon': e.get('lon')}
+            if c.get('lat') is None:
+                continue
+            geom = {'type': 'Point', 'coordinates': [c['lon'], c['lat']]}
+        rows.append((f"{e['type']}/{e['id']}", json.dumps(e.get('tags', {}), ensure_ascii=False), 4326, json.dumps(geom)))
+    return rows
+
+
+def dgt_rows(http, collection):
+    rows, offset = [], 0
+    while True:
+        r = http.get(f'https://ogcapi.dgterritorio.gov.pt/collections/{collection}/items', params={'f': 'json', 'limit': 200, 'offset': offset},
+                     headers=UA, timeout=300)
+        r.raise_for_status()
+        feats = r.json().get('features', [])
+        rows += [(str(f.get('id')), json.dumps(f.get('properties', {}), ensure_ascii=False), 4326, json.dumps(f['geometry'])) for f in feats if f.get('geometry')]
+        if len(feats) < 200:
+            return rows
+        offset += 200
+
+
+def icnf_rows(http, year):
+    # The older layers carry only Ano and AreaHaSIG, so there is no key to sort the pages by: the rows loaded must add up
+    # to the number the server matches, or the year is not replaced.
+    wfs = 'https://si.icnf.pt/geoserverplinia/BDG/areas_ardidas/wfs'
+    base = {'service': 'WFS', 'version': '2.0.0', 'request': 'GetFeature', 'typeNames': f'BDG:ardida_{year}'}
+    hits = http.get(wfs, headers=UA, timeout=300, params={**base, 'resultType': 'hits'})
+    hits.raise_for_status()
+    matched = int(hits.text.split('numberMatched="')[1].split('"')[0])
+    rows, ids, start = [], set(), 0
+    while start < matched:
+        r = http.get(wfs, headers=UA, timeout=300, params={**base, 'outputFormat': 'application/json', 'srsName': 'EPSG:3763', 'count': 500, 'startIndex': start})
+        r.raise_for_status()
+        feats = r.json().get('features', [])
+        if not feats:
+            break
+        for f in feats:
+            if f.get('geometry') and str(f.get('id')) not in ids:
+                ids.add(str(f.get('id')))
+                rows.append((str(f.get('id')), json.dumps(f.get('properties', {}), ensure_ascii=False), 3763, json.dumps(f['geometry'])))
+        start += len(feats)
+    if len(rows) != matched:
+        raise Exception(f'icnf_{year}: {len(rows)} features read, the server matches {matched}')
+    return rows
+
+
+def run(session, layer):
+    http = requests.Session()
+    http.mount('https://', HTTPAdapter(max_retries=Retry(total=4, backoff_factor=2, status_forcelist=[429, 500, 502, 503, 504])))
+    if layer in OSM:
+        rows = osm_rows(overpass(http, OSM[layer]))
+    elif layer in DGT:
+        rows = dgt_rows(http, DGT[layer])
+    elif layer.startswith('icnf_') and layer[5:].isdigit():
+        rows = icnf_rows(http, int(layer[5:]))
+    else:
+        return f'unknown layer {layer}'
+    if not rows:
+        return f'{layer}: nothing loaded, the layer keeps its rows'
+    session.create_dataframe(rows, schema=SCHEMA).write.mode('overwrite').save_as_table('REN_INSIGHTS.RAW.REN_OPEN_GEO_INBOX', table_type='transient')
+    session.sql('delete from REN_INSIGHTS.RAW.REN_OPEN_GEO where LAYER = ?', params=[layer]).collect()
+    session.sql("""insert into REN_INSIGHTS.RAW.REN_OPEN_GEO (LAYER, FEATURE_ID, PROPS, SRID, GEOJSON, FETCHED_AT)
+                   select ?, FEATURE_ID, parse_json(PROPS), SRID, GEOJSON, current_timestamp() from REN_INSIGHTS.RAW.REN_OPEN_GEO_INBOX""", params=[layer]).collect()
+    return f'{layer}: {len(rows)} features loaded'
+$$;
+
+-- Open-Meteo's archive at each RNT substation mapped in OpenStreetMap (osm_subestacoes): the daily maximum wind gust and
+-- temperature, for the storms and heat of the Tempestades e clima page.
+create or replace procedure REN_LOAD_WEATHER_POINTS(START_DATE date, END_DATE date)
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Loads Open-Meteo daily maximum gusts and temperatures at the RNT substations into RAW.REN_WEATHER_POINTS'
+as
+$$
+import time
+
+import requests
+from requests.adapters import HTTPAdapter
+from snowflake.snowpark.types import DoubleType, StringType, StructField, StructType
+from urllib3.util.retry import Retry
+
+SCHEMA = StructType([StructField('POINT_ID', StringType()), StructField('NAME', StringType()), StructField('LAT', DoubleType()), StructField('LON', DoubleType()),
+                     StructField('DAY_TXT', StringType()), StructField('GUST_MAX_KMH', DoubleType()), StructField('TMAX', DoubleType())])
+
+
+def run(session, start_date, end_date):
+    pts = session.sql("""select FEATURE_ID, coalesce(PROPS:name::string, PROPS:"name:pt"::string, FEATURE_ID),
+                                parse_json(GEOJSON):coordinates[1]::float, parse_json(GEOJSON):coordinates[0]::float
+                         from REN_INSIGHTS.RAW.REN_OPEN_GEO where LAYER = 'osm_subestacoes'
+                           and (PROPS:operator::string ilike '%REN%' or PROPS:operator is null)""").collect()
+    http = requests.Session()
+    http.mount('https://', HTTPAdapter(max_retries=Retry(total=5, backoff_factor=3, status_forcelist=[429, 500, 502, 503, 504])))
+    rows = []
+    for i in range(0, len(pts), 10):
+        chunk = pts[i:i + 10]
+        r = http.get('https://archive-api.open-meteo.com/v1/archive', timeout=300, params={
+            'latitude': ','.join(f'{p[2]:.4f}' for p in chunk), 'longitude': ','.join(f'{p[3]:.4f}' for p in chunk),
+            'start_date': start_date.isoformat(), 'end_date': end_date.isoformat(), 'daily': 'wind_gusts_10m_max,temperature_2m_max', 'timezone': 'Europe/Lisbon'})
+        r.raise_for_status()
+        data = r.json()
+        for p, d in zip(chunk, data if isinstance(data, list) else [data]):
+            daily = d['daily']
+            rows += [(p[0], p[1], p[2], p[3], day, g, t) for day, g, t in zip(daily['time'], daily['wind_gusts_10m_max'], daily['temperature_2m_max'])]
+        time.sleep(2)
+    if not rows:
+        return '0 points loaded'
+    session.create_dataframe(rows, schema=SCHEMA).write.mode('overwrite').save_as_table('REN_INSIGHTS.RAW.REN_WEATHER_POINTS_INBOX', table_type='transient')
+    session.sql("""delete from REN_INSIGHTS.RAW.REN_WEATHER_POINTS where DAY between ? and ?""", params=[start_date, end_date]).collect()
+    session.sql("""insert into REN_INSIGHTS.RAW.REN_WEATHER_POINTS (POINT_ID, NAME, LAT, LON, DAY, GUST_MAX_KMH, TMAX, FETCHED_AT)
+                   select POINT_ID, NAME, LAT, LON, to_date(DAY_TXT), GUST_MAX_KMH, TMAX, current_timestamp() from REN_INSIGHTS.RAW.REN_WEATHER_POINTS_INBOX""").collect()
+    return f'{len(pts)} substations, {len(rows)} days loaded'
+$$;

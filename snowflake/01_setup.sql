@@ -14,16 +14,17 @@ create warehouse if not exists REN_WH
   comment = 'REN Insights: loads, ML and AI';
 
 -- Egress only to the public sources the pipeline reads: REN's Data Hub (its API and the site's CSV exports),
--- Open-Meteo, the ENTSOG Transparency Platform and MIBGAS's yearly market files.
+-- Open-Meteo, the ENTSOG Transparency Platform, MIBGAS's yearly market files, and the open geodata of the Território
+-- pages (OpenStreetMap through Overpass, DGT's OGC API and ICNF's burnt areas).
 create or replace network rule REN_INSIGHTS.RAW.REN_DATAHUB_NETRULE
   mode = egress type = host_port
   value_list = ('servicebus.ren.pt', 'datahub.ren.pt', 'archive-api.open-meteo.com', 'api.open-meteo.com',
-                'transparency.entsog.eu', 'www.mibgas.es');
+                'transparency.entsog.eu', 'www.mibgas.es', 'overpass-api.de', 'ogcapi.dgterritorio.gov.pt', 'si.icnf.pt');
 
 create or replace external access integration REN_DATAHUB_EAI
   allowed_network_rules = (REN_INSIGHTS.RAW.REN_DATAHUB_NETRULE)
   enabled = true
-  comment = 'REN Insights: REN Data Hub, Open-Meteo, ENTSOG and MIBGAS (public, no keys)';
+  comment = 'REN Insights: REN Data Hub, Open-Meteo, ENTSOG, MIBGAS, OpenStreetMap, DGT and ICNF (public, no keys)';
 
 create table if not exists REN_INSIGHTS.RAW.REN_DATAHUB (
   ENDPOINT string comment 'Data Hub path, e.g. electricity/ElectricityConsumptionSupplyDaily',
@@ -61,3 +62,16 @@ create table if not exists REN_INSIGHTS.RAW.REN_MIBGAS_IMBALANCE (
   DAY date, ZONE string, WEIGHTED_AVERAGE_PRICE float, TSO_HIGHEST_PURCHASE_PRICE float, TSO_LOWEST_SALE_PRICE float,
   MARGINAL_PURCHASE_PRICE float, MARGINAL_SALES_PRICE float, INTRADAY_REFERENCE_PRICE float, FETCHED_AT timestamp_ltz
 ) comment = 'MIBGAS yearly data files, sheet Prices PVB&VTP Imbalances Rates, Portuguese zone; EUR/MWh';
+
+create table if not exists REN_INSIGHTS.RAW.REN_OPEN_GEO (
+  LAYER string comment 'osm_linhas, osm_gasodutos, osm_subestacoes, dgt_zec, dgt_zpe, dgt_areas_protegidas or icnf_YYYY (burnt areas of a year)',
+  FEATURE_ID string, PROPS variant comment 'The feature''s attributes (OSM tags, DGT or ICNF properties)',
+  SRID int comment '4326 (longitude, latitude) for OpenStreetMap and DGT; 3763 (PT-TM06) for ICNF',
+  GEOJSON string comment 'The geometry as GeoJSON in its SRID', FETCHED_AT timestamp_ltz
+) comment = 'Open geodata for the Território pages: OpenStreetMap (ODbL), DGT (CC BY 4.0) and ICNF burnt areas, one row per feature';
+
+create table if not exists REN_INSIGHTS.RAW.REN_WEATHER_POINTS (
+  POINT_ID string comment 'OpenStreetMap id of the substation', NAME string, LAT float, LON float, DAY date,
+  GUST_MAX_KMH float comment 'Daily maximum wind gust at 10 m, km/h', TMAX float comment 'Daily maximum temperature at 2 m, °C',
+  FETCHED_AT timestamp_ltz
+) comment = 'Open-Meteo archive, daily gusts and maximum temperature at the RNT substations mapped in OpenStreetMap';

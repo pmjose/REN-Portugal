@@ -2,8 +2,9 @@
 -- Relatórios Integrados and results reports, the two network plans with ERSE's consultations on them, DGEG's planning page
 -- and APA's SIAIA (every environmental impact assessment with a company of the REN Group as proponent). Gestão de ativos
 -- is built from the Caracterização da RNT (the transformers of Anexo D), REN's and ERSE's quality-of-service reports, the
--- Relatórios Integrados and the PDIRG's end-of-life programmes. Every published figure is stored with its words and its
--- page; REN_ATIVOS_CHECKS adds up the parts and compares them with the totals.
+-- Relatórios Integrados and the PDIRG's end-of-life programmes. Território e resiliência adds our calculations on open
+-- data (OpenStreetMap, DGT, ICNF, Open-Meteo; loaded by 02_load.sql) to REN's own figures. Every published figure is
+-- stored with its words and its page; REN_ATIVOS_CHECKS adds up the parts and compares them with the totals.
 -- Run after 03_core.sql: snow sql -c SFSEEUROPE-PJOSE_AWS3 --enable-templating NONE -f snowflake/13_ativos.sql
 use database REN_INSIGHTS;
 use schema CORE;
@@ -523,6 +524,112 @@ insert into REN_ATV_ARBORIZACAO_ESPECIES values
   (2024, 4, 'Carvalhos e outras folhosas autóctones', 17, 'dos 461 ha plantados, cerca de 47% foi arborizada com medronheiro, mais de 31% com sobreiro e azinheira e 17% com carvalhos, 3% com pinheiro-manso e 2% com espécies agrícolas para produção de fruto', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=189'),
   (2024, 5, 'Espécies agrícolas para produção de fruto', 2, 'dos 461 ha plantados, cerca de 47% foi arborizada com medronheiro, mais de 31% com sobreiro e azinheira e 17% com carvalhos, 3% com pinheiro-manso e 2% com espécies agrícolas para produção de fruto', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=189');
 
+-- ========== Território e resiliência ==========
+-- Our calculations on open data (RAW.REN_OPEN_GEO, loaded by REN_LOAD_OPEN_GEO): the transmission lines and the gas
+-- transmission pipelines mapped in OpenStreetMap, DGT's classified areas and ICNF's burnt areas of each year. Lengths are
+-- geodesic (GEOGRAPHY); a stretch inside two overlapping areas counts once.
+create or replace table REN_TER_REDE as
+with kv as (
+  select o.FEATURE_ID, max(iff(try_to_number(v.value::string) in (150000, 220000, 400000), try_to_number(v.value::string) / 1000, null)) KV
+  from RAW.REN_OPEN_GEO o, lateral flatten(input => split(o.PROPS:voltage::string, ';')) v
+  where o.LAYER = 'osm_linhas' group by o.FEATURE_ID
+)
+select o.FEATURE_ID, 'linha' REDE, kv.KV, coalesce(try_to_number(o.PROPS:circuits::string), 1) CIRCUITOS, o.PROPS:name::string NOME, to_geography(o.GEOJSON) G
+from RAW.REN_OPEN_GEO o join kv using (FEATURE_ID) where o.LAYER = 'osm_linhas'
+union all
+select FEATURE_ID, 'gasoduto', null, 1, PROPS:name::string, to_geography(GEOJSON)
+from RAW.REN_OPEN_GEO where LAYER = 'osm_gasodutos' and (PROPS:operator::string = 'REN' or PROPS:usage::string = 'transmission');
+
+create or replace table REN_TER_CLASSIFICADAS as
+-- DGT writes the names in capitals (with the acronym of a park at the end): written here as a name is written.
+select FEATURE_ID, decode(LAYER, 'dgt_zec', 'ZEC', 'dgt_zpe', 'ZPE', 'Área protegida') CLASSE,
+  replace(replace(replace(replace(replace(replace(initcap(regexp_replace(PROPS:designacao::string, ' \\([A-Z]+\\)$', '')),
+    ' E ', ' e '), ' Do ', ' do '), ' Da ', ' da '), ' De ', ' de '), ' Dos ', ' dos '), ' Das ', ' das ') NOME,
+  to_geography(GEOJSON, true) G
+from RAW.REN_OPEN_GEO where LAYER in ('dgt_zec', 'dgt_zpe', 'dgt_areas_protegidas');
+
+-- Each stretch of network inside each area, then joined per stretch so overlaps count once.
+create or replace table REN_TER_PECAS_CLASSIFICADAS as
+select r.FEATURE_ID, r.REDE, r.KV, a.CLASSE, a.NOME AREA, st_intersection(r.G, a.G) P
+from REN_TER_REDE r join REN_TER_CLASSIFICADAS a on st_intersects(r.G, a.G);
+
+create or replace table REN_TER_KM_CLASSIFICADAS as
+select REDE, CLASSE, round(sum(M) / 1000, 1) KM from (
+  select REDE, CLASSE, FEATURE_ID, st_length(st_union_agg(P)) M from REN_TER_PECAS_CLASSIFICADAS group by REDE, CLASSE, FEATURE_ID)
+group by REDE, CLASSE
+union all
+select REDE, 'Qualquer', round(sum(M) / 1000, 1) from (
+  select REDE, FEATURE_ID, st_length(st_union_agg(P)) M from REN_TER_PECAS_CLASSIFICADAS group by REDE, FEATURE_ID)
+group by REDE
+union all
+select REDE, 'Total', round(sum(st_length(G)) / 1000, 1) from REN_TER_REDE group by REDE;
+
+create or replace table REN_TER_KM_POR_AREA as
+select CLASSE, AREA, round(sum(iff(REDE = 'linha', M, 0)) / 1000, 1) KM_LINHAS, round(sum(iff(REDE = 'gasoduto', M, 0)) / 1000, 1) KM_GASODUTOS
+from (select CLASSE, AREA, REDE, FEATURE_ID, st_length(st_union_agg(P)) M from REN_TER_PECAS_CLASSIFICADAS group by CLASSE, AREA, REDE, FEATURE_ID)
+group by CLASSE, AREA;
+
+-- ICNF's burnt areas of each year (PT-TM06 in RAW), as geography, and the network inside them.
+create or replace table REN_TER_ARDIDAS as
+select to_number(substr(LAYER, 6)) ANO, FEATURE_ID, PROPS:AreaHaSIG::float HA_ICNF,
+  to_geography(st_asgeojson(st_transform(to_geometry(GEOJSON, 3763, true), 4326)), true) G
+from RAW.REN_OPEN_GEO where LAYER like 'icnf_%';
+
+create or replace table REN_TER_ARDIDAS_ANO as
+with pieces as (
+  select b.ANO, r.REDE, r.FEATURE_ID, st_intersection(r.G, b.G) P from REN_TER_REDE r join REN_TER_ARDIDAS b on st_intersects(r.G, b.G) where st_isvalid(b.G)
+), per as (
+  select ANO, REDE, FEATURE_ID, st_length(st_union_agg(P)) M from pieces group by ANO, REDE, FEATURE_ID
+), y as (
+  select ANO, count(*) AREAS_ARDIDAS, round(sum(HA_ICNF)) HA_ICNF, round(sum(iff(st_isvalid(G), st_area(G), 0)) / 10000) HA_GEOMETRIA, count_if(not st_isvalid(G)) INVALIDAS
+  from REN_TER_ARDIDAS group by ANO
+)
+select y.ANO, y.AREAS_ARDIDAS, y.HA_ICNF, y.HA_GEOMETRIA, y.INVALIDAS,
+  round(coalesce(sum(iff(p.REDE = 'linha', p.M, 0)), 0) / 1000, 1) KM_LINHAS, round(coalesce(sum(iff(p.REDE = 'gasoduto', p.M, 0)), 0) / 1000, 1) KM_GASODUTOS
+from y left join per p on p.ANO = y.ANO
+group by y.ANO, y.AREAS_ARDIDAS, y.HA_ICNF, y.HA_GEOMETRIA, y.INVALIDAS;
+
+-- The fuel-management strips the law asks for (DL 82/2021, art. 49.º): at least 10 m on each side of a line's outer
+-- conductors, and 7 m on each side of a gas pipeline's axis. Measured from the axis, without the spread of the conductors
+-- nor the overlap of lines in the same corridor, the strip is a lower estimate: our calculation.
+create or replace table REN_TER_FAIXAS as
+select REDE, round(sum(st_length(G)) / 1000, 1) KM, iff(REDE = 'linha', 20, 14) LARGURA_MINIMA_M,
+  round(sum(st_length(G)) * iff(REDE = 'linha', 20, 14) / 10000) HA_MINIMO
+from REN_TER_REDE group by REDE;
+
+-- Open-Meteo at the RNT substations: gusts on the days of storm Kristin, and each year's days with a gust of 100 km/h or
+-- more and with 40 °C or more at any substation (a modelled reanalysis, not a station measurement).
+-- A substation without a name in OpenStreetMap carries its feature id in RAW: name it by its kind, with its OSM number.
+create or replace table REN_TER_PONTOS_METEO as
+with p as (
+  select POINT_ID, max_by(NAME, FETCHED_AT) NAME, max_by(LAT, FETCHED_AT) LAT, max_by(LON, FETCHED_AT) LON from RAW.REN_WEATHER_POINTS group by POINT_ID
+)
+select p.POINT_ID, p.LAT, p.LON,
+  iff(p.NAME = p.POINT_ID, iff(g.PROPS:substation::string = 'transition', 'Posto de transição', 'Subestação') || ' (OSM ' || split_part(p.POINT_ID, '/', 2) || ')', p.NAME) NAME
+from p left join RAW.REN_OPEN_GEO g on g.LAYER = 'osm_subestacoes' and g.FEATURE_ID = p.POINT_ID;
+
+create or replace table REN_TER_KRISTIN_RAJADAS as
+select w.POINT_ID, p.NAME, p.LAT, p.LON,
+  max(iff(w.DAY = '2026-01-27', w.GUST_MAX_KMH, null)) RAJADA_27, max(iff(w.DAY = '2026-01-28', w.GUST_MAX_KMH, null)) RAJADA_28
+from RAW.REN_WEATHER_POINTS w join REN_TER_PONTOS_METEO p on p.POINT_ID = w.POINT_ID
+where w.DAY between '2026-01-27' and '2026-01-28' group by w.POINT_ID, p.NAME, p.LAT, p.LON;
+
+create or replace table REN_TER_CLIMA_ANO as
+with d as (
+  select w.DAY, max(w.GUST_MAX_KMH) G, max_by(p.NAME, w.GUST_MAX_KMH) GN, max(w.TMAX) T, max_by(p.NAME, w.TMAX) TN, count(*) N
+  from RAW.REN_WEATHER_POINTS w join REN_TER_PONTOS_METEO p on p.POINT_ID = w.POINT_ID group by w.DAY
+)
+select year(DAY) ANO, count(*) DIAS, max(N) SUBESTACOES, count_if(G >= 100) DIAS_RAJADA_100, round(max(G)) RAJADA_MAX, max_by(DAY, G) DIA_RAJADA_MAX, max_by(GN, G) SUBESTACAO_RAJADA_MAX,
+  count_if(T >= 40) DIAS_40C, round(max(T), 1) TMAX_MAX, max_by(DAY, T) DIA_TMAX, max_by(TN, T) SUBESTACAO_TMAX
+from d group by year(DAY);
+
+-- ---------- Território: the white storks on REN's towers (Relatório Integrado 2025) ----------
+create or replace table REN_TER_CEGONHAS (ANO int, NINHOS int, TAXA_ACIDENTES_PCT float, PLATAFORMAS int, DISSUASORES int, NINHOS_TRANSFERIDOS int, QUOTE string, URL string);
+insert into REN_TER_CEGONHAS values
+  (2025, 4137, 2.01, 75, 142, 191, 'N.º de ninhos 4.137 4.093 4.054; Taxa de acidentes (%) 2,01 2,96 1,90; N.º de plataformas instaladas 75 76 30; N.º de dispositivos dissuasores 142 102 77; N.º de ninhos transferidos 191 227 119', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=214'),
+  (2024, 4093, 2.96, 76, 102, 227, 'N.º de ninhos 4.137 4.093 4.054; Taxa de acidentes (%) 2,01 2,96 1,90; N.º de plataformas instaladas 75 76 30; N.º de dispositivos dissuasores 142 102 77; N.º de ninhos transferidos 191 227 119', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=214'),
+  (2023, 4054, 1.9, 30, 77, 119, 'N.º de ninhos 4.137 4.093 4.054; Taxa de acidentes (%) 2,01 2,96 1,90; N.º de plataformas instaladas 75 76 30; N.º de dispositivos dissuasores 142 102 77; N.º de ninhos transferidos 191 227 119', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=214');
+
 -- ---------- Published figures, with the words and the page of the document they come from ----------
 -- Read in each PDF (and the three web pages) on 6 December 2026; the page in the URL is the PDF's page.
 create or replace table REN_ATIVOS_SOURCES (ID string, TITLE string, PUBLISHER string, PUBLISHED string, URL string);
@@ -544,7 +651,15 @@ insert into REN_ATIVOS_SOURCES values
   ('SIAIA', 'Sistema de Informação sobre Avaliação de Impacte Ambiental: processos com proponente do Grupo REN', 'APA', 'base de dados, lida a 6 de dezembro de 2026', 'https://siaia.apambiente.pt/ProcessoAIA'),
   ('QS25', 'Relatório da Qualidade de Serviço da RNT 2025', 'REN', 'maio de 2026', 'https://www.ren.pt/media/5nvpnsvp/qualidade-do-servico-rnt-2025.pdf'),
   ('CAR25', 'Caracterização da RNT para efeitos de acesso à rede, 31-12-2025', 'REN', 'março de 2026', 'https://mercado.ren.pt/PT/Electr/AcessoRedes/AcessoRNT/CaractRNT/BibRelAno/Caracteriza%C3%A7%C3%A3o%20da%20RNT%2031-12-2025.pdf'),
-  ('EQ25', 'Relatório da Qualidade de Serviço Técnica do Setor Elétrico 2025', 'ERSE', '2026', 'https://www.erse.pt/media/nb0pw52j/relat%C3%B3rio-qst-eletricidade_2025.pdf');
+  ('EQ25', 'Relatório da Qualidade de Serviço Técnica do Setor Elétrico 2025', 'ERSE', '2026', 'https://www.erse.pt/media/nb0pw52j/relat%C3%B3rio-qst-eletricidade_2025.pdf'),
+  ('KRI1', 'Depressão Kristin derrubou 61 postes de Muito Alta Tensão', 'REN', '29 de janeiro de 2026', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI2', 'REN já desmontou 20% das infraestruturas e 80% dos cabos danificados pela Kristin', 'REN', '10 de fevereiro de 2026', 'https://www.ren.pt/pt-pt/media/noticias/ren-ja-desmontou-20-das-infraestruturas-e-80-dos-cabos-danificados-pela-kristin'),
+  ('PASEC', 'REN ativou Plano de Atuação em Situações em Emergência e Crise', 'REN', '10 de novembro de 2026', 'https://www.ren.pt/pt-pt/media/noticias/ren-ativou-plano-de-atuacao-em-situacoes-em-emergencia-e-crise'),
+  ('DL82', 'Decreto-Lei n.º 82/2021, de 13 de outubro, artigo 49.º, na redação do Decreto-Lei n.º 56/2023', 'Procuradoria-Geral Distrital de Lisboa', 'texto consolidado, lido a 7 de dezembro de 2026', 'https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=3453&tabela=leis'),
+  ('OSM', 'OpenStreetMap: linhas de 150, 220 e 400 kV, gasodutos e subestações em Portugal (Overpass API)', 'Contribuidores do OpenStreetMap, ODbL 1.0', 'lido a 6 de dezembro de 2026', 'https://www.openstreetmap.org/copyright'),
+  ('DGT', 'Servidões e restrições de utilidade pública: ZEC, ZPE e áreas protegidas (OGC API)', 'Direção-Geral do Território, CC BY 4.0', 'lido a 6 de dezembro de 2026', 'https://ogcapi.dgterritorio.gov.pt/collections'),
+  ('ICNF', 'Áreas ardidas de 2009 a 2025 (WFS)', 'Instituto da Conservação da Natureza e das Florestas', 'lido a 7 de dezembro de 2026', 'https://si.icnf.pt/geoserverplinia/BDG/areas_ardidas/wfs?service=WFS&request=GetCapabilities'),
+  ('OPENMETEO', 'Historical Weather API: rajada máxima e temperatura máxima diárias nas subestações', 'Open-Meteo, CC BY 4.0', 'lido a 7 de dezembro de 2026', 'https://open-meteo.com/en/docs/historical-weather-api');
 
 create or replace table REN_ATIVOS_PUBLISHED_FACTS (ID string, PAGINA string, NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
 insert into REN_ATIVOS_PUBLISHED_FACTS values
@@ -698,7 +813,33 @@ insert into REN_ATIVOS_PUBLISHED_FACTS values
   ('ATV_META_PCT', 'ativos', 'Objetivo de área plantada de 2010 a 2025 alcançado', 97, '%', 'PRINCIPAIS MÉTRICAS 97% 75% 87% De área plantada (2010-2025) correspondendo a 4.836 ha plantados, dos quais 283 ha em 2025', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=195'),
   ('ATV_SERVIDAO_45', 'ativos', 'Largura da faixa de servidão de uma linha, centrada no seu eixo', 45, 'm', 'fica definida uma faixa de 45 metros centrada no eixo da linha (faixas de servidão)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=302'),
   ('ATV_PDIRG_VEG', 'ativos', 'Gestão integrada da vegetação nos Projetos Base do PDIRG, 2026-2030 (a custos totais)', 2.4, 'M€', 'Gestão Integrada da Vegetação 2,4 0,5', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=13'),
-  ('ATV_PDIRG_VEG_ANO', 'ativos', 'Gestão integrada da vegetação nos Projetos Base do PDIRG, média anual de 2031-2035 (a custos totais)', 0.5, 'M€/ano', 'Gestão Integrada da Vegetação 2,4 0,5', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=13');
+  ('ATV_PDIRG_VEG_ANO', 'ativos', 'Gestão integrada da vegetação nos Projetos Base do PDIRG, média anual de 2031-2035 (a custos totais)', 0.5, 'M€/ano', 'Gestão Integrada da Vegetação 2,4 0,5', 'https://www.erse.pt/media/b4cknwij/pdirg-2026-2035-proposta-inicial-sem-anexos.pdf#page=13'),
+  ('TER_ATIVOS_HA', 'territorio', 'Área das faixas de servidão da RNT e da RNTG e do património da REN', 37278, 'ha', 'corresponde a 37.278 hectares. Destes, aproximadamente 12,8% (4.767 hectares), encontram-se em áreas classificadas que integram o Sistema Nacional de Áreas Classificadas (SNAC).', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_SNAC_HA', 'territorio', 'Área dos ativos da REN em áreas classificadas do SNAC', 4767, 'ha', 'corresponde a 37.278 hectares. Destes, aproximadamente 12,8% (4.767 hectares), encontram-se em áreas classificadas que integram o Sistema Nacional de Áreas Classificadas (SNAC).', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_SNAC_PCT', 'territorio', 'Peso das áreas classificadas do SNAC na área dos ativos da REN', 12.8, '%', 'corresponde a 37.278 hectares. Destes, aproximadamente 12,8% (4.767 hectares), encontram-se em áreas classificadas que integram o Sistema Nacional de Áreas Classificadas (SNAC).', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_SENS_KM', 'territorio', 'Gasodutos e linhas em áreas sensíveis em 2025', 1584.5, 'km', 'Ocupação em áreas sensíveis – gasodutos/linhas (km) 1.584,5 1.579,8 1.559,7 Ocupação em áreas sensíveis – estações/instalações (km2) 0,38 0,38 0,38 % ocupação sobre o total – gasodutos/linhas 14% 14% 14%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_SENS_KM_2024', 'territorio', 'Gasodutos e linhas em áreas sensíveis em 2024', 1579.8, 'km', 'Ocupação em áreas sensíveis – gasodutos/linhas (km) 1.584,5 1.579,8 1.559,7 Ocupação em áreas sensíveis – estações/instalações (km2) 0,38 0,38 0,38 % ocupação sobre o total – gasodutos/linhas 14% 14% 14%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_SENS_KM_2023', 'territorio', 'Gasodutos e linhas em áreas sensíveis em 2023', 1559.7, 'km', 'Ocupação em áreas sensíveis – gasodutos/linhas (km) 1.584,5 1.579,8 1.559,7 Ocupação em áreas sensíveis – estações/instalações (km2) 0,38 0,38 0,38 % ocupação sobre o total – gasodutos/linhas 14% 14% 14%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_SENS_PCT', 'territorio', 'Peso dos gasodutos e linhas em áreas sensíveis no total, em 2025', 14, '%', 'Ocupação em áreas sensíveis – gasodutos/linhas (km) 1.584,5 1.579,8 1.559,7 Ocupação em áreas sensíveis – estações/instalações (km2) 0,38 0,38 0,38 % ocupação sobre o total – gasodutos/linhas 14% 14% 14%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=202'),
+  ('TER_CEGONHAS_DEFEITOS', 'territorio', 'Variação dos defeitos causados por cegonhas em 2025', 30.5, '%', 'de defeitos, cegonhas e descargas atmosféricas registaram um decréscimo de 30,5% e um acréscimo de 89,5%, respetivamente', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=45'),
+  ('TER_CAMARAS', 'territorio', 'Câmaras multiespectrais de vigilância de incêndios em torres de muito alta tensão', 80, 'n', 'integrando mais de 80 câmaras multiespectrais instaladas em torres de muito alta tensão, monitorizando permanentemente zonas florestais de elevado risco e cobrindo mais de um milhão de hectares', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=160'),
+  ('TER_LEI_LINHAS', 'territorio', 'Faixa mínima de gestão de combustível de cada lado das linhas de muito alta e alta tensão (DL 82/2021, art. 49.º)', 10, 'm', 'No caso de linhas de transporte e distribuição de energia elétrica em muito alta tensão e em alta tensão, a gestão do combustível numa faixa correspondente à projeção vertical dos cabos condutores exteriores, acrescidos de uma faixa de largura não inferior a 10 m para cada um dos lados', 'https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=3453&tabela=leis'),
+  ('TER_LEI_GAS', 'territorio', 'Faixa mínima de gestão de combustível de cada lado da rede de transporte de gás (DL 82/2021, art. 49.º)', 7, 'm', 'No caso da rede de transporte de gás e de produtos petrolíferos, a gestão de combustível numa faixa lateral de terreno confinante numa largura não inferior a 7 m para cada um dos lados, contados a partir do eixo da conduta', 'https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=3453&tabela=leis'),
+  ('KRI_KM', 'territorio', 'Linhas de muito alta tensão fora de operação pela depressão Kristin', 774, 'km', 'deixou fora de operação um total de 774 quilómetros de linhas de muita alta tensão da REN, o que corresponde a 7% de toda a Rede Nacional de Transporte de Eletricidade', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_PCT', 'territorio', 'Parte da Rede Nacional de Transporte de Eletricidade fora de operação pela depressão Kristin', 7, '%', 'deixou fora de operação um total de 774 quilómetros de linhas de muita alta tensão da REN, o que corresponde a 7% de toda a Rede Nacional de Transporte de Eletricidade', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_LINHAS', 'territorio', 'Linhas afetadas pela depressão Kristin', 10, 'n', 'Várias das 10 linhas afetadas têm importância crítica, nomeadamente na ligação das Zonas Norte e Sul do Sistema Elétrico Nacional (SEN)', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_POSTES', 'territorio', 'Postes de muito alta tensão derrubados pela depressão Kristin, segundo a REN a 29 de janeiro de 2026', 61, 'n', 'A tempestade derrubou um total de 61 postes de muito alta tensão e danificou muitos mais.', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_2009', 'territorio', 'Apoios perdidos no fenómeno meteorológico de 2009, o de maior impacto antes da Kristin', 25, 'n', 'O fenómeno meteorológico com maior impacto na infraestrutura da REN registado até hoje tinha ocorrido em 2009. Na altura, foram perdidos 25 apoios', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_DIA_27', 'territorio', 'Data da passagem da depressão Kristin, no primeiro comunicado', null, null, 'A passagem da depressão Kristin por Portugal, na madrugada de dia 27 de janeiro', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_DIA_28', 'territorio', 'Noite da queda dos postes, no mesmo comunicado', null, null, 'menos de metade dos caídos na noite de dia 28 de janeiro', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_ZEZERE', 'territorio', 'Subestação do Zêzere na depressão Kristin', null, null, 'A única exceção foram cortes de abastecimento de âmbito local junto à Subestação do Zêzere, que foi parcialmente destruída.', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_CARRICO', 'territorio', 'Danos da depressão Kristin na rede de gás', null, null, 'Os estragos mais evidentes ocorreram nas instalações de superfície do Armazenamento Subterrâneo do Carriço.', 'https://www.ren.pt/media/noticias/depressao-kristin-derrubou-61-postes-de-muito-alta-tensao'),
+  ('KRI_101', 'territorio', 'Postes de muito alta tensão derrubados ou seriamente danificados pela depressão Kristin, segundo a REN a 10 de fevereiro de 2026', 101, 'n', 'A depressão Kristin afetou, entre torres derrubadas ou seriamente danificadas, um total de 101 postes de muito alta tensão, e deixou fora de operação 774 quilómetros de linhas da Rede Nacional de Transporte de Eletricidade.', 'https://www.ren.pt/pt-pt/media/noticias/ren-ja-desmontou-20-das-infraestruturas-e-80-dos-cabos-danificados-pela-kristin'),
+  ('KRI_CABOS', 'territorio', 'Cabos danificados pela depressão Kristin já desmontados a 10 de fevereiro de 2026', 80, '%', 'já conseguiu desmontar cerca de 80% dos cabos e 20% das infraestruturas danificadas pela depressão Kristin que assolou Portugal na madrugada de 28 de janeiro', 'https://www.ren.pt/pt-pt/media/noticias/ren-ja-desmontou-20-das-infraestruturas-e-80-dos-cabos-danificados-pela-kristin'),
+  ('KRI_INFRA', 'territorio', 'Infraestruturas danificadas pela depressão Kristin já desmontadas a 10 de fevereiro de 2026', 20, '%', 'já conseguiu desmontar cerca de 80% dos cabos e 20% das infraestruturas danificadas pela depressão Kristin que assolou Portugal na madrugada de 28 de janeiro', 'https://www.ren.pt/pt-pt/media/noticias/ren-ja-desmontou-20-das-infraestruturas-e-80-dos-cabos-danificados-pela-kristin'),
+  ('KRI_EQUIPAS', 'territorio', 'Trabalhadores na recuperação da depressão Kristin a 10 de fevereiro de 2026', 250, 'n', 'atualmente cerca de 250 trabalhadores e 50 meios pesados', 'https://www.ren.pt/pt-pt/media/noticias/ren-ja-desmontou-20-das-infraestruturas-e-80-dos-cabos-danificados-pela-kristin'),
+  ('KRI_MEIOS', 'territorio', 'Meios pesados na recuperação da depressão Kristin a 10 de fevereiro de 2026', 50, 'n', 'atualmente cerca de 250 trabalhadores e 50 meios pesados', 'https://www.ren.pt/pt-pt/media/noticias/ren-ja-desmontou-20-das-infraestruturas-e-80-dos-cabos-danificados-pela-kristin'),
+  ('TER_PASEC', 'territorio', 'Plano de emergência da REN para as tempestades Bruna e Charles, em novembro de 2026', null, null, 'Face ao agravamento das condições meteorológicas previstas, a REN ativou durante o dia 10 de novembro, o seu Plano de Atuação em Situações em Emergência e Crise (PASEC)', 'https://www.ren.pt/pt-pt/media/noticias/ren-ativou-plano-de-atuacao-em-situacoes-em-emergencia-e-crise');
 
 -- ---------- Where two documents give different values for the same thing, the pages show both ----------
 create or replace table REN_ATIVOS_DISCREPANCIES (PAGINA string, TEMA string, FONTE_A string, FONTE_B string);
@@ -708,7 +849,10 @@ insert into REN_ATIVOS_DISCREPANCIES values
   ('investimento/pdirt', 'Zona Livre Tecnológica de Viana do Castelo', 'Ficha do projeto, Anexo 8: 80 a 145 M€', 'Proposta de PDIRT, Volume I, a custos totais: 88 a 160 M€'),
   ('ativos/idade', 'Período dos programas de fim de vida útil do PDIRG', 'Texto da proposta: 2026 a 2030', 'Título do Quadro 6-15: 2024-2028'),
   ('ativos/falhas', 'Defeitos por 100 km de circuito de linha aérea em 2025', 'Relatório da Qualidade de Serviço, texto: 1,77, menos 1,7% do que em 2024', 'Relatório da Qualidade de Serviço, Quadro B: 1,79 com origem em linhas, menos 0,6%'),
-  ('ativos/falhas', 'Interrupções longas previstas em 2025, por acordo com o cliente', 'Relatório da Qualidade de Serviço, Quadro III: 5, com 4 072,0 minutos', 'Caracterização da RNT, Quadro IV: 3, com 3 805,00 minutos');
+  ('ativos/falhas', 'Interrupções longas previstas em 2025, por acordo com o cliente', 'Relatório da Qualidade de Serviço, Quadro III: 5, com 4 072,0 minutos', 'Caracterização da RNT, Quadro IV: 3, com 3 805,00 minutos'),
+  ('territorio/clima', 'Postes de muito alta tensão afetados pela depressão Kristin', 'REN, 29 de janeiro de 2026: 61 derrubados, «e danificou muitos mais»', 'REN, 10 de fevereiro de 2026: 101, entre derrubados e seriamente danificados'),
+  ('territorio/clima', 'Dia da passagem da depressão Kristin', 'REN, 29 de janeiro de 2026: «na madrugada de dia 27 de janeiro»', 'REN, 29 de janeiro e 10 de fevereiro de 2026: a queda dos postes «na noite de dia 28 de janeiro» e «na madrugada de 28 de janeiro»'),
+  ('territorio/areas-protegidas', 'Rede em áreas sensíveis ou classificadas', 'Relatório Integrado 2025: 1 584,5 km de gasodutos e linhas em áreas sensíveis, 14% do total', 'Cálculo nosso: só ZEC, ZPE e áreas protegidas da DGT, sobre as linhas e os gasodutos do OpenStreetMap, com cada troço contado uma vez');
 
 -- ---------- Checks: the parts against the totals the documents publish ----------
 -- Amounts in tenths of a million euros (M€ x10), as the documents round them; a segment sum may differ from the total by
@@ -780,10 +924,21 @@ checks as (
     (select round(100 * a.VALOR / b.VALOR) from pf a, pf b where a.ID = 'ATV_ARB_TOTAL' and b.ID = 'ATV_META'), 0, 'Vegetação e servidões'
   union all select 'Espécies arborizadas em 2025, soma das percentagens (%)', 100, (select sum(PCT) from REN_ATV_ARBORIZACAO_ESPECIES where ANO = 2025), 0, 'Vegetação e servidões'
   union all select 'Espécies arborizadas em 2024, soma das percentagens (%)', 100, (select sum(PCT) from REN_ATV_ARBORIZACAO_ESPECIES where ANO = 2024), 0, 'Vegetação e servidões'
+  -- Território: the open data against REN's own totals, and the burnt areas' geometry against ICNF's own hectares.
+  union all select 'Gasodutos de transporte no OpenStreetMap face aos da REN, até 3% (km)', (select VALOR from REN_GAS_PUBLISHED_FACTS where ID = 'KM_GASODUTO_2025'),
+    (select round(KM) from REN_TER_KM_CLASSIFICADAS where REDE = 'gasoduto' and CLASSE = 'Total'), round(0.03 * (select VALOR from REN_GAS_PUBLISHED_FACTS where ID = 'KM_GASODUTO_2025')), 'Áreas protegidas'
+  union all select 'Linhas no OpenStreetMap face às da RNT, em km de circuito, até 6% (km)', (select KM_TOTAL from REN_RNT_INVENTORY where YEAR = 2025),
+    (select round(sum(st_length(G) * CIRCUITOS) / 1000) from REN_TER_REDE where REDE = 'linha'), round(0.06 * (select KM_TOTAL from REN_RNT_INVENTORY where YEAR = 2025)), 'Áreas protegidas'
+  union all select 'Anos em que a área das geometrias ardidas coincide com a do ICNF, até 0,5%', (select count(*) from REN_TER_ARDIDAS_ANO),
+    (select count_if(abs(HA_GEOMETRIA / HA_ICNF - 1) <= 0.005) from REN_TER_ARDIDAS_ANO), 0, 'Incêndios rurais'
+  union all select 'Subestações com rajadas e temperaturas do Open-Meteo face às da REN no OpenStreetMap',
+    (select count(*) from RAW.REN_OPEN_GEO where LAYER = 'osm_subestacoes' and (PROPS:operator::string ilike '%REN%' or PROPS:operator is null)),
+    (select count(distinct POINT_ID) from RAW.REN_WEATHER_POINTS), 0, 'Tempestades e clima'
 )
 select CHECK_NAME, EXPECTED, ACTUAL, TOL, PAGINA,
   case when PAGINA in ('Investimento realizado', 'PDIRT · eletricidade', 'PDIRG · gás', 'Licenciamento ambiental') then 'investimento'
-       when PAGINA in ('Idade e renovação', 'Falhas e manutenção', 'Vegetação e servidões') then 'ativos' end AREA,
+       when PAGINA in ('Idade e renovação', 'Falhas e manutenção', 'Vegetação e servidões') then 'ativos'
+       when PAGINA in ('Áreas protegidas', 'Incêndios rurais', 'Tempestades e clima') then 'territorio' end AREA,
   abs(ACTUAL - EXPECTED) <= TOL PASS from checks;
 
 select AREA, count(*) CHECKS, count_if(PASS) PASSING, listagg(iff(PASS, null, CHECK_NAME), ' | ') FAILING from REN_ATIVOS_CHECKS group by AREA;

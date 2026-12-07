@@ -123,6 +123,13 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'ativos/falhas', 2, 'fugas', 'Quantas fugas encontrou a REN Portgás na pesquisa de 2025 e quanta rede percorreu?' from d
   union all select 'ativos/vegetacao', 1, 'vegetacao-anos', 'Em quantos hectares fez a REN gestão da vegetação em 2025 e como compara com 2024?' from d
   union all select 'ativos/vegetacao', 2, 'arborizacao', 'Quanto arborizou a REN nas faixas de servidão desde 2010 e com que espécies em 2025?' from d
+  -- Ativos e território · Território e resiliência, from REN's publications and our calculations on open data
+  union all select 'territorio/areas-protegidas', 1, 'classificadas', 'Quantos km de linhas e de gasodutos da REN estão em áreas classificadas, segundo a REN e pelos nossos cálculos?' from d
+  union all select 'territorio/areas-protegidas', 2, 'cegonhas', 'Quantos ninhos de cegonha-branca havia nos apoios da REN em 2025 e como evoluiu a taxa de acidentes?' from d
+  union all select 'territorio/incendios', 1, 'ardidas-anos', 'Em que anos desde 2009 houve mais rede da REN dentro das áreas ardidas, e quanta em 2025?' from d
+  union all select 'territorio/incendios', 2, 'faixas', 'Que faixas de gestão de combustível exige a lei junto às linhas e aos gasodutos da REN, e que área representam?' from d
+  union all select 'territorio/clima', 1, 'kristin', 'Que danos causou a depressão Kristin na rede da REN e que rajadas houve nas subestações?' from d
+  union all select 'territorio/clima', 2, 'clima-anos', 'Em que anos desde 2016 houve mais dias com rajadas de 100 km/h ou mais e com 40 °C ou mais nas subestações da REN?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

@@ -526,6 +526,32 @@ select 'ativos', object_construct_keep_null(
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_ATIVOS_DISCREPANCIES where PAGINA like 'ativos/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
       from CORE.REN_ATIVOS_CHECKS where AREA = 'ativos')
+)
+union all
+-- Ativos e território · Território e resiliência: REN's figures for classified areas, storks and storm Kristin, beside our
+-- calculations on open data (OpenStreetMap, DGT, ICNF, Open-Meteo): km of network in classified and burnt areas, the
+-- minimum fuel strips, and the gusts and heat at the substations.
+select 'territorio', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'territorio'),
+  'km_classificadas', (select array_agg(object_construct_keep_null('rede', REDE, 'classe', CLASSE, 'km', KM)) from CORE.REN_TER_KM_CLASSIFICADAS),
+  'km_por_area', (select array_agg(object_construct_keep_null('classe', CLASSE, 'area', AREA, 'km_linhas', KM_LINHAS, 'km_gasodutos', KM_GASODUTOS))
+      within group (order by KM_LINHAS + KM_GASODUTOS desc) from (select * from CORE.REN_TER_KM_POR_AREA order by KM_LINHAS + KM_GASODUTOS desc limit 12)),
+  'ardidas', (select array_agg(object_construct_keep_null('ano', ANO, 'areas', AREAS_ARDIDAS, 'ha', HA_ICNF, 'km_linhas', KM_LINHAS, 'km_gasodutos', KM_GASODUTOS)) within group (order by ANO)
+      from CORE.REN_TER_ARDIDAS_ANO),
+  'faixas', (select array_agg(object_construct_keep_null('rede', REDE, 'km', KM, 'largura_m', LARGURA_MINIMA_M, 'ha', HA_MINIMO)) from CORE.REN_TER_FAIXAS),
+  'clima_anos', (select array_agg(object_construct_keep_null('ano', ANO, 'dias', DIAS, 'dias_rajada_100', DIAS_RAJADA_100, 'rajada_max', RAJADA_MAX, 'dia_rajada_max', DIA_RAJADA_MAX,
+      'subestacao_rajada_max', SUBESTACAO_RAJADA_MAX, 'dias_40c', DIAS_40C, 'tmax_max', TMAX_MAX, 'dia_tmax', DIA_TMAX, 'subestacao_tmax', SUBESTACAO_TMAX)) within group (order by ANO)
+      from CORE.REN_TER_CLIMA_ANO),
+  'kristin', (select array_agg(object_construct_keep_null('nome', NAME, 'lat', LAT, 'lon', LON, 'r27', RAJADA_27, 'r28', RAJADA_28)) within group (order by RAJADA_28 desc)
+      from CORE.REN_TER_KRISTIN_RAJADAS),
+  'cegonhas', (select array_agg(object_construct_keep_null('ano', ANO, 'ninhos', NINHOS, 'taxa', TAXA_ACIDENTES_PCT, 'plataformas', PLATAFORMAS, 'dissuasores', DISSUASORES,
+      'transferidos', NINHOS_TRANSFERIDOS, 'url', URL)) within group (order by ANO) from CORE.REN_TER_CEGONHAS),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_ATIVOS_PUBLISHED_FACTS where PAGINA = 'territorio' or ID in ('ATV_VEG_RESP', 'ATV_FLORESTA_PCT')),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_ATIVOS_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_ATIVOS_DISCREPANCIES where PAGINA like 'territorio/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_ATIVOS_CHECKS where AREA = 'territorio')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;
