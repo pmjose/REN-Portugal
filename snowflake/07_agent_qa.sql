@@ -143,6 +143,20 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'internacional/electrogas', 2, 'electrogas-participacao', 'Quanto rendeu à REN a participação na Electrogas em 2024 e em 2025?' from d
   union all select 'internacional/cahora-bassa', 1, 'hcb-producao', 'Quanto produziu a Hidroeléctrica de Cahora Bassa em 2025, face a 2024, e porquê?' from d
   union all select 'internacional/cahora-bassa', 2, 'hcb-participacao', 'Como evoluíram o justo valor e os dividendos da participação da REN na HCB de 2023 a 2025?' from d
+  union all select 'sustentabilidade/emissoes', 1, 'emissoes-ambitos', 'Como evoluíram as emissões de âmbito 1, 2 e 3 do Grupo REN de 2023 a 2025?' from d
+  union all select 'sustentabilidade/emissoes', 2, 'emissoes-metas', 'Como estão as emissões da REN em 2025 face às metas de 2030 para os âmbitos 1 e 2 e para o âmbito 3?' from d
+  union all select 'sustentabilidade/metano', 1, 'metano-empresas', 'Como evoluíram as emissões de metano da REN de 2023 a 2025, e que empresa do Grupo emite mais?' from d
+  union all select 'sustentabilidade/metano', 2, 'sf6-emissoes', 'Como evoluíram as emissões de SF6 da REN e a taxa de fuga de 2023 a 2025, face à meta de 2030?' from d
+  union all select 'sustentabilidade/energia-agua', 1, 'energia-consumo', 'Como evoluiu o consumo de energia da REN sem as perdas na rede elétrica de 2021 a 2025, face ao compromisso de 2030?' from d
+  union all select 'sustentabilidade/energia-agua', 2, 'agua-consumo', 'Quanta água consumiu a REN em 2025, face a 2022 e à meta de 2030?' from d
+  union all select 'sustentabilidade/indicadores', 1, 'esg-notacoes', 'Que notações ESG teve a REN em 2025?' from d
+  union all select 'sustentabilidade/indicadores', 2, 'taxonomia', 'Que parte do volume de negócios, do CAPEX e do OPEX da REN estava alinhada com a Taxonomia europeia em 2025 e de janeiro a setembro de 2026?' from d
+  union all select 'pessoas/colaboradores', 1, 'colaboradores-anos', 'Quantos colaboradores tinha o Grupo REN no fim de 2023, de 2024 e de 2025, e em setembro de 2026?' from d
+  union all select 'pessoas/colaboradores', 2, 'rotatividade', 'Como evoluíram a taxa de rotatividade, as saídas voluntárias e as novas contratações da REN de 2023 a 2025?' from d
+  union all select 'pessoas/formacao', 1, 'formacao-horas', 'Quantas horas de formação deu a REN em 2025, face a 2024 e a 2023, e qual foi a média por colaborador?' from d
+  union all select 'pessoas/formacao', 2, 'formacao-areas', 'Como se repartiram as horas de formação da REN por área em 2025?' from d
+  union all select 'pessoas/seguranca', 1, 'seguranca-indices', 'Como evoluíram os índices de frequência e de gravidade dos acidentes de trabalho na REN de 2023 a 2025?' from d
+  union all select 'pessoas/seguranca', 2, 'seguranca-acidentes', 'Quantos acidentes de trabalho e dias perdidos houve em 2025 entre os colaboradores da REN e os prestadores de serviços?' from d
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

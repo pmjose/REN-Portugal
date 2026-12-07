@@ -1414,6 +1414,221 @@ select 'internacional/cahora-bassa', object_construct(
   'papel_da_ren_texto', 'participação financeira: a REN integra o Conselho de Administração da HCB, que explora a barragem'
 ), array_construct('CORE.REN_INT_ACIONISTAS', 'CORE.REN_INT_SERIES', 'CORE.REN_EMP_PUBLISHED_FACTS');
 
+-- ---------- Empresa · Sustentabilidade and Pessoas e segurança: Relatório Integrado 2025 and the 9M26 results report ----------
+-- Empresa · Sustentabilidade · Emissões
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'sustentabilidade/emissoes', object_construct(
+  'emissoes_de_ambitos_1_e_2_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A12_2025'),
+  'emissoes_de_ambitos_1_e_2_2024_tco2eq', (select VALOR from pf where ID = 'SUS_A12_2024'),
+  'emissoes_de_ambitos_1_e_2_2023_tco2eq', (select VALOR from pf where ID = 'SUS_A12_2023'),
+  'emissoes_de_ambito_1_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A1_2025'),
+  'emissoes_de_ambito_1_2024_tco2eq', (select VALOR from pf where ID = 'SUS_A1_2024'),
+  'reducao_do_ambito_1_em_2025_tco2eq', -1 * (select VALOR from pf where ID = 'SUS_A1_VAR'),
+  'emissoes_de_ambito_2_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A2_2025'),
+  'emissoes_de_ambito_2_sem_garantias_de_origem_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A2_SEM_GO_2025'),
+  'aumento_do_ambito_2_em_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A2_VAR'),
+  'emissoes_neutralizadas_por_garantias_de_origem_2025_tco2eq', (select VALOR from pf where ID = 'SUS_GO_TCO2_2025'),
+  'garantias_de_origem_compradas_2025_mwh', (select VALOR from pf where ID = 'SUS_GO_MWH'),
+  'fator_de_emissao_da_energia_transportada_na_rnt_2025_gco2_kwh', (select VALOR from pf where ID = 'SUS_FE_2025'),
+  'aumento_da_producao_de_eletricidade_a_gas_natural_em_2025_pct', (select VALOR from pf where ID = 'SUS_APAGAO_GAS'),
+  'emissoes_de_ambito_3_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A3_2025'),
+  'reducao_do_ambito_3_em_2025_tco2eq', -1 * (select VALOR from pf where ID = 'SUS_A3_VAR'),
+  'emissoes_totais_2025_tco2eq', (select VALOR from pf where ID = 'SUS_TOTAL_2025'),
+  'emissoes_totais_2024_tco2eq', (select VALOR from pf where ID = 'SUS_TOTAL_2024'),
+  'ambitos_1_e_2_no_ano_base_de_2019_tco2eq', (select VALOR from pf where ID = 'SUS_META_A12_BASE'),
+  'meta_dos_ambitos_1_e_2_para_2030_tco2eq', (select VALOR from pf where ID = 'SUS_META_A12'),
+  'ambitos_1_e_2_em_2025_face_a_2019_pct', (select VALOR from pf where ID = 'SUS_META_A12_STATUS'),
+  'reducao_comprometida_dos_ambitos_1_e_2_ate_2030_face_a_2019_pct', -1 * (select VALOR from pf where ID = 'SUS_META_A12_PCT'),
+  'reducao_comprometida_do_ambito_3_ate_2030_face_a_2021_pct', -1 * (select VALOR from pf where ID = 'SUS_META_A3_PCT'),
+  'desempenho_face_a_meta_dos_ambitos_1_e_2_pct', (select VALOR from pf where ID = 'SUS_COMP_A12'),
+  'ambito_3_no_ano_base_de_2021_tco2eq', (select VALOR from pf where ID = 'SUS_META_A3_BASE'),
+  'meta_do_ambito_3_para_2030_tco2eq', (select VALOR from pf where ID = 'SUS_META_A3'),
+  'ambito_3_em_2025_face_a_2021_pct', (select VALOR from pf where ID = 'SUS_META_A3_STATUS'),
+  'desempenho_face_a_meta_do_ambito_3_pct', (select VALOR from pf where ID = 'SUS_COMP_A3'),
+  'neutralidade_carbonica_das_operacoes_ano', (select VALOR from pf where ID = 'SUS_NEUTRALIDADE'),
+  'emissoes_de_ambitos_1_e_2_de_janeiro_a_setembro_de_2026_tco2eq', (select VALOR from pf where ID = 'SUS_A12_9M26'),
+  'emissoes_de_ambitos_1_e_2_de_janeiro_a_setembro_de_2025_tco2eq', (select VALOR from pf where ID = 'SUS_A12_9M25')
+), array_construct('CORE.REN_SUS_EMISSOES', 'CORE.REN_SUS_METAS', 'CORE.REN_SUS_COMPROMISSOS', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
+-- Empresa · Sustentabilidade · Metano e SF6
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'sustentabilidade/metano', object_construct(
+  'emissoes_de_metano_2025_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_2025'),
+  'emissoes_de_metano_2024_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_2024'),
+  'emissoes_de_metano_2023_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_2023'),
+  'reducao_do_metano_face_a_2024_pct', -1 * (select VALOR from pf where ID = 'SUS_CH4_VAR'),
+  'metano_em_2025_acima_do_ano_base_de_2023_pct', (select VALOR from pf where ID = 'SUS_META_CH4_STATUS'),
+  'reducao_comprometida_do_metano_ate_2030_face_a_2023_pct', -1 * (select VALOR from pf where ID = 'SUS_META_CH4_PCT'),
+  'desempenho_face_a_meta_do_metano_pct', (select VALOR from pf where ID = 'SUS_COMP_CH4'),
+  'metano_da_ren_portgas_2025_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_PORTGAS_2025'),
+  'metano_da_ren_gasodutos_2025_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_GASODUTOS_2025'),
+  'metano_da_ren_armazenagem_2025_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_ARMAZENAGEM_2025'),
+  'metano_da_ren_atlantico_2025_tco2eq', (select VALOR from pf where ID = 'SUS_CH4_ATLANTICO_2025'),
+  'emissoes_de_sf6_2025_tco2eq', (select VALOR from pf where ID = 'SUS_SF6_2025'),
+  'emissoes_de_sf6_2024_tco2eq', (select VALOR from pf where ID = 'SUS_SF6_2024'),
+  'emissoes_de_sf6_2023_tco2eq', (select VALOR from pf where ID = 'SUS_SF6_2023'),
+  'aumento_do_sf6_face_a_2024_pct', (select VALOR from pf where ID = 'SUS_SF6_VAR'),
+  'aumento_do_sf6_na_rnt_pct', (select VALOR from pf where ID = 'SUS_SF6_RNT_VAR'),
+  'reducao_do_sf6_na_transemel_pct', -1 * (select VALOR from pf where ID = 'SUS_SF6_TM_VAR'),
+  'sf6_em_2025_face_a_2023_pct', (select VALOR from pf where ID = 'SUS_META_SF6_STATUS'),
+  'meta_de_sf6_para_2030_tco2eq', (select VALOR from pf where ID = 'SUS_META_SF6'),
+  'reducao_comprometida_do_sf6_ate_2030_face_a_2023_pct', -1 * (select VALOR from pf where ID = 'SUS_META_SF6_PCT'),
+  'massa_de_sf6_instalada_2025_ton', (select VALOR from pf where ID = 'SUS_SF6_MASSA_2025'),
+  'taxa_de_fuga_de_sf6_2025_pct', (select VALOR from pf where ID = 'SUS_SF6_FUGA_2025'),
+  'taxa_de_fuga_de_sf6_2023_pct', (select VALOR from pf where ID = 'SUS_SF6_FUGA_2023'),
+  'transformadores_de_400_kv_sem_sf6_instalados_em_2025_n', (select VALOR from pf where ID = 'SUS_SF6_TTSA'),
+  'nivel_medio_de_relato_ogmp_2025_nivel', (select VALOR from pf where ID = 'SUS_OGMP_NIVEL'),
+  'anos_consecutivos_com_o_gold_standard_reporting_da_ogmp_anos', (select VALOR from pf where ID = 'SUS_OGMP_ANOS'),
+  'empresas_com_o_gold_standard_reporting_pct', (select VALOR from pf where ID = 'SUS_OGMP_PCT_EMPRESAS'),
+  'estacoes_da_rede_de_transporte_de_gas_monitorizadas_em_2025_n', (select VALOR from pf where ID = 'SUS_LDAR_ESTACOES')
+), array_construct('CORE.REN_SUS_METANO', 'CORE.REN_SUS_SF6', 'CORE.REN_SUS_METAS', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
+-- Empresa · Sustentabilidade · Energia e água
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'sustentabilidade/energia-agua', object_construct(
+  'consumo_de_energia_2025_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_2025'),
+  'consumo_de_energia_2024_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_2024'),
+  'aumento_do_consumo_de_energia_em_2025_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_VAR_MWH'),
+  'peso_das_perdas_na_rede_eletrica_no_consumo_de_energia_2025_pct', (select VALOR from pf where ID = 'SUS_ENERGIA_PERDAS_PCT'),
+  'perdas_na_rnt_2025_pct', (select VALOR from pf where ID = 'SUS_PERDAS_RNT_PCT_2025'),
+  'perdas_na_rnt_2024_pct', (select VALOR from pf where ID = 'SUS_PERDAS_RNT_PCT_2024'),
+  'energia_transportada_na_rnt_2025_twh', (select VALOR from pf where ID = 'SUS_RNT_TWH_2025'),
+  'energia_transportada_na_rnt_2024_twh', (select VALOR from pf where ID = 'SUS_RNT_TWH_2024'),
+  'consumo_sem_perdas_e_sem_producao_renovavel_2025_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_OP_2025'),
+  'consumo_sem_perdas_e_sem_producao_renovavel_2021_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_OP_2021'),
+  'reducao_do_consumo_sem_perdas_face_a_2021_pct', -1 * (select VALOR from pf where ID = 'SUS_ENERGIA_OP_VAR_2021'),
+  'reducao_comprometida_do_consumo_sem_perdas_ate_2030_face_a_2021_pct', -1 * (select VALOR from pf where ID = 'SUS_META_ENERGIA'),
+  'energia_renovavel_no_consumo_2025_pct', (select VALOR from pf where ID = 'SUS_ENERGIA_RENOVAVEL_2025'),
+  'energia_renovavel_no_consumo_2024_pct', (select VALOR from pf where ID = 'SUS_ENERGIA_RENOVAVEL_2024'),
+  'capacidade_instalada_de_autoconsumo_mw', (select VALOR from pf where ID = 'SUS_AUTOCONSUMO_MW'),
+  'capacidade_de_autoconsumo_instalada_em_2025_mw', (select VALOR from pf where ID = 'SUS_AUTOCONSUMO_2025_MW'),
+  'compromisso_de_autoconsumo_ate_2030_mw', (select VALOR from pf where ID = 'SUS_META_AUTOCONSUMO'),
+  'frota_eletrificada_2025_pct', (select VALOR from pf where ID = 'SUS_FROTA_ELETRIFICADA'),
+  'agua_consumida_2025_m3', (select VALOR from pf where ID = 'SUS_AGUA_2025'),
+  'agua_consumida_2024_m3', (select VALOR from pf where ID = 'SUS_AGUA_2024'),
+  'agua_consumida_2022_m3', (select VALOR from pf where ID = 'SUS_AGUA_2022'),
+  'reducao_da_agua_face_a_2022_pct', -1 * (select VALOR from pf where ID = 'SUS_AGUA_VAR_2022'),
+  'reducao_da_agua_face_a_2022_m3', -1 * (select VALOR from pf where ID = 'SUS_AGUA_VAR_2022_M3'),
+  'reducao_comprometida_da_agua_ate_2030_face_a_2022_pct', -1 * (select VALOR from pf where ID = 'SUS_META_AGUA'),
+  'residuos_produzidos_e_valorizados_2025_ton', (select VALOR from pf where ID = 'SUS_RESIDUOS_2025'),
+  'consumo_de_energia_de_janeiro_a_setembro_de_2026_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_9M26'),
+  'consumo_de_energia_de_janeiro_a_setembro_de_2025_mwh', (select VALOR from pf where ID = 'SUS_ENERGIA_9M25')
+), array_construct('CORE.REN_SUS_ENERGIA', 'CORE.REN_SUS_AGUA', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
+-- Empresa · Sustentabilidade · Indicadores ESG
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'sustentabilidade/indicadores', object_construct(
+  'pontuacao_no_corporate_sustainability_assessment_da_sp_2025_pontos', (select VALOR from pf where ID = 'SUS_CSA_2025'),
+  'subida_da_pontuacao_da_sp_face_a_2024_pontos', (select VALOR from pf where ID = 'SUS_CSA_SUBIDA'),
+  'notacao_cdp_climate_change_2025_texto', 'A',
+  'notacao_esg_da_msci_2025_texto', 'AAA',
+  'estatuto_no_iss_2025_texto', 'Prime',
+  'notacao_cdp_supplier_engagement_2025_texto', 'A',
+  'volume_de_negocios_alinhado_com_a_taxonomia_2025_pct', (select VALOR from pf where ID = 'SUS_TAX_VN_2025'),
+  'capex_alinhado_com_a_taxonomia_2025_pct', (select VALOR from pf where ID = 'SUS_TAX_CAPEX_2025'),
+  'capex_alinhado_com_a_taxonomia_2024_pct', (select VALOR from pf where ID = 'SUS_TAX_CAPEX_2024'),
+  'opex_alinhado_com_a_taxonomia_2025_pct', (select VALOR from pf where ID = 'SUS_TAX_OPEX_2025'),
+  'capex_alinhado_com_a_taxonomia_de_janeiro_a_setembro_de_2026_pct', (select VALOR from pf where ID = 'SUS_TAX_CAPEX_9M26'),
+  'capex_alinhado_com_a_taxonomia_de_janeiro_a_setembro_de_2025_pct', (select VALOR from pf where ID = 'SUS_TAX_CAPEX_9M25'),
+  'volume_de_negocios_alinhado_com_a_taxonomia_de_janeiro_a_setembro_de_2026_pct', (select VALOR from pf where ID = 'SUS_TAX_VN_9M26'),
+  'compras_a_fornecedores_alinhados_com_o_sbti_2025_pct', (select VALOR from pf where ID = 'SUS_SBTI_2025'),
+  'desempenho_face_a_meta_de_compras_sbti_pct', (select VALOR from pf where ID = 'SUS_COMP_SBTI'),
+  'mulheres_na_gestao_de_primeira_linha_2025_pct', (select VALOR from pf where ID = 'PES_GESTAO_MULHERES'),
+  'colaboradores_com_formacao_esg_pct', (select VALOR from pf where ID = 'PES_FORMACAO_ESG'),
+  'nivel_medio_de_relato_ogmp_2025_nivel', (select VALOR from pf where ID = 'SUS_OGMP_NIVEL'),
+  'empresas_mais_sustentaveis_do_mundo_da_revista_time_n', (select VALOR from pf where ID = 'SUS_TIME'),
+  'investimento_em_conservacao_ambiental_de_janeiro_a_setembro_de_2026_milhoes_eur', (select VALOR from pf where ID = 'SUS_CONSERVACAO_9M26')
+), array_construct('CORE.REN_SUS_NOTACOES', 'CORE.REN_SUS_TAXONOMIA', 'CORE.REN_SUS_COMPROMISSOS', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
+-- Empresa · Pessoas e segurança · Colaboradores
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'pessoas/colaboradores', object_construct(
+  'colaboradores_no_fim_de_2025_n', (select VALOR from pf where ID = 'PES_TOTAL_2025'),
+  'colaboradores_no_fim_de_2024_n', (select VALOR from pf where ID = 'PES_TOTAL_2024'),
+  'colaboradores_no_fim_de_2023_n', (select VALOR from pf where ID = 'PES_TOTAL_2023'),
+  'colaboradores_em_setembro_de_2026_n', (select VALOR from pf where ID = 'PES_TOTAL_9M26'),
+  'crescimento_de_setembro_de_2025_a_setembro_de_2026_pct', (select VALOR from pf where ID = 'PES_TOTAL_9M26_VAR'),
+  'colaboradores_em_portugal_no_fim_de_2025_n', (select VALOR from pf where ID = 'PES_PORTUGAL'),
+  'colaboradores_no_chile_no_fim_de_2025_n', (select VALOR from pf where ID = 'PES_CHILE'),
+  'mulheres_no_fim_de_2025_n', (select VALOR from pf where ID = 'PES_MULHERES_2025'),
+  'mulheres_no_total_de_colaboradores_2025_pct', (select VALOR from pf where ID = 'PES_MULHERES_PCT'),
+  'colaboradores_do_quadro_permanente_no_fim_de_2025_n', (select VALOR from pf where ID = 'PES_PERMANENTES_2025'),
+  'idade_media_2025_anos', (select VALOR from pf where ID = 'PES_IDADE_2025'),
+  'idade_media_2023_anos', (select VALOR from pf where ID = 'PES_IDADE_2023'),
+  'antiguidade_media_2025_anos', (select VALOR from pf where ID = 'PES_ANTIGUIDADE_2025'),
+  'novos_colaboradores_em_2025_n', (select VALOR from pf where ID = 'PES_ENTRADAS_2025'),
+  'saidas_de_colaboradores_em_2025_n', (select VALOR from pf where ID = 'PES_SAIDAS_2025'),
+  'taxa_de_rotatividade_2025_pct', (select VALOR from pf where ID = 'PES_ROTATIVIDADE_2025'),
+  'taxa_de_rotatividade_2024_pct', (select VALOR from pf where ID = 'PES_ROTATIVIDADE_2024'),
+  'taxa_de_saidas_voluntarias_2025_pct', (select VALOR from pf where ID = 'PES_SAIDAS_VOLUNTARIAS'),
+  'taxa_de_novas_contratacoes_2025_pct', (select VALOR from pf where ID = 'PES_CONTRATACOES_2025'),
+  'taxa_de_recrutamento_interno_2025_pct', (select VALOR from pf where ID = 'PES_RECRUTAMENTO_INTERNO'),
+  'colaboradores_com_horario_flexivel_cerca_de_pct', (select VALOR from pf where ID = 'PES_FLEXIVEL'),
+  'colaboradores_com_formacao_superior_2025_pct', (select VALOR from pf where ID = 'PES_LICENCIADOS'),
+  'colaboradores_em_areas_stem_2025_n', (select VALOR from pf where ID = 'PES_STEM'),
+  'colaboradores_em_areas_stem_cerca_de_pct', (select VALOR from pf where ID = 'PES_STEM_PCT')
+), array_construct('CORE.REN_PES_SERIES', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
+-- Empresa · Pessoas e segurança · Formação e talento
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'pessoas/formacao', object_construct(
+  'horas_de_formacao_2025_horas', (select VALOR from pf where ID = 'PES_HORAS_2025'),
+  'horas_de_formacao_2024_horas', (select VALOR from pf where ID = 'PES_HORAS_2024'),
+  'horas_de_formacao_2023_horas', (select VALOR from pf where ID = 'PES_HORAS_2023'),
+  'media_de_horas_de_formacao_por_colaborador_2025_horas', (select VALOR from pf where ID = 'PES_MEDIA_HORAS_2025'),
+  'media_de_horas_de_formacao_por_colaborador_2024_horas', (select VALOR from pf where ID = 'PES_MEDIA_HORAS_2024'),
+  'colaboradores_com_formacao_2025_pct', (select VALOR from pf where ID = 'PES_COM_FORMACAO'),
+  'participacoes_em_formacao_2025_n', (select VALOR from pf where ID = 'PES_PARTICIPANTES_2025'),
+  'horas_de_formacao_tecnica_2025_horas', (select VALOR from pf where ID = 'PES_AREA_TECNICA_2025'),
+  'horas_de_formacao_tecnica_2024_horas', (select VALOR from pf where ID = 'PES_AREA_TECNICA_2024'),
+  'eficacia_da_formacao_2025_pct', (select VALOR from pf where ID = 'PES_EFICACIA'),
+  'satisfacao_com_a_formacao_2025_pct', (select VALOR from pf where ID = 'PES_SATISFACAO_FORMACAO'),
+  'valor_medio_investido_em_formacao_e_desenvolvimento_por_colaborador_eur', (select VALOR from pf where ID = 'PES_INVESTIMENTO_COLAB'),
+  'investimento_em_formacao_em_2025_milhoes_eur', (select VALOR from pf where ID = 'PES_FORMACAO_INVESTIDA'),
+  'compromisso_de_investimento_em_formacao_de_2024_a_2027_milhoes_eur', (select VALOR from pf where ID = 'PES_META_FORMACAO'),
+  'desempenho_face_ao_compromisso_de_formacao_pct', (select VALOR from pf where ID = 'PES_FORMACAO_PROGRESSO'),
+  'colaboradores_com_formacao_esg_pct', (select VALOR from pf where ID = 'PES_FORMACAO_ESG'),
+  'trainees_em_2025_n', (select VALOR from pf where ID = 'PES_TRAINEES'),
+  'trainees_integrados_na_empresa_pct', (select VALOR from pf where ID = 'PES_TRAINEES_INTEGRADOS'),
+  'participacoes_em_eventos_e_feiras_de_emprego_2025_n', (select VALOR from pf where ID = 'PES_FEIRAS')
+), array_construct('CORE.REN_PES_SERIES', 'CORE.REN_PES_FORMACAO_AREAS', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
+-- Empresa · Pessoas e segurança · Segurança no trabalho
+insert into REN_PAGE_FACTS
+with pf as (select ID, VALOR from CORE.REN_EMP_PUBLISHED_FACTS)
+select 'pessoas/seguranca', object_construct(
+  'acidentes_mortais_em_2025_n', (select VALOR from pf where ID = 'PES_SEG_MORTAIS'),
+  'acidentes_com_baixa_de_colaboradores_da_ren_em_2025_n', (select VALOR from pf where ID = 'PES_SEG_ACIDENTES_REN'),
+  'dias_perdidos_pelos_colaboradores_da_ren_em_2025_n', (select VALOR from pf where ID = 'PES_SEG_DIAS_REN'),
+  'acidentes_com_baixa_de_prestadores_de_servicos_em_2025_n', (select VALOR from pf where ID = 'PES_SEG_ACIDENTES_EPS'),
+  'dias_perdidos_pelos_prestadores_de_servicos_em_2025_n', (select VALOR from pf where ID = 'PES_SEG_DIAS_EPS'),
+  'indice_de_frequencia_global_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_GLOBAL_2025'),
+  'indice_de_frequencia_global_2024_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_GLOBAL_2024'),
+  'indice_de_frequencia_global_2023_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_GLOBAL_2023'),
+  'indice_de_frequencia_dos_prestadores_de_servicos_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_EPS_2025'),
+  'indice_de_frequencia_dos_colaboradores_da_ren_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_REN_2025'),
+  'indice_de_gravidade_global_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IG_GLOBAL_2025'),
+  'indice_de_gravidade_global_2024_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IG_GLOBAL_2024'),
+  'indice_de_gravidade_dos_prestadores_de_servicos_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IG_EPS_2025'),
+  'indice_de_gravidade_dos_colaboradores_da_ren_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IG_REN_2025'),
+  'reducao_do_indice_de_frequencia_dos_prestadores_de_servicos_em_2025_pct', -1 * (select VALOR from pf where ID = 'PES_IF_EPS_VAR'),
+  'aumento_do_indice_de_gravidade_dos_prestadores_de_servicos_em_2025_pct', (select VALOR from pf where ID = 'PES_IG_EPS_VAR'),
+  'indice_de_frequencia_global_de_janeiro_a_setembro_de_2026_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_GLOBAL_9M26'),
+  'indice_de_frequencia_global_de_janeiro_a_setembro_de_2025_por_milhao_de_horas', (select VALOR from pf where ID = 'PES_IF_GLOBAL_9M25'),
+  'aumento_do_indice_de_frequencia_de_janeiro_a_setembro_de_2026_pct', (select VALOR from pf where ID = 'PES_IF_9M26_VAR'),
+  'casos_de_doenca_ocupacional_em_2025_n', (select VALOR from pf where ID = 'PES_SEG_DOENCA'),
+  'taxa_de_absentismo_2025_pct', (select VALOR from pf where ID = 'PES_ABSENTISMO_2025'),
+  'taxa_de_absentismo_por_doenca_2025_pct', (select VALOR from pf where ID = 'PES_ABSENTISMO_DOENCA'),
+  'incidentes_tecnicos_investigados_na_rnt_em_2025_n', (select VALOR from pf where ID = 'PES_INCIDENTES_INVESTIGADOS'),
+  'transemel_texto', 'ultrapassou um milhão de horas trabalhadas sem acidentes ou doenças profissionais'
+), array_construct('CORE.REN_PES_SEGURANCA', 'CORE.REN_PES_ACIDENTES', 'CORE.REN_EMP_PUBLISHED_FACTS');
+
 -- The readings: a title and two points per page, written from the page's facts only, then checked and rewritten once.
 create or replace table REN_PAGE_PROMPTS as
 select ROUTE, FACTS, SOURCES,
@@ -1436,6 +1651,10 @@ select ROUTE, FACTS, SOURCES,
       'A REN é uma empresa cotada que opera as redes de transporte de eletricidade e de gás e, através da REN Portgás, a distribuição de gás; os seus proveitos são regulados pela ERSE.\n'
     when ROUTE like 'internacional/%' then
       'A REN tem a Transemel, empresa de transporte de eletricidade no Chile, 42,5% da Electrogas, que transporta gás no Chile, e 7,5% da Hidroeléctrica de Cahora Bassa, em Moçambique.\n'
+    when ROUTE like 'sustentabilidade/%' then
+      'A REN opera as redes de transporte de eletricidade e de gás e, através da REN Portgás, a distribuição de gás; as suas emissões vêm sobretudo das perdas na rede elétrica, do metano das redes de gás e do SF6 dos equipamentos elétricos, e o seu compromisso é a neutralidade carbónica das operações em 2040.\n'
+    when ROUTE like 'pessoas/%' then
+      'O Grupo REN tem cerca de 800 colaboradores em Portugal e no Chile, e trabalha com empreiteiros e prestadores de serviços nas obras e na manutenção das redes.\n'
     else 'A REN opera as redes de transporte e gere o sistema elétrico; não compra nem vende energia.\n' end ||
   'Regras, sem exceção:\n' ||
   '- Português de Portugal, nunca do Brasil, com a ortografia do Acordo de 1990 (eletricidade, elétrico, ação; nunca electricidade, acção).\n' ||
@@ -1444,7 +1663,7 @@ select ROUTE, FACTS, SOURCES,
   '- Escreve as percentagens sem espaço antes do %: 18,1%, nunca 18,1 %.\n' ||
   '- Um facto cujo nome diz mais_de ou cerca_de escreve-se com «mais de» ou «cerca de» antes do número.\n' ||
   '- Copia cada número exatamente como está nos factos, sem arredondar (169,16 e não 169,2) e sem fazer contas: somas, diferenças e médias que não estejam nos factos não podem aparecer.\n' ||
-  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _gwh_d é GWh/d, _mva é MVA, _min é minutos, _eur_mwh é €/MWh, _m3 é m3, _mm3 é Mm3, _milhoes_eur é M€, _gwh_ano é GWh por ano, _kwh_m3 é kWh/m3(n), _mj_m3 é MJ/m3(n), _meses é meses, _anos é anos, _dias_uteis é dias úteis, _kv é kV, _gva é GVA, _kmh é km/h, _ha é ha, _mil_ha é mil ha, _mil_eur é mil euros, _milhoes_usd é milhões de dólares, _bcm é bcm, _mil é milhares, _milhoes é milhões; _n é um número de navios, cisternas, dias, cavidades, clientes, pedidos, leituras, operadores, subestações, concessões ou regiões): nunca a troques. Os factos terminados em _texto escrevem-se como estão (horas como 20:38:53).\n' ||
+  '- A unidade de cada número é a que está no fim do nome do facto (_mwh é MWh, _gwh é GWh, _gwh_d é GWh/d, _mva é MVA, _min é minutos, _eur_mwh é €/MWh, _m3 é m3, _mm3 é Mm3, _milhoes_eur é M€, _gwh_ano é GWh por ano, _kwh_m3 é kWh/m3(n), _mj_m3 é MJ/m3(n), _meses é meses, _anos é anos, _dias_uteis é dias úteis, _kv é kV, _gva é GVA, _kmh é km/h, _ha é ha, _mil_ha é mil ha, _mil_eur é mil euros, _milhoes_usd é milhões de dólares, _bcm é bcm, _mil é milhares, _milhoes é milhões, _tco2eq é tCO2eq, _gco2_kwh é gCO2/kWh, _ton é toneladas, _twh é TWh, _horas é horas, _pontos é pontos, _eur é euros, _nivel é um nível de relato, _por_milhao_de_horas é por milhão de horas trabalhadas, _ano é um ano; _n é um número de navios, cisternas, dias, cavidades, clientes, pedidos, leituras, operadores, subestações, concessões, regiões, colaboradores, trainees, acidentes, casos, incidentes, estações, transformadores, participações ou empresas): nunca a troques. Os factos terminados em _texto escrevem-se como estão (horas como 20:38:53).\n' ||
   '- Usa cada facto com o significado do seu nome: um valor de potência instalada não é um crescimento, a ponta de uma linha não é a ponta do consumo, uma média não é um máximo.\n' ||
   '- Um facto terminado em _calculado ou _calculada é um cálculo nosso: escreve «calculado», nunca «calculado pela REN», pela ERSE nem por outra entidade. Não uses termos técnicos que não estejam no nome de um facto.\n' ||
   '- ' || case ROUTE
@@ -1491,6 +1710,13 @@ select ROUTE, FACTS, SOURCES,
       when 'internacional/transemel' then 'A Transemel é a empresa de transporte de eletricidade da REN no Chile, com 100% do capital; em 2025 comprou a Tensa e um portfólio de ativos de transmissão. Os km da Transemel são «cerca de». As concessões são projetos adjudicados, com conclusão prevista até meados de 2030: não estão construídos. O investimento das concessões é em dólares: escreve «mais de 200 milhões de dólares». O EBITDA internacional de 2025 inclui a Transemel, a Tensa e a participação na Electrogas: nunca o dês como só da Transemel. Os valores de janeiro a setembro são da Transemel e da Tensa juntas.'
       when 'internacional/electrogas' then 'A REN tem 42,5% da Electrogas, que opera um gasoduto reversível no centro do Chile; a Colbún tem outros 42,5% e a ENAP 15%. Os valores a 100% são da empresa inteira: diz «a 100%» quando os usares; o resultado apropriado é a parte da REN no resultado da Electrogas. O gás transportado é a média dos últimos quatro anos de cada Relatório Integrado: diz de qual é. Os valores em milhares de euros escrevem-se «mil euros». Se usares os dividendos de 2025, diz que uma nota os atribui à Electrogas e à OMIP.'
       when 'internacional/cahora-bassa' then 'A REN tem 7,5% da Hidroeléctrica de Cahora Bassa (HCB), uma participação financeira: a REN não opera a barragem, integra o Conselho de Administração. A produção, a capacidade instalada e as linhas são da HCB inteira. O justo valor é o valor da participação nas contas da REN no fim de cada ano; o custo de aquisição é o valor inicial: não calcules a diferença. Os valores em milhares de euros escrevem-se «mil euros». As razões da redução da produção são as que a REN dá.'
+      when 'sustentabilidade/emissoes' then 'As emissões são em tCO2eq; as de âmbito 2 são market-based, com as Garantias de Origem, e o valor sem elas está nos factos. O âmbito 1 são as emissões diretas (metano, SF6, combustíveis), o âmbito 2 sobretudo as perdas na rede elétrica e o âmbito 3 a cadeia de valor. As metas de 2030 comparam-se com o seu ano base, 2019 para os âmbitos 1 e 2 e 2021 para o âmbito 3: diz sempre o ano base. O desempenho face à meta é o que a REN publica. Segundo a REN, o âmbito 2 subiu em 2025 com o apagão de 28 de abril, que levou a mais produção a gás natural e a um fator de emissão maior na RNT. Não calcules variações nem somas. O desempenho face à meta é o valor que a REN publica, sem definição no relatório: escreve «um desempenho de N% face ao objetivo», nunca que a meta foi cumprida nem que está próxima.'
+      when 'sustentabilidade/metano' then 'O metano vem das perdas nas infraestruturas de gás, sobretudo na distribuição da REN Portgás. O compromisso é reduzi-lo 30% até 2030 face a 2023; em 2025 desceu face a 2024, mas ficou acima de 2023, o ano base: diz sempre com que ano comparas. O SF6 é o gás isolante dos equipamentos elétricos de alta e muito alta tensão; o compromisso é reduzi-lo 50% até 2030 face a 2023. O nível de relato da OGMP 2.0 vai de 1 a 5. Não uses outra meta de metano além da percentagem.'
+      when 'sustentabilidade/energia-agua' then 'As perdas na rede de transporte de eletricidade são a maior parte do consumo de energia da REN e crescem com a energia transportada. O compromisso de reduzir o consumo de energia em 35% até 2030, face a 2021, exclui essas perdas e a produção renovável para autoconsumo: compara-o só com o consumo sem perdas. A água do mar do terminal de Sines é captada e devolvida, não consumida. Não calcules variações. Não digas que uma meta está próxima, cumprida ou em risco: dá o valor e a meta.'
+      when 'sustentabilidade/indicadores' then 'As notações ESG são de 2025, como a REN as publica: a S&P Global em pontos do Corporate Sustainability Assessment, a CDP e a MSCI em letras, o ISS como estatuto; não as compares entre si. A Taxonomia europeia mede a parte do volume de negócios, do CAPEX e do OPEX alinhada com atividades sustentáveis: escreve «alinhado com a Taxonomia»; os valores de janeiro a setembro são do relatório de resultados de 9M26. O desempenho dos compromissos é o que a REN publica. Os valores de 2025 e os de janeiro a setembro de 2026 vão em frases separadas, cada um com o seu período.'
+      when 'pessoas/colaboradores' then 'Os colaboradores são os do fim de cada ano, segundo o Relatório Integrado 2025; os de setembro de 2026 são do relatório de resultados de 9M26. As taxas de rotatividade, de saídas voluntárias e de novas contratações são as que a REN publica; as entradas e as saídas são números de pessoas. Não atribuas causas que os factos não dão.'
+      when 'pessoas/formacao' then 'As horas de formação de 2025 são as do total por género; as horas por área somam mais do que esse total no relatório: não as somes nem as dês como partes do total. A média de horas é por colaborador. O compromisso de investir 2 M€ em formação vai de 2024 a 2027, e o desempenho é o que a REN publica: não o calcules. Começa pelas horas de formação de 2025 face a 2024 e pela média por colaborador.'
+      when 'pessoas/seguranca' then 'Os índices de frequência e de gravidade são por milhão de horas trabalhadas, como a REN os publica, separados para os colaboradores da REN, para os prestadores de serviços e para o global; os valores de 2024 foram corrigidos pela REN. Não recalcules os índices a partir dos acidentes nem das horas. Em 2025 não houve acidentes mortais. O índice de janeiro a setembro de 2026 é do relatório de resultados de 9M26. Os índices de frequência de 2025 e de 2024 são quase iguais: não digas que caíram nem que subiram, dá os dois valores. Não ponhas os números de acidentes do quadro na frase dos índices.'
       when 'armazenamento/cavidades' then 'As capacidades por cavidade são as do PDIRG 2026-2035, no fim de 2024. As duas novas cavidades estão previstas, não decididas: dependem da decisão do Concedente. O investimento é a custos diretos externos e não inclui o cushion gas. A capacidade total não é a mesma no PDIRG e no Relatório Integrado: se a usares, dá as duas.'
       else '' end || '\n' ||
   '- Um ano escrito tem de estar nos factos. Um valor em falta (null) não é zero: não o menciones. Não inventes causas nem atribuas a um facto a qualificação de outro. Não escrevas «o mais alto», «o mais baixo», «recorde» ou «máximo» sem um facto com máximo, mínimo ou recorde no nome que o diga.\n' ||
@@ -1792,6 +2018,47 @@ select EMPRESA, INDICADOR, ANO, VALOR, UNIDADE from CORE.REN_INT_SERIES;
 create or replace view REN_V_INT_CONCESSOES as
 select NOME, TIPO from CORE.REN_INT_CONCESSOES;
 
+-- Empresa · Sustentabilidade and Pessoas e segurança (REN's Relatório Integrado 2025 and the 9M26 results report)
+create or replace view REN_V_SUS_EMISSOES as
+select ANO, AMBITO1 AMBITO1_TCO2EQ, AMBITO2 AMBITO2_TCO2EQ, AMBITO2_SEM_GO AMBITO2_SEM_GARANTIAS_TCO2EQ, GARANTIAS_ORIGEM GARANTIAS_ORIGEM_TCO2EQ,
+  AMBITOS12 AMBITOS12_TCO2EQ, AMBITO3 AMBITO3_TCO2EQ, TOTAL TOTAL_TCO2EQ from CORE.REN_SUS_EMISSOES;
+
+create or replace view REN_V_SUS_METAS as
+select COMPROMISSO, REDUCAO_PCT, ANO_BASE, BASE BASE_TCO2EQ, META META_TCO2EQ, VALOR_2025 VALOR_2025_TCO2EQ, STATUS_PCT, ANO_META from CORE.REN_SUS_METAS;
+
+create or replace view REN_V_SUS_COMPROMISSOS as
+select COMPROMISSO, ANO_BASE, ANO_META, EM_2025, DESEMPENHO from CORE.REN_SUS_COMPROMISSOS;
+
+create or replace view REN_V_SUS_METANO as
+select EMPRESA, ANO, TCO2 TCO2EQ from CORE.REN_SUS_METANO;
+
+create or replace view REN_V_SUS_SF6 as
+select ANO, TCO2 TCO2EQ, MASSA_TON, TAXA_FUGA_PCT from CORE.REN_SUS_SF6;
+
+create or replace view REN_V_SUS_ENERGIA as
+select ANO, TOTAL_MWH, PERDAS_MWH, SEM_PERDAS_MWH, RENOVAVEL_PCT from CORE.REN_SUS_ENERGIA;
+
+create or replace view REN_V_SUS_AGUA as
+select ANO, CONSUMO_M3 from CORE.REN_SUS_AGUA;
+
+create or replace view REN_V_SUS_TAXONOMIA as
+select PERIODO, KPI, ALINHADO_PCT from CORE.REN_SUS_TAXONOMIA;
+
+create or replace view REN_V_SUS_NOTACOES as
+select ENTIDADE, NOTACAO, NOTA from CORE.REN_SUS_NOTACOES;
+
+create or replace view REN_V_PES_SERIES as
+select INDICADOR, ANO, VALOR, UNIDADE from CORE.REN_PES_SERIES;
+
+create or replace view REN_V_PES_FORMACAO_AREAS as
+select AREA, ANO, HORAS, PCT_PARTICIPANTES from CORE.REN_PES_FORMACAO_AREAS;
+
+create or replace view REN_V_PES_SEGURANCA as
+select GRUPO, ANO, INDICE_FREQUENCIA, INDICE_GRAVIDADE from CORE.REN_PES_SEGURANCA;
+
+create or replace view REN_V_PES_ACIDENTES as
+select GRUPO, HOMENS, MULHERES, HORAS_HOMENS, HORAS_MULHERES, MORTAIS, NAO_MORTAIS, DIAS_PERDIDOS from CORE.REN_PES_ACIDENTES;
+
 -- Gás · Gestão do sistema de gás (rede de transporte, consumo por segmento, origem, mercado)
 create or replace view REN_V_GAS_BALANCO_DIARIO as
 select DAY DIA, ENTRADAS_GWH, RNTG_ENTRADA_TGNL_GWH ENTRADA_SINES_GWH, RNTG_ENTRADA_INTERLIGACOES_GWH ENTRADA_ESPANHA_GWH,
@@ -1923,7 +2190,7 @@ create or replace semantic view REN_INSIGHTS_SV
     armaz as REN_V_ARMAZENAMENTO_QH primary key (DIA, QUARTO_HORA) comment = 'Quarto de hora a quarto de hora, últimos 45 dias: consumo, hídrica, consumo em bombagem, solar, eólica e baterias, MW médios. Use para saber a que horas houve bombagem ou carga de baterias',
     primavera as REN_V_PERFIL_PRIMAVERA primary key (ANO, HORA) comment = 'Consumo médio e solar por hora do dia (hora de Lisboa), dias úteis de abril e maio, por ano, MW',
     sensib as REN_V_SENSIBILIDADE_TEMPERATURA primary key (ANO) comment = 'Sensibilidade do consumo de um dia útil à temperatura, por ano: GWh por grau-dia de aquecimento (base 16 °C) e de arrefecimento (base 22 °C), regressão sobre os dias úteis',
-    publicados as REN_V_FACTOS_PUBLICADOS primary key (NOME) comment = 'Valores publicados pela REN, ERSE e ENTSO-E: custo dos serviços de sistema, capacidade de interligação de 2025, margens da reserva mFRR, números do apagão de 2025 e, no tema Gás, os valores dos relatórios de gás de 2025 (Dados Técnicos, Relatório Integrado, PDIRG, ERSE) e, no tema Ativos e território, o investimento, as propostas de PDIRT e PDIRG, a vegetação e a arborização das faixas de servidão, a pesquisa de fugas e a manutenção, e, no tema Negócios e empresa, os resultados, a base de ativos, a dívida e as notações do Grupo e os negócios internacionais (Transemel, Electrogas, Cahora Bassa), cada um com a frase do documento',
+    publicados as REN_V_FACTOS_PUBLICADOS primary key (NOME) comment = 'Valores publicados pela REN, ERSE e ENTSO-E: custo dos serviços de sistema, capacidade de interligação de 2025, margens da reserva mFRR, números do apagão de 2025 e, no tema Gás, os valores dos relatórios de gás de 2025 (Dados Técnicos, Relatório Integrado, PDIRG, ERSE) e, no tema Ativos e território, o investimento, as propostas de PDIRT e PDIRG, a vegetação e a arborização das faixas de servidão, a pesquisa de fugas e a manutenção, e, no tema Negócios e empresa, os resultados, a base de ativos, a dívida e as notações do Grupo e os negócios internacionais (Transemel, Electrogas, Cahora Bassa), as emissões, o metano, o SF6, a energia, a água, as notações ESG e a Taxonomia, e os colaboradores, a formação e a segurança no trabalho, cada um com a frase do documento',
     atribuivel as REN_V_CAPACIDADE_ATRIBUIVEL primary key (ORDEM) comment = 'Capacidade de receção de nova produção que ainda pode ser atribuída na RNT, por origem, MVA (Caracterização da RNT de 2025); diferente da capacidade já comprometida',
     plataformas as REN_V_PLATAFORMAS primary key (PLATAFORMA) comment = 'Plataformas europeias de energia de balanço: produto, data de ligação de Portugal e estado',
     gbal as REN_V_GAS_BALANCO_DIARIO primary key (DIA) comment = 'Balanço diário da rede de transporte de gás desde 2010, GWh: entradas (terminal de Sines, Espanha pelo VIP Ibérico, extração do Carriço), saídas (GRMS para a distribuição e clientes, Espanha, injeção no Carriço), existências na rede e a hora de maior consumo (MW, desde 2014). O dia de gás vai das 5h às 5h',
@@ -1977,7 +2244,20 @@ create or replace semantic view REN_INSIGHTS_SV
     ichl as REN_V_INT_CHILE_9M primary key (EMPRESA, INDICADOR) comment = 'Receitas e EBITDA no Chile de janeiro a setembro de 2025 e de 2026, M€ (Electrogas a 100%)',
     iacc as REN_V_INT_ACIONISTAS primary key (EMPRESA, ACIONISTA) comment = 'Estrutura acionista da Electrogas e da Hidroeléctrica de Cahora Bassa (HCB), %',
     iser as REN_V_INT_SERIES primary key (EMPRESA, INDICADOR, ANO) comment = 'Electrogas e HCB por ano: valor da participação, resultado apropriado, dividendos (mil euros) e produção da HCB (GWh)',
-    icon as REN_V_INT_CONCESSOES primary key (NOME) comment = 'As concessões adjudicadas à Transemel de 2022 a 2025: oito subestações, uma linha e uma expansão'
+    icon as REN_V_INT_CONCESSOES primary key (NOME) comment = 'As concessões adjudicadas à Transemel de 2022 a 2025: oito subestações, uma linha e uma expansão',
+    semi as REN_V_SUS_EMISSOES primary key (ANO) comment = 'Emissões do Grupo REN por âmbito, 2023 a 2025, tCO2eq (Relatório Integrado 2025); o âmbito 2 é market-based, com e sem as Garantias de Origem',
+    smet as REN_V_SUS_METAS primary key (COMPROMISSO) comment = 'Metas de 2030 do quadro do relatório: ano base, valor base, meta, valor de 2025 (tCO2eq) e 2025 face à base (%); a meta de metano do quadro (5 585) é metade da base e não corresponde aos -30% do compromisso',
+    scmp as REN_V_SUS_COMPROMISSOS primary key (COMPROMISSO) comment = 'Os compromissos de sustentabilidade da REN, com o valor de 2025 e o desempenho face ao objetivo, como o Relatório Integrado 2025 os escreve (texto)',
+    sch4 as REN_V_SUS_METANO primary key (EMPRESA, ANO) comment = 'Emissões de metano das infraestruturas de gás por empresa (REN Gasodutos, Armazenagem, Atlântico e Portgás), 2023 a 2025, tCO2eq',
+    ssf6 as REN_V_SUS_SF6 primary key (ANO) comment = 'SF6: emissões (tCO2eq), massa instalada (toneladas) e taxa de fuga (%), 2023 a 2025',
+    sene as REN_V_SUS_ENERGIA primary key (ANO) comment = 'Consumo de energia da REN, MWh: total e perdas na rede elétrica (2023 a 2025), consumo sem as perdas e sem a produção renovável (2021 a 2025) e percentagem renovável',
+    sagu as REN_V_SUS_AGUA primary key (ANO) comment = 'Água consumida, m3, de 2022 (ano base da meta) a 2025',
+    stax as REN_V_SUS_TAXONOMIA primary key (PERIODO, KPI) comment = 'Percentagem do volume de negócios, do CAPEX e do OPEX alinhada com a Taxonomia europeia em 2024, 2025, 9M2025 e 9M2026',
+    snot as REN_V_SUS_NOTACOES primary key (ENTIDADE) comment = 'Notações e distinções ESG de 2025: S&P Global CSA, CDP, MSCI, ISS e OGMP 2.0',
+    pser as REN_V_PES_SERIES primary key (INDICADOR, ANO) comment = 'Colaboradores do Grupo REN no fim de cada ano, 2023 a 2025: total, homens, mulheres, idade e antiguidade médias, rotatividade, saídas voluntárias, contratações, absentismo, áreas STEM e formação (horas, média por colaborador, participações)',
+    pfar as REN_V_PES_FORMACAO_AREAS primary key (AREA, ANO) comment = 'Horas de formação e percentagem de participações por área, 2023 a 2025; em 2025 as quatro áreas somam 56 340 h e o total por género é 53 340 h',
+    pseg as REN_V_PES_SEGURANCA primary key (GRUPO, ANO) comment = 'Índices de frequência e de gravidade por milhão de horas trabalhadas, 2023 a 2025, como a REN os publica: colaboradores da REN, prestadores de serviços e global (2024 corrigido pela REN)',
+    pacd as REN_V_PES_ACIDENTES primary key (GRUPO) comment = 'Acidentes de trabalho de 2025: pessoas, horas trabalhadas, acidentes mortais e com baixa e dias perdidos dos colaboradores da REN e dos prestadores de serviços'
   )
   facts (
     elec.consumo_f as CONSUMO_GWH, elec.corrigido_f as CONSUMO_CORRIGIDO_GWH, elec.hidrica_f as HIDRICA_GWH, elec.eolica_f as EOLICA_GWH,
@@ -2074,7 +2354,20 @@ create or replace semantic view REN_INSIGHTS_SV
     iebt.ie_v25_f as VALOR_2025_MEUR, iebt.ie_v24_f as VALOR_2024_MEUR,
     ichl.ic_v25_f as VALOR_9M25_MEUR, ichl.ic_v26_f as VALOR_9M26_MEUR,
     iacc.ix_pct_f as PCT,
-    iser.is_valor_f as VALOR
+    iser.is_valor_f as VALOR,
+    semi.se_a1_f as AMBITO1_TCO2EQ, semi.se_a2_f as AMBITO2_TCO2EQ, semi.se_a2s_f as AMBITO2_SEM_GARANTIAS_TCO2EQ, semi.se_go_f as GARANTIAS_ORIGEM_TCO2EQ,
+    semi.se_a12_f as AMBITOS12_TCO2EQ, semi.se_a3_f as AMBITO3_TCO2EQ, semi.se_tot_f as TOTAL_TCO2EQ,
+    smet.sm_red_f as REDUCAO_PCT, smet.sm_base_f as BASE_TCO2EQ, smet.sm_meta_f as META_TCO2EQ, smet.sm_v25_f as VALOR_2025_TCO2EQ, smet.sm_status_f as STATUS_PCT,
+    sch4.sc_t_f as TCO2EQ,
+    ssf6.sf_t_f as TCO2EQ, ssf6.sf_massa_f as MASSA_TON, ssf6.sf_fuga_f as TAXA_FUGA_PCT,
+    sene.sn_tot_f as TOTAL_MWH, sene.sn_perdas_f as PERDAS_MWH, sene.sn_sem_f as SEM_PERDAS_MWH, sene.sn_ren_f as RENOVAVEL_PCT,
+    sagu.sa_m3_f as CONSUMO_M3,
+    stax.st_pct_f as ALINHADO_PCT,
+    pser.ps_valor_f as VALOR,
+    pfar.pf_horas_f as HORAS, pfar.pf_pct_f as PCT_PARTICIPANTES,
+    pseg.pg_if_f as INDICE_FREQUENCIA, pseg.pg_ig_f as INDICE_GRAVIDADE,
+    pacd.pa_h_f as HOMENS, pacd.pa_m_f as MULHERES, pacd.pa_hh_f as HORAS_HOMENS, pacd.pa_hm_f as HORAS_MULHERES, pacd.pa_mort_f as MORTAIS,
+    pacd.pa_nm_f as NAO_MORTAIS, pacd.pa_dias_f as DIAS_PERDIDOS
   )
   dimensions (
     elec.dia as DIA comment = 'Dia de operação',
@@ -2194,7 +2487,21 @@ create or replace semantic view REN_INSIGHTS_SV
     ichl.ic_empresa as EMPRESA comment = 'Transemel e Tensa, ou Electrogas (a 100%)', ichl.ic_indicador as INDICADOR,
     iacc.ix_empresa as EMPRESA comment = 'Electrogas ou HCB', iacc.ix_acionista as ACIONISTA,
     iser.is_empresa as EMPRESA, iser.is_indicador as INDICADOR, iser.is_ano as ANO, iser.is_unidade as UNIDADE,
-    icon.io_nome as NOME, icon.io_tipo as TIPO
+    icon.io_nome as NOME, icon.io_tipo as TIPO,
+    semi.se_ano as ANO,
+    smet.sm_compromisso as COMPROMISSO comment = 'Âmbitos 1 e 2, SF6, Metano (CH4) ou Âmbito 3', smet.sm_ano_base as ANO_BASE, smet.sm_ano_meta as ANO_META,
+    scmp.sp_compromisso as COMPROMISSO, scmp.sp_ano_base as ANO_BASE, scmp.sp_ano_meta as ANO_META,
+    scmp.sp_2025 as EM_2025 comment = 'O valor de 2025, como publicado', scmp.sp_desempenho as DESEMPENHO comment = 'O desempenho face ao objetivo, como publicado',
+    sch4.sc_empresa as EMPRESA, sch4.sc_ano as ANO,
+    ssf6.sf_ano as ANO,
+    sene.sn_ano as ANO,
+    sagu.sa_ano as ANO,
+    stax.st_periodo as PERIODO comment = '2024, 2025, 9M2025 ou 9M2026', stax.st_kpi as KPI comment = 'Volume de negócios, CAPEX ou OPEX',
+    snot.so_entidade as ENTIDADE, snot.so_notacao as NOTACAO, snot.so_nota as NOTA,
+    pser.ps_indicador as INDICADOR, pser.ps_ano as ANO, pser.ps_unidade as UNIDADE,
+    pfar.pf_area as AREA, pfar.pf_ano as ANO,
+    pseg.pg_grupo as GRUPO comment = 'Colaboradores REN, Prestadores de serviços ou Global REN', pseg.pg_ano as ANO,
+    pacd.pa_grupo as GRUPO
   )
   metrics (
     elec.consumo_total as sum(elec.consumo_f) comment = 'Consumo de eletricidade no período, GWh',
@@ -2351,8 +2658,11 @@ create or replace semantic view REN_INSIGHTS_SV
     tard.td_km_linhas as sum(tard.td_lin_f) comment = 'km de linhas dentro das áreas ardidas (filtre ANO)', tard.td_ha as sum(tard.td_ha_f) comment = 'Área ardida, ha (ICNF)',
     tkri.tr_max28 as max(tkri.tr_r28_f) comment = 'Rajada máxima nas subestações a 28 de janeiro de 2026, km/h',
     fper.fp_ebitda as max(fper.fp_ebitda_f) comment = 'EBITDA do período, M€ (filtre PERIODO)', fper.fp_rl as max(fper.fp_rl_f) comment = 'Resultado líquido do período, M€ (filtre PERIODO)',
-    fneg.fn_rab26 as sum(fneg.fn_r26_f) comment = 'RAB médio de janeiro a setembro de 2026, M€ (some os negócios para o Grupo)',
-    fmat.fm_div as sum(fmat.fm_div_f) comment = 'Dívida bruta ajustada a vencer, M€', iacc.ix_soma as sum(iacc.ix_pct_f) comment = 'Soma das participações, % (filtre EMPRESA)'
+    fneg.fn_rab26 as sum(fneg.fn_r26_f) comment = 'RAB médio dos negócios de janeiro a setembro de 2026, M€ (o do Grupo é o publicado na tabela de períodos)',
+    fmat.fm_div as sum(fmat.fm_div_f) comment = 'Dívida bruta ajustada a vencer, M€', iacc.ix_soma as sum(iacc.ix_pct_f) comment = 'Soma das participações, % (filtre EMPRESA)',
+    semi.se_total as max(semi.se_tot_f) comment = 'Emissões totais do ano, tCO2eq (filtre ANO)',
+    sch4.sc_soma as sum(sch4.sc_t_f) comment = 'Emissões de metano, tCO2eq (filtre ANO; soma as empresas)',
+    pser.ps_max as max(pser.ps_valor_f) comment = 'Valor do indicador de pessoas (filtre INDICADOR e ANO)'
   )
   comment = 'REN Insights: dados públicos do Data Hub REN (eletricidade, mercado e gás), previsões Snowflake ML e alertas dos agentes';
 
@@ -2366,7 +2676,7 @@ create or replace agent REN_INSIGHTS_AGENT
     orchestration: auto
   instructions:
     response: "Responde sempre em português de Portugal, nunca do Brasil (equipa, registo, utilizador; nunca equipe, registro, usuário, você), com a ortografia do Acordo de 1990 (eletricidade, ação). Todo o texto da resposta é em português: nada de notas em inglês. Começa pelos números, com a unidade (GWh, %, €/MWh, MW; escreve sempre €/MWh, nunca EUR/MWh) e a data a que se referem, com vírgula decimal e espaço nos milhares (1 568 GWh). Depois, uma frase sobre o que isso significa para a REN, que opera as redes e gere o sistema e não compra nem vende energia (no gás, como Gestor Técnico Global, só compra e vende nas ações de compensação que equilibram a rede). Sê breve: no máximo quatro frases. Não cries gráficos. Não uses primeira pessoa do singular."
-    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. No gás, o dia de gás vai das 5h às 5h do dia seguinte e as horas são as do início de cada hora; a energia é em GWh e a hora de maior consumo em MW. Para entradas e saídas da rede de transporte usa o balanço diário ou mensal do gás; para a hora de maior consumo e o peso de cada segmento numa hora usa a tabela horária do gás. O dia de maior consumo de gás segue a definição da REN: consumo menos as UAG, abastecidas por camião. Na origem do aprovisionamento, Interligações Espanha é só o saldo importador diário: quando não aparece, não digas que não entrou gás de Espanha; o gás que entrou de Espanha está no balanço da rede de transporte. A sensibilidade do gás à temperatura e o peso de Sines nas entradas são cálculos nossos: diz que são calculados. Os preços do gás são do mercado diário do MIBGAS publicados pela REN; o volume negociado é da zona portuguesa do MIBGAS. Os valores de 2025 publicados nos relatórios da REN estão nos factos publicados (tema Gás); quando dois documentos diferem, diz os dois. A percentagem de existências do Carriço é da capacidade disponível para fins comerciais (3 570 GWh, segundo a ERSE), não da capacidade das cavidades; não digas se uma percentagem acima de 100% fica abaixo ou acima da capacidade física, porque os documentos dão valores diferentes para ela. O gás armazenado no Carriço e no terminal é dos agentes de mercado, não da REN. A percentagem de existências de GNL em Sines é a que a REN publica, sobre uma referência que não indica: escreve «segundo o Data Hub» e nunca «da capacidade». Não digas que algo cresce, diminui ou é «cada vez mais» sem comparar pelo menos dois períodos nos dados, incluindo o ano corrente. Quando um valor publicado não tem número, a informação está na sua citação: usa-a. Sobre a REN Portgás: os pedidos de gases renováveis são pedidos de informação ou de pronúncia, não ligações; a injeção por concelho é uma projeção do PDIRD; até 2025 não houve injeção de gás renovável na sua rede, e nenhuma publicação confirma o início da injeção no H2 Braga. Os limites de hidrogénio (10% no transporte, 20% em volume na distribuição) são limites técnicos dos regulamentos de 2025, não metas. Não digas que um concelho é industrial, residencial ou de outro tipo nem expliques porque consome mais ou menos: os dados por concelho só têm pontos de abastecimento e energia. Sobre o investimento e os planos: o PDIRT 2025-2034 e o PDIRG 2026-2035 são propostas por aprovar; em aplicação estão o PDIRT-E 2021 e o PDIRGN 2017, segundo a DGEG: nunca digas que as propostas estão aprovadas. Os totais dos planos são a custos totais; as fichas dos projetos complementares do PDIRT estão a custos diretos externos. O investimento por segmento e as transferências estão no investimento por período (anos de 2023 a 2025 e janeiro a setembro de 2025 e de 2026); o total do Grupo de cada ano e de janeiro a setembro é o dos factos publicados, nunca a soma dos segmentos, que pode diferir por arredondamento, e as razões de uma subida ou descida são as que a REN publica nesses factos. Os quatro blocos da proposta de PDIRG são os Projetos Base, as novas cavidades do Carriço, a adaptação a misturas de hidrogénio e o biometano (o gasoduto Monforte-Évora e a estação piloto de Monforte); as metas do plano estratégico comparam-se com o investimento orgânico, sem as aquisições no Chile. Os processos de avaliação de impacte ambiental com proponente do Grupo REN estão no SIAIA da APA; um processo sem decisão registada no SIAIA não tem decisão publicada: não digas que está em curso nem que foi aprovado. Os transformadores da RNT, com o ano de fabrico e de entrada em serviço, são os da Caracterização da RNT no fim de 2025; as idades são cálculos nossos. As taxas de falhas do Quadro B comparam 2025 com 2024, e a indisponibilidade de cada trimestre de 2025 é a da ERSE. A REN não publica o índice de estado de cada ativo, o cumprimento do plano de manutenção, as ordens de trabalho preventivas e corretivas nem os quilómetros inspecionados por drone ou LiDAR: diz que não são publicados. Os programas de fim de vida útil e as intervenções em ativos específicos do PDIRG são de uma proposta, ainda por aprovar. Sobre o território, os valores da REN são as áreas classificadas do SNAC e as áreas sensíveis do Relatório Integrado; os km de rede nas ZEC, ZPE, áreas protegidas e áreas ardidas, as faixas mínimas e as rajadas e temperaturas do Open-Meteo são cálculos nossos sobre dados abertos: diz sempre que são calculados e nunca os dês como números da REN. Os números da depressão Kristin são os dos comunicados da REN de 29 de janeiro e de 10 de fevereiro de 2026. Uma percentagem ou uma diferença que não esteja nos factos publicados é um cálculo nosso: diz sempre que é calculada. As fugas da REN Portgás em caixas de corte geral ou em postos de redução e medida de cliente escrevem-se assim, como o Relatório Integrado as descreve, sem dizer de que lado estão. A área com gestão da vegetação em faixas de servidão não é a área das faixas em espaços florestais: não as juntes. O que a REN Portgás construiu num ano (rede secundária e ramais) está nos valores publicados: usa-os e não o calcules pela diferença dos totais. No ranking dos operadores da ERSE, o padrão aplicável e se cada operador o cumpre estão no próprio ranking: nas leituras o padrão é de 98% para os operadores com menos de 15% dos contadores dentro das instalações dos clientes e de 96% para os outros, e nas emergências é de 85%. Para a continuidade de serviço, os minutos por interrupção de cada tipo não se somam: usa o tipo NAO_CONTROLAVEL_ACIDENTAL quando é o único com valor e diz o tipo. O «Terminal Atlântico» da ERSE é o terminal de GNL de Sines. O poder calorífico de cada dia nos pontos de entrada está no poder calorífico diário (ENTSOG). Para navios, cisternas e existências de GNL por mês usa o quadro mensal do terminal; para a origem do GNL descarregado, a origem do GNL por mês. Para um total do terminal ou do Carriço de janeiro até um mês, usa o acumulado do ano que a REN publica nesse mês (e o do mesmo mês do ano anterior), não a soma dos meses: é o valor que a página mostra. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês. Sobre as finanças: os valores anuais são os do Relatório Integrado 2025, que reapresenta 2023 e 2024, e os de janeiro a setembro os do relatório de resultados de 9M26; o EBITDA dos negócios não soma o do Grupo, porque o segmento Outros não é detalhado. O RAB médio do Grupo de janeiro a setembro é o publicado na tabela de períodos (3 455,3 M€ em 2026 e 3 437,3 M€ em 2025): nunca o substituas pela soma dos negócios, que difere pelo arredondamento. Não compares a liquidez com os vencimentos nem digas que os cobre. A dívida bruta ajustada (2 355 M€) e a liquidez disponível (1 274 M€) são as dos factos publicados: nunca as substituas pela soma dos anos; a liquidez por ano é só a dos programas de papel comercial e dos empréstimos (1 165 M€). A remuneração do RAB do EBITDA doméstico exclui o transporte de eletricidade, remunerado pelos proveitos de totex. A dívida líquida de setembro de 2026 compara-se com a de setembro de 2025 ou com a do fim de 2025: diz com qual. Sobre os negócios internacionais: a REN tem 100% da Transemel (com a Tensa), 42,5% da Electrogas e 7,5% da Hidroeléctrica de Cahora Bassa; os valores da Electrogas a 100% são da empresa inteira; a produção da HCB é da central inteira, e as razões da sua redução em 2025 estão na citação dos factos publicados; a participação na HCB é financeira, mas a REN integra o seu Conselho de Administração: nunca digas que serve só para receber dividendos. Os dividendos de 2025 da Electrogas (13 028 mil euros) aparecem numa nota das contas como da Electrogas e da OMIP e noutra só da Electrogas: se os deres, diz-o. Os valores das participações nas contas da REN estão em mil euros."
+    orchestration: "Usa a ferramenta de dados para todos os números e nunca os estimes. As quotas no abastecimento (renováveis, não renováveis, eólica, hídrica, solar, saldo importador) vêm sempre das métricas de quota da ferramenta, que seguem o método da REN: cada parcela sobre renováveis + não renováveis + saldo importador, com os meses exportadores a contar zero; nunca as calcules à mão nem faças a média de percentagens diárias. A tabela de preços inclui o dia seguinte (mercado diário). O preço médio de um mês é o publicado pela REN, a métrica de preço médio mensal da tabela de preços mensais; nunca o calcules a partir dos preços diários nem dos quartos de hora. O preço ponderado pelo consumo é um cálculo nosso: diz que não é publicado pela REN. Para existências (GNL, Carriço) usa um único dia, o mais recente pedido. Contexto publicado pela REN (comunicado de 2 de dezembro de 2026): 2025 foi o ano de maior consumo de eletricidade de sempre até então, e a REN estima que 2026 fique cerca de 2,5% acima desse máximo. Os dados da rede de transporte, da qualidade de serviço, dos incidentes, da capacidade de receção e dos serviços de sistema são publicações anuais (REN, ERSE, DGEG, ENTSO-E): diz sempre o ano a que se referem. No balanço, as pontas são em MW e a energia em GWh; o saldo importador positivo é importador. Para o apagão de 28 de abril de 2025 usa só a cronologia publicada. As variações do consumo (homóloga, corrigida, acumulada e dos últimos 12 meses) são as publicadas pela REN: usa-as tal como estão e nunca as recalcules. Para a sensibilidade do consumo à temperatura usa a tabela de sensibilidade; não faças regressões próprias. Para perguntas sobre horas do dia usa as tabelas por quarto de hora ou por hora (armazenamento dos últimos 45 dias, perfil de primavera, perfil de preços e de trocas). O custo dos serviços de sistema, a capacidade de interligação publicada e os números do apagão estão nos factos publicados. A capacidade ainda atribuível e a já comprometida são conjuntos diferentes. As linhas da capacidade comprometida (Anexo N) são instalações da RNT de vários tipos: chama-lhes instalações da RNT, não subestações, e não as situes em regiões que os dados não dão. Na qualidade de serviço, quando usares a separação entre causas próprias e eventos excecionais, usa o total da ERSE e diz que é da ERSE. Para contar linhas, subestações ou circuitos por tensão, usa a métrica de contagem agrupada pela tensão; nunca contes à mão as linhas de uma tabela. Uma duração calcula-se das horas que dás (das 11:33 às 23:22 são 11 horas e 49 minutos); se uma fonte publica a sua própria duração, atribui-a a essa fonte e não a uses para as horas de outra. No gás, o dia de gás vai das 5h às 5h do dia seguinte e as horas são as do início de cada hora; a energia é em GWh e a hora de maior consumo em MW. Para entradas e saídas da rede de transporte usa o balanço diário ou mensal do gás; para a hora de maior consumo e o peso de cada segmento numa hora usa a tabela horária do gás. O dia de maior consumo de gás segue a definição da REN: consumo menos as UAG, abastecidas por camião. Na origem do aprovisionamento, Interligações Espanha é só o saldo importador diário: quando não aparece, não digas que não entrou gás de Espanha; o gás que entrou de Espanha está no balanço da rede de transporte. A sensibilidade do gás à temperatura e o peso de Sines nas entradas são cálculos nossos: diz que são calculados. Os preços do gás são do mercado diário do MIBGAS publicados pela REN; o volume negociado é da zona portuguesa do MIBGAS. Os valores de 2025 publicados nos relatórios da REN estão nos factos publicados (tema Gás); quando dois documentos diferem, diz os dois. A percentagem de existências do Carriço é da capacidade disponível para fins comerciais (3 570 GWh, segundo a ERSE), não da capacidade das cavidades; não digas se uma percentagem acima de 100% fica abaixo ou acima da capacidade física, porque os documentos dão valores diferentes para ela. O gás armazenado no Carriço e no terminal é dos agentes de mercado, não da REN. A percentagem de existências de GNL em Sines é a que a REN publica, sobre uma referência que não indica: escreve «segundo o Data Hub» e nunca «da capacidade». Não digas que algo cresce, diminui ou é «cada vez mais» sem comparar pelo menos dois períodos nos dados, incluindo o ano corrente. Quando um valor publicado não tem número, a informação está na sua citação: usa-a. Sobre a REN Portgás: os pedidos de gases renováveis são pedidos de informação ou de pronúncia, não ligações; a injeção por concelho é uma projeção do PDIRD; até 2025 não houve injeção de gás renovável na sua rede, e nenhuma publicação confirma o início da injeção no H2 Braga. Os limites de hidrogénio (10% no transporte, 20% em volume na distribuição) são limites técnicos dos regulamentos de 2025, não metas. Não digas que um concelho é industrial, residencial ou de outro tipo nem expliques porque consome mais ou menos: os dados por concelho só têm pontos de abastecimento e energia. Sobre o investimento e os planos: o PDIRT 2025-2034 e o PDIRG 2026-2035 são propostas por aprovar; em aplicação estão o PDIRT-E 2021 e o PDIRGN 2017, segundo a DGEG: nunca digas que as propostas estão aprovadas. Os totais dos planos são a custos totais; as fichas dos projetos complementares do PDIRT estão a custos diretos externos. O investimento por segmento e as transferências estão no investimento por período (anos de 2023 a 2025 e janeiro a setembro de 2025 e de 2026); o total do Grupo de cada ano e de janeiro a setembro é o dos factos publicados, nunca a soma dos segmentos, que pode diferir por arredondamento, e as razões de uma subida ou descida são as que a REN publica nesses factos. Os quatro blocos da proposta de PDIRG são os Projetos Base, as novas cavidades do Carriço, a adaptação a misturas de hidrogénio e o biometano (o gasoduto Monforte-Évora e a estação piloto de Monforte); as metas do plano estratégico comparam-se com o investimento orgânico, sem as aquisições no Chile. Os processos de avaliação de impacte ambiental com proponente do Grupo REN estão no SIAIA da APA; um processo sem decisão registada no SIAIA não tem decisão publicada: não digas que está em curso nem que foi aprovado. Os transformadores da RNT, com o ano de fabrico e de entrada em serviço, são os da Caracterização da RNT no fim de 2025; as idades são cálculos nossos. As taxas de falhas do Quadro B comparam 2025 com 2024, e a indisponibilidade de cada trimestre de 2025 é a da ERSE. A REN não publica o índice de estado de cada ativo, o cumprimento do plano de manutenção, as ordens de trabalho preventivas e corretivas nem os quilómetros inspecionados por drone ou LiDAR: diz que não são publicados. Os programas de fim de vida útil e as intervenções em ativos específicos do PDIRG são de uma proposta, ainda por aprovar. Sobre o território, os valores da REN são as áreas classificadas do SNAC e as áreas sensíveis do Relatório Integrado; os km de rede nas ZEC, ZPE, áreas protegidas e áreas ardidas, as faixas mínimas e as rajadas e temperaturas do Open-Meteo são cálculos nossos sobre dados abertos: diz sempre que são calculados e nunca os dês como números da REN. Os números da depressão Kristin são os dos comunicados da REN de 29 de janeiro e de 10 de fevereiro de 2026. Uma percentagem ou uma diferença que não esteja nos factos publicados é um cálculo nosso: diz sempre que é calculada. As fugas da REN Portgás em caixas de corte geral ou em postos de redução e medida de cliente escrevem-se assim, como o Relatório Integrado as descreve, sem dizer de que lado estão. A área com gestão da vegetação em faixas de servidão não é a área das faixas em espaços florestais: não as juntes. O que a REN Portgás construiu num ano (rede secundária e ramais) está nos valores publicados: usa-os e não o calcules pela diferença dos totais. No ranking dos operadores da ERSE, o padrão aplicável e se cada operador o cumpre estão no próprio ranking: nas leituras o padrão é de 98% para os operadores com menos de 15% dos contadores dentro das instalações dos clientes e de 96% para os outros, e nas emergências é de 85%. Para a continuidade de serviço, os minutos por interrupção de cada tipo não se somam: usa o tipo NAO_CONTROLAVEL_ACIDENTAL quando é o único com valor e diz o tipo. O «Terminal Atlântico» da ERSE é o terminal de GNL de Sines. O poder calorífico de cada dia nos pontos de entrada está no poder calorífico diário (ENTSOG). Para navios, cisternas e existências de GNL por mês usa o quadro mensal do terminal; para a origem do GNL descarregado, a origem do GNL por mês. Para um total do terminal ou do Carriço de janeiro até um mês, usa o acumulado do ano que a REN publica nesse mês (e o do mesmo mês do ano anterior), não a soma dos meses: é o valor que a página mostra. Não relaciones um valor com um acontecimento (por exemplo o apagão de 28 de abril de 2025) sem confirmar que as datas coincidem: um mês só pode ser o mês de um acontecimento se o acontecimento ocorreu nesse mês. Sobre as finanças: os valores anuais são os do Relatório Integrado 2025, que reapresenta 2023 e 2024, e os de janeiro a setembro os do relatório de resultados de 9M26; o EBITDA dos negócios não soma o do Grupo, porque o segmento Outros não é detalhado. O RAB médio do Grupo de janeiro a setembro é o publicado na tabela de períodos (3 455,3 M€ em 2026 e 3 437,3 M€ em 2025): nunca o substituas pela soma dos negócios, que difere pelo arredondamento. Não compares a liquidez com os vencimentos nem digas que os cobre. A dívida bruta ajustada (2 355 M€) e a liquidez disponível (1 274 M€) são as dos factos publicados: nunca as substituas pela soma dos anos; a liquidez por ano é só a dos programas de papel comercial e dos empréstimos (1 165 M€). A remuneração do RAB do EBITDA doméstico exclui o transporte de eletricidade, remunerado pelos proveitos de totex. A dívida líquida de setembro de 2026 compara-se com a de setembro de 2025 ou com a do fim de 2025: diz com qual. Sobre os negócios internacionais: a REN tem 100% da Transemel (com a Tensa), 42,5% da Electrogas e 7,5% da Hidroeléctrica de Cahora Bassa; os valores da Electrogas a 100% são da empresa inteira; a produção da HCB é da central inteira, e as razões da sua redução em 2025 estão na citação dos factos publicados; a participação na HCB é financeira, mas a REN integra o seu Conselho de Administração: nunca digas que serve só para receber dividendos. Os dividendos de 2025 da Electrogas (13 028 mil euros) aparecem numa nota das contas como da Electrogas e da OMIP e noutra só da Electrogas: se os deres, diz-o. Os valores das participações nas contas da REN estão em mil euros. Sobre a sustentabilidade: as emissões de âmbito 2 são market-based, com as Garantias de Origem; as metas de 2030 comparam-se com o ano base de cada uma (2019 para os âmbitos 1 e 2, 2021 para o âmbito 3, 2023 para o metano e o SF6). O metano de 2025 desceu face a 2024 mas ficou acima de 2023, o ano base: diz com que ano comparas. A meta de metano em tCO2eq do quadro do relatório (5 585) é metade da base e não corresponde aos -30% do compromisso: se a deres, diz-o. A descida das emissões totais de 2024 para 2025 é de 2 148 tCO2eq pelo quadro (cálculo nosso) e de 2 418 tCO2eq segundo o texto do relatório: se a deres, diz as duas. As perdas na rede elétrica são a maior parte do consumo de energia da REN; o compromisso de reduzir o consumo em 35% até 2030 exclui-as. Sobre as pessoas: os colaboradores são os do fim de cada ano; em setembro de 2026 eram 822, segundo o quadro ESG do relatório de 9M26 e o comunicado de 11 de novembro, e o mesmo relatório dá 795 pessoas nos custos com pessoal do negócio doméstico: se deres um, diz de onde é. As horas de formação de 2025 são 53 340 no total por género; as horas por área somam 56 340: nunca as somes como se fossem o total. Os índices de frequência e de gravidade são os dos gráficos da REN, com 2024 corrigido; o quadro de 2025 dá acidentes e horas que não reproduzem o índice de frequência: não o recalcules. Em 2025 não houve acidentes mortais. Nestes temas, não julgues o caminho até uma meta (quase cumprida, longe, a dois terços) nem digas o que a REN deve melhorar ou onde está a sua aposta: dá os valores, a meta e o desempenho que a REN publica. Os totais de metano de cada ano são os publicados (24 035 tCO2eq em 2024), não a soma das empresas. No quadro de compromissos, o valor de 2025 das linhas de emissões (por exemplo 17% no SF6 e -32% no metano) é a variação face a 2024, e o desempenho é o que a REN publica, sem definição no relatório: não os dês como contradição do quadro de metas. Não digas o que as notações ESG medem nem como avaliam a REN: dá a entidade, a notação e a nota publicada. As 795 pessoas do relatório de 9M26 são as do negócio doméstico, como o relatório as escreve: nunca digas que excluem o Chile nem outra coisa sobre o seu âmbito. Não digas que as equipas ficaram mais estáveis nem compares taxas que medem coisas diferentes (contratações e rotatividade). Não expliques porque o compromisso de energia exclui as perdas na rede: diz só que as exclui."
     sample_questions:
       - question: "Qual foi a quota renovável no abastecimento em novembro de 2026?"
       - question: "Quantos dias de cobertura tem o GNL em Sines?"

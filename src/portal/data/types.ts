@@ -393,3 +393,28 @@ export type Internacional = ReportArea & {
   series: { empresa: 'Electrogas' | 'HCB'; indicador: string; ano: number; valor: number; unidade: string; url: string }[];
   concessoes: { nome: string; tipo: string; url: string }[];
 };
+export type Sustentabilidade = ReportArea & {
+  paginas: Record<'emissoes' | 'metano' | 'energia-agua' | 'indicadores', Page>;
+  /** Emissions by scope, tCO2eq; scope 2 market-based, with and without Guarantees of Origin. */
+  emissoes: { ano: number; ambito1: number; ambito2: number; ambito2_sem_go: number; garantias_origem: N; ambitos12: number; ambito3: number; total: number; url: string }[];
+  /** The 2030 targets as the report's table gives them (tCO2eq), with 2025 against the base year (%). */
+  metas: { ord: number; compromisso: string; reducao_pct: number; ano_base: number; base: number; meta: number; valor_2025: number; status_pct: number; ano_meta: number; url: string }[];
+  /** The commitments table, as printed (text). */
+  compromissos: { ord: number; compromisso: string; ano_base: string | null; ano_meta: string | null; em_2025: string; desempenho: string; url: string }[];
+  metano: { empresa: string; ano: number; tco2: number; url: string }[];
+  sf6: { ano: number; tco2: number; massa_ton: number; taxa_fuga_pct: number; url: string }[];
+  /** MWh: the total and the losses in the electricity network (2023 on), and the consumption without both (2021 on). */
+  energia: { ano: number; total_mwh: N; perdas_mwh: N; sem_perdas_mwh: number; renovavel_pct: N; url: string }[];
+  agua: { ano: number; consumo_m3: number; url: string }[];
+  taxonomia: { periodo: '2024' | '2025' | '9M2025' | '9M2026'; kpi: string; alinhado_pct: number; url: string }[];
+  notacoes: { entidade: string; notacao: string; nota: string | null; url: string }[];
+};
+export type Pessoas = ReportArea & {
+  paginas: Record<'colaboradores' | 'formacao' | 'seguranca', Page>;
+  /** One value per indicator and year (2023 to 2025): headcount, age, turnover, absenteeism, training. */
+  series: { indicador: string; ano: number; valor: number; unidade: string; url: string }[];
+  formacao_areas: { ord: number; area: string; ano: number; horas: number; pct_participantes: number; url: string }[];
+  /** Accidents (frequency) and lost days (severity) per million hours worked, as REN's charts give them. */
+  seguranca: { grupo: string; ano: number; indice_frequencia: number; indice_gravidade: number; url: string }[];
+  acidentes: { grupo: string; homens: number; mulheres: number; horas_homens: number; horas_mulheres: number; mortais: number; nao_mortais: number; dias_perdidos: number; url: string }[];
+};

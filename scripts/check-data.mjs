@@ -190,6 +190,8 @@ const AREAS = {
   territorio: ['territorio', ['areas-protegidas', 'incendios', 'clima']],
   financas: ['financas', ['resultados', 'base-ativos', 'divida']],
   internacional: ['internacional', ['transemel', 'electrogas', 'cahora-bassa']],
+  sustentabilidade: ['sustentabilidade', ['emissoes', 'metano', 'energia-agua', 'indicadores']],
+  pessoas: ['pessoas', ['colaboradores', 'formacao', 'seguranca']],
 };
 const area = {};
 let readings = 0;
@@ -526,6 +528,36 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(i.aquisicoes.length === 4 && i.concessoes.length === 10 && i.ebitda.length === 6, 'Internacional: an acquisition, a concession or an EBITDA line is missing');
   check(Math.abs(sum(i.ebitda.map(e => e.v2025)) - pub(i, 'INT_EBITDA_2025')) < 0.15, 'Internacional · Transemel: the EBITDA lines do not add up to the published total');
   check(i.discrepancias.length === 1, 'Internacional: a discrepancy is missing');
+}
+
+// Sustentabilidade and Pessoas e segurança: the tables add up to the published totals, and every figure keeps its page or its
+// web page. Where the report disagrees with itself (the methane target, the training hours by area, the frequency index),
+// the pages show both values, so those are counted as discrepancies, not checked.
+{
+  const s = area.sustentabilidade, p = area.pessoas;
+  const pub = (d, id) => d.factos_publicados.find(x => x.id === id)?.valor;
+  const web = ['https://www.ren.pt/media/noticias/'];
+  for (const [name, d] of [['Sustentabilidade', s], ['Pessoas', p]]) {
+    check(d.factos_publicados.filter(x => x.valor != null || x.citacao).every(x => x.citacao && (x.url?.includes('#page=') || web.some(w => x.url?.startsWith(w)))),
+      `${name}: a published figure has no quote, or no page and no web page`);
+  }
+  check(s.emissoes.length === 3 && s.emissoes.every(e => Math.abs(e.ambito1 + e.ambito2 - e.ambitos12) <= 1 && Math.abs(e.ambitos12 + e.ambito3 - e.total) <= 1),
+    'Sustentabilidade · Emissões: the scopes do not add up to the totals');
+  check(s.emissoes.at(-1).ambitos12 === pub(s, 'SUS_A12_2025'), 'Sustentabilidade · Emissões: the table does not end on the published 2025 figure');
+  for (const ano of [2023, 2024, 2025]) {
+    const total = { 2023: 'SUS_CH4_2023', 2024: 'SUS_CH4_2024', 2025: 'SUS_CH4_2025' }[ano];
+    check(Math.abs(sum(s.metano.filter(m => m.ano === ano).map(m => m.tco2)) - pub(s, total)) <= 1, `Sustentabilidade · Metano: the companies do not add up to ${ano}`);
+  }
+  check(s.metas.length === 4 && s.compromissos.length === 15 && s.notacoes.length === 6 && s.taxonomia.length === 12,
+    'Sustentabilidade: a target, a commitment, a rating or a Taxonomy figure is missing');
+  check(s.energia.length === 5 && s.agua.length === 4 && s.sf6.length === 3, 'Sustentabilidade · Energia e água: a year is missing');
+  check(s.discrepancias.length === 3, 'Sustentabilidade: a discrepancy is missing');
+  const serie = (ind, ano) => p.series.find(x => x.indicador === ind && x.ano === ano)?.valor;
+  for (const ano of [2023, 2024, 2025]) check(serie('Homens', ano) + serie('Mulheres', ano) === serie('Colaboradores', ano), `Pessoas: men and women do not add up to ${ano}`);
+  check(serie('Colaboradores', 2025) === pub(p, 'PES_TOTAL_2025'), 'Pessoas · Colaboradores: the series does not end on the published 2025 figure');
+  check(p.formacao_areas.length === 12 && p.seguranca.length === 9 && p.acidentes.length === 2, 'Pessoas: a training area, a safety index or an accident row is missing');
+  check(p.acidentes.every(a => a.mortais === 0), 'Pessoas · Segurança: the 2025 table has fatal accidents the page does not show');
+  check(p.discrepancias.length === 3, 'Pessoas: a discrepancy is missing');
 }
 
 // ---------- Recorded agent answers ----------

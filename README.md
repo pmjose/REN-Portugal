@@ -36,7 +36,7 @@ ENTSO-E reports), **open data** (OpenStreetMap, DGT, ICNF, Open-Meteo), or an **
 sits in REN's internal systems.
 
 **Visão geral**, the whole **Eletricidade**, **Gás** and **Ativos e território** sections, **Negócios · Internacional** and
-**Empresa · Finanças** run on real data (below).
+**Empresa · Finanças**, **Sustentabilidade** and **Pessoas e segurança** run on real data (below).
 Every other view is marked *Em preparação* and shows the layout it will take, with no figures.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
@@ -63,14 +63,14 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
    from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
    The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
-6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 115 questions, phrased with the data's own dates,
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 129 questions, phrased with the data's own dates,
    which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
 7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade, Gás, Ativos e
-   território, Internacional and Finanças area and one for CoWork.
+   território, Internacional, Finanças, Sustentabilidade and Pessoas area and one for CoWork.
 
 `scripts/export.mjs` writes `public/data/visao-geral.json`, `operacao.json`, `mercado.json`, `rede.json`, `gas.json`,
 `gnl.json`, `armazenamento.json`, `distribuicao.json`, `gases-renovaveis.json`, `investimento.json`, `ativos.json`,
-`territorio.json`, `financas.json`, `internacional.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
+`territorio.json`, `financas.json`, `internacional.json`, `sustentabilidade.json`, `pessoas.json` and `cowork.json`, then `scripts/check-data.mjs` checks them: the figures against REN's, shares and totals adding up, each
 KPI landing on the chart beside it, alerts and their traces complete, every AI text grounded in its facts and written
 in European Portuguese, every answer present and free of English working notes. Decisions on alerts are simulated in
 the page and kept for the session.
@@ -324,6 +324,32 @@ share of Electrogas is 42,5% of its net profit in each year. Where the notes to 
 dividends differently (with or without OMIP), the page shows both. Capital expenditure stays in *Investimento e
 projetos*, not here.
 
+## Empresa · Sustentabilidade and Pessoas e segurança
+
+Seven more views from the same reports (`14_empresa.sql`): the sustainability statement of the Relatório Integrado 2025
+and its commitments table, the ESG table of the 9M26 results report, and the 2024 report for the 2022 water base.
+
+- **Emissões**: scopes 1, 2 (market-based, with and without Guarantees of Origin) and 3 from 2023 to 2025, against the
+  2030 targets and their base years.
+- **Metano e SF6**: methane from the gas infrastructures by company, SF6 and its leak rate, and the OGMP 2.0 reporting
+  level.
+- **Energia e água**: energy with and without the losses in the electricity network (the 2030 commitment excludes them),
+  the renewable share, self-consumption, the fleet and water.
+- **Indicadores ESG**: the 2025 ratings (S&P Global CSA, CDP, MSCI, ISS), the EU Taxonomy and the fifteen commitments
+  with the progress REN publishes.
+- **Colaboradores**, **Formação e talento** and **Segurança no trabalho**: headcount by gender and country, turnover and
+  age; training hours, the average per employee, the areas and the trainees; the frequency and severity indices, the
+  2025 accident table and absenteeism.
+
+`REN_EMP_CHECKS` adds 48 checks for these pages: the scopes and the companies against the published totals, men and women
+and the hires and exits against the headcount, the severity index recomputed from the accident table, and the Taxonomy
+shares from the euro amounts. The reports disagree with themselves in six places, and the pages show both values: the
+methane target (-30% in the commitment, half the base in the table), the 2025 fall in total emissions (2 418 t in the
+text, 2 148 t by the table), the 2024 grid emission factor (52 or 51 g/kWh), the 2025 training hours (53 340 by gender,
+56 340 by area), the frequency index (the charts do not follow from the accident table) and the September 2026 headcount
+(822 in the ESG table, 795 in the domestic personnel costs). The safety indices, the training investment per employee
+and a few table cells were read on the rendered pages, as the SQL file notes.
+
 ## Content and sources
 
 All text and figures of the story page live in `src/site/content.ts`. REN figures come from ren.pt (O que fazemos;
@@ -349,7 +375,7 @@ npm run portugal   # regenerate src/site/sections/portugal-geo.ts from Natural E
 checks used to verify the gate, the reveal, the page and the portal (not committed). `qa/portal.mjs` visits every
 area and view of the portal; `qa/visao.mjs` checks the Visão geral views against the exported data (charts drawn,
 KPIs, alert decisions, the CoWork panel) on desktop, dark theme and phone; `qa/eletricidade.mjs` does the same for the
-Eletricidade, Gás, Ativos e território, Internacional and Finanças views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
+Eletricidade, Gás, Ativos e território, Internacional, Finanças, Sustentabilidade and Pessoas views, steps through earlier days, plays every *Explicar*, and fails if an indicator or chart
 title repeats one shown on the Cockpit or on another page.
 
 Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.

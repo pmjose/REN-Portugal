@@ -184,6 +184,190 @@ insert into REN_INT_CONCESSOES values
   (9, 'Linha de transmissão de cerca de oito quilómetros', 'Linha', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=82'),
   (10, 'Expansão da subestação de Calama', 'Expansão', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=82');
 
+-- ---------- Sustentabilidade: emissions by scope (Relatório Integrado 2025, pp181-186; market-based, with Guarantees of Origin) ----------
+create or replace table REN_SUS_EMISSOES (ANO int, AMBITO1 float, AMBITO2 float, AMBITO2_SEM_GO float, GARANTIAS_ORIGEM float, AMBITOS12 float,
+  AMBITO3 float, TOTAL float, URL string);
+insert into REN_SUS_EMISSOES values
+  (2023, 30377, 112248, 112248, null, 142625, 72273, 214898, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=181'),
+  (2024, 40361, 71507, 71701, 194, 111869, 65951, 177820, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=181'),
+  (2025, 31680, 79182, 89198, 10016, 110862, 64810, 175672, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=181');
+
+-- The 2030 targets as the report's table gives them (p179): base year and value, target, 2025, and 2025 against the base (%).
+create or replace table REN_SUS_METAS (ORD int, COMPROMISSO string, REDUCAO_PCT float, ANO_BASE int, BASE float, META float, VALOR_2025 float,
+  STATUS_PCT float, ANO_META int, URL string);
+insert into REN_SUS_METAS values
+  (1, 'Âmbitos 1 e 2', -60, 2019, 258725, 103490, 110862, -57, 2030, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  (2, 'SF6', -50, 2023, 2063, 1032, 1435, -30, 2030, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  (3, 'Metano (CH4)', -30, 2023, 11170, 5585, 16334, 46, 2030, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  (4, 'Âmbito 3', -30, 2021, 91711, 64190, 64810, -29, 2030, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179');
+
+-- The commitments table of the strategy chapter (p92): the 2025 column and the progress towards each target, as printed.
+create or replace table REN_SUS_COMPROMISSOS (ORD int, COMPROMISSO string, ANO_BASE string, ANO_META string, EM_2025 string, DESEMPENHO string, URL string);
+insert into REN_SUS_COMPROMISSOS values
+  (1, 'Redução das emissões de âmbito 1 e 2 em 60%', '2019', '2030', '-1%', '95%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (2, 'Redução das emissões de âmbito 3 em 30%', '2021', '2030', '-2%', '97%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (3, 'Atingir a neutralidade carbónica das operações', null, '2040', 'On track', 'On track', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (4, 'Eletrificação de 80% da frota', null, '2030', '64%', '80%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (5, 'Redução das emissões de SF6 em 50%', '2023', '2030', '17%', '28%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (6, 'Redução das emissões de CH4 em 30%', '2023', '2030', '-32%', '0%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (7, 'Instalação de 15 MW de capacidade renovável para autoconsumo', null, '2030', '0,4 MW', '33%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (8, 'Contratação de 50% do volume a fornecedores alinhados com o SBTi', null, '2030', '46%', '92%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (9, 'Ter mais de 1/3 das posições de gestão de primeira linha ocupadas por mulheres', null, '2030', '40%', '✓', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (10, 'Ter 100% dos colaboradores com formação ESG', null, '2030', '99,5%', '99,5%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (11, 'Investir 2 M€ em formação', '2024', '2027', '0,65 M€', '67%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (12, 'Permanecer no 1.º escalão de satisfação dos colaboradores', null, null, '✓', '✓', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (13, 'Investir 3 M€ nas comunidades', '2024', '2027', '0,7 M€', '43%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (14, 'Implementar objetivos de sustentabilidade como uma métrica de desempenho para todos os colaboradores', null, null, '✓', '✓', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  (15, 'Garantir 100% de dívida verde', null, '2030', 'On track', 'On track', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92');
+
+-- Methane from the gas infrastructures, by company (p185), tCO2eq.
+create or replace table REN_SUS_METANO (EMPRESA string, ANO int, TCO2 float, URL string);
+insert into REN_SUS_METANO values
+  ('REN Gasodutos', 2023, 3284, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Gasodutos', 2024, 5533, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Gasodutos', 2025, 2361, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Armazenagem', 2023, 453, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Armazenagem', 2024, 785, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Armazenagem', 2025, 948, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Atlântico', 2023, 222, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Atlântico', 2024, 927, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Atlântico', 2025, 242, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Portgás', 2023, 7211, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Portgás', 2024, 16789, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('REN Portgás', 2025, 12783, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185');
+
+-- SF6 (pp183-184): emissions in tCO2eq, the installed mass and the leak rate.
+create or replace table REN_SUS_SF6 (ANO int, TCO2 float, MASSA_TON float, TAXA_FUGA_PCT float, URL string);
+insert into REN_SUS_SF6 values
+  (2023, 2063, 73.2, 0.12, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  (2024, 1224, 74.7, 0.065, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  (2025, 1435, 75.9, 0.075, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184');
+
+-- Energy (pp188-191): the total, the losses in the electricity transmission network, the consumption without those losses and
+-- without REN's own renewable production (the chart of p191, since 2021), and the renewable share, MWh.
+create or replace table REN_SUS_ENERGIA (ANO int, TOTAL_MWH float, PERDAS_MWH float, SEM_PERDAS_MWH float, RENOVAVEL_PCT float, URL string);
+insert into REN_SUS_ENERGIA values
+  (2021, null, null, 216142, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  (2022, null, null, 201370, null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  (2023, 1201527, 1014960, 186224, 55, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  (2024, 1280746, 1104414, 173018, 64, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  (2025, 1306693, 1143761, 158778, 66, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189');
+
+-- Water consumed (RI25 p219; 2022, the base year of the target, from RI24 p194), m3.
+create or replace table REN_SUS_AGUA (ANO int, CONSUMO_M3 float, URL string);
+insert into REN_SUS_AGUA values
+  (2022, 21952, 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=194'),
+  (2023, 21193, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  (2024, 17328, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  (2025, 16693, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219');
+
+-- The EU Taxonomy: the aligned share of turnover, CAPEX and OPEX (RI25 p237; 9M from the 9M26 report, p23).
+create or replace table REN_SUS_TAXONOMIA (PERIODO string, ORD int, KPI string, ALINHADO_PCT float, URL string);
+insert into REN_SUS_TAXONOMIA values
+  ('2024', 1, 'Volume de negócios', 67.1, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('2024', 2, 'CAPEX', 87.7, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('2024', 3, 'OPEX', 67.8, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('2025', 1, 'Volume de negócios', 67.5, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('2025', 2, 'CAPEX', 77.2, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('2025', 3, 'OPEX', 69.6, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('9M2025', 1, 'Volume de negócios', 67.0, 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('9M2025', 2, 'CAPEX', 89.7, 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('9M2025', 3, 'OPEX', 67.5, 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('9M2026', 1, 'Volume de negócios', 69.6, 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('9M2026', 2, 'CAPEX', 85.0, 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('9M2026', 3, 'OPEX', 69.8, 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23');
+
+-- ESG ratings and recognitions of 2025 (RI25 pp13, 14, 88 and 171).
+create or replace table REN_SUS_NOTACOES (ORD int, ENTIDADE string, NOTACAO string, NOTA string, URL string);
+insert into REN_SUS_NOTACOES values
+  (1, 'S&P Global, Corporate Sustainability Assessment', '78 pontos', 'Mais 15 pontos do que em 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  (2, 'CDP Climate Change', 'A', 'A pontuação máxima', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  (3, 'MSCI ESG', 'AAA', 'A pontuação máxima', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  (4, 'ISS ESG', 'Prime', null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  (5, 'CDP Supplier Engagement', 'A', null, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=13'),
+  (6, 'OGMP 2.0', 'Gold Standard Reporting', 'Pelo quinto ano consecutivo, com um nível médio de 4,9 em 5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=171');
+
+-- ---------- Pessoas e segurança: the people of the group at the end of each year (Relatório Integrado 2025, pp248-274) ----------
+create or replace table REN_PES_SERIES (INDICADOR string, ANO int, VALOR float, UNIDADE string, URL string);
+insert into REN_PES_SERIES values
+  ('Colaboradores', 2023, 748, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Colaboradores', 2024, 775, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Colaboradores', 2025, 792, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Homens', 2023, 560, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Homens', 2024, 581, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Homens', 2025, 593, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Mulheres', 2023, 188, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Mulheres', 2024, 194, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Mulheres', 2025, 199, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('Idade média', 2023, 45.5, 'anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('Idade média', 2024, 44.8, 'anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('Idade média', 2025, 44.7, 'anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('Antiguidade média', 2023, 16.5, 'anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('Antiguidade média', 2024, 15.6, 'anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('Antiguidade média', 2025, 15.1, 'anos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('Taxa de rotatividade', 2023, 6.8, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de rotatividade', 2024, 7.7, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de rotatividade', 2025, 6.3, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de saídas voluntárias', 2023, 2.7, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de saídas voluntárias', 2024, 2.3, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de saídas voluntárias', 2025, 2.2, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de novas contratações', 2023, 8.7, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de novas contratações', 2024, 9.4, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de novas contratações', 2025, 7.3, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('Taxa de absentismo', 2023, 2.0, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=274'),
+  ('Taxa de absentismo', 2024, 1.9, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=274'),
+  ('Taxa de absentismo', 2025, 2.1, '%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=274'),
+  ('Colaboradores em áreas STEM', 2023, 393, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=252'),
+  ('Colaboradores em áreas STEM', 2024, 423, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=252'),
+  ('Colaboradores em áreas STEM', 2025, 437, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=252'),
+  ('Horas de formação', 2023, 37726, 'h', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('Horas de formação', 2024, 36538, 'h', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('Horas de formação', 2025, 53340, 'h', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('Média de horas de formação', 2023, 50, 'h', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('Média de horas de formação', 2024, 47, 'h', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('Média de horas de formação', 2025, 67, 'h', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('Participações em formação', 2023, 5727, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('Participações em formação', 2024, 6346, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('Participações em formação', 2025, 7302, 'n.º', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262');
+
+-- Training hours and the share of participations by area (p263). The four areas of 2025 add up to 56 340 h, the total by gender
+-- (p262) is 53 340 h: the pages show both.
+create or replace table REN_PES_FORMACAO_AREAS (ORD int, AREA string, ANO int, HORAS float, PCT_PARTICIPANTES float, URL string);
+insert into REN_PES_FORMACAO_AREAS values
+  (1, 'Cultura REN', 2023, 7686, 44, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (1, 'Cultura REN', 2024, 4129, 20, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (1, 'Cultura REN', 2025, 8552, 37, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (2, 'Gestão e liderança', 2023, 4052, 12, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (2, 'Gestão e liderança', 2024, 5411, 21, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (2, 'Gestão e liderança', 2025, 4235, 8, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (3, 'Digital e inovação', 2023, 2715, 14, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (3, 'Digital e inovação', 2024, 5760, 29, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (3, 'Digital e inovação', 2025, 4694, 23, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (4, 'Técnica', 2023, 23273, 30, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (4, 'Técnica', 2024, 21239, 30, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  (4, 'Técnica', 2025, 38859, 32, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263');
+
+-- The frequency and severity indices (p273, charts read on the rendered page; 2024 corrected by REN): accidents and lost days per
+-- million hours worked.
+create or replace table REN_PES_SEGURANCA (GRUPO string, ANO int, INDICE_FREQUENCIA float, INDICE_GRAVIDADE float, URL string);
+insert into REN_PES_SEGURANCA values
+  ('Colaboradores REN', 2023, 1.8, 89.5, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Colaboradores REN', 2024, 0.0, 0.0, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Colaboradores REN', 2025, 0.7, 5.2, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Prestadores de serviços', 2023, 7.6, 404.3, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Prestadores de serviços', 2024, 5.5, 184.3, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Prestadores de serviços', 2025, 5.1, 233.8, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Global REN', 2023, 5.9, 315.2, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Global REN', 2024, 3.9, 131.2, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('Global REN', 2025, 3.8, 165.1, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273');
+
+-- The 2025 table of work accidents (p272): people, hours worked, fatal and lost-time accidents and lost days, by gender.
+create or replace table REN_PES_ACIDENTES (ORD int, GRUPO string, HOMENS int, MULHERES int, HORAS_HOMENS float, HORAS_MULHERES float, MORTAIS int,
+  NAO_MORTAIS int, DIAS_PERDIDOS int, URL string);
+insert into REN_PES_ACIDENTES values
+  (1, 'Colaboradores REN', 593, 199, 1022510, 325611, 0, 2, 7, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  (2, 'Prestadores de serviços', 1375, 136, 2853285, 282966, 0, 24, 734, 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272');
+
 -- ---------- Published figures, with the words and the page of the document they come from ----------
 create or replace table REN_EMP_SOURCES (ID string, TITLE string, PUBLISHER string, PUBLISHED string, URL string);
 insert into REN_EMP_SOURCES values
@@ -194,6 +378,8 @@ insert into REN_EMP_SOURCES values
 
 -- Chart readings (a table's or a chart's numbers, as printed on the page) are joined with «;» in QUOTE. The liquidity
 -- footnote of the 9M26 report's p20 is printed on the page but is not in the PDF's text layer: read on the rendered page.
+-- So were the safety indices of the Relatório Integrado 2025 (charts, p273), the training investment per employee (p263),
+-- the fatal accidents (p272, printed as «-») and a few cells of the commitments (p92) and 9M26 ESG (p23) tables.
 create or replace table REN_EMP_PUBLISHED_FACTS (ID string, PAGINA string, NOME string, VALOR float, UNIDADE string, QUOTE string, URL string);
 insert into REN_EMP_PUBLISHED_FACTS values
   ('FIN_EBITDA_2025', 'financas', 'EBITDA do Grupo REN em 2025', 516.1, 'M€', 'EBITDA 516,1 506,1 514,0 2,0%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=348'),
@@ -360,12 +546,279 @@ insert into REN_EMP_PUBLISHED_FACTS values
   ('FIN_LIQUIDEZ_CAIXA', 'financas', 'Caixa e equivalentes, setembro de 2026', 29, 'M€', 'Includes €1,165M of available commercial paper programs and loans, €80M of credit lines available (automatically renewed), and €29M of cash and cash equivalents', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=20'),
   ('INT_EG_RESULTADO_2023', 'internacional', 'Resultado da Electrogas apropriado pela REN em 2023', 12154, 'milhares de €', 'Electrogas, S.A. Transporte de gás Chile 19.245 10.198 26.714 4.829 5.576 48.875 28.598 26.507 42,5 157.256 12.154', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=350'),
   ('INT_EG_RL_2023', 'internacional', 'Resultado líquido da Electrogas em 2023', 28598, 'milhares de €', 'Electrogas, S.A. Transporte de gás Chile 19.245 10.198 26.714 4.829 5.576 48.875 28.598 26.507 42,5 157.256 12.154', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=350'),
-  ('INT_EG_VALOR_2023', 'internacional', 'Valor escriturado da participação na Electrogas, fim de 2023', 157256, 'milhares de €', 'Electrogas, S.A. Transporte de gás Chile 19.245 10.198 26.714 4.829 5.576 48.875 28.598 26.507 42,5 157.256 12.154', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=350');
+  ('INT_EG_VALOR_2023', 'internacional', 'Valor escriturado da participação na Electrogas, fim de 2023', 157256, 'milhares de €', 'Electrogas, S.A. Transporte de gás Chile 19.245 10.198 26.714 4.829 5.576 48.875 28.598 26.507 42,5 157.256 12.154', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=350'),
+  ('SUS_A1_2025', 'sustentabilidade', 'Emissões de âmbito 1 em 2025', 31680, 'tCO2eq', 'Total (âmbito 1) 31.680 40.361 30.377 -22%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_A1_2024', 'sustentabilidade', 'Emissões de âmbito 1 em 2024', 40361, 'tCO2eq', 'Total (âmbito 1) 31.680 40.361 30.377 -22%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_A1_2023', 'sustentabilidade', 'Emissões de âmbito 1 em 2023', 30377, 'tCO2eq', 'Total (âmbito 1) 31.680 40.361 30.377 -22%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_A2_2025', 'sustentabilidade', 'Emissões de âmbito 2 em 2025, com Garantias de Origem', 79182, 'tCO2eq', 'Total (com Garantias de Origem) 79.182 71.507 112.248', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_A2_2024', 'sustentabilidade', 'Emissões de âmbito 2 em 2024, com Garantias de Origem', 71507, 'tCO2eq', 'Total (com Garantias de Origem) 79.182 71.507 112.248', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_A2_2023', 'sustentabilidade', 'Emissões de âmbito 2 em 2023', 112248, 'tCO2eq', 'Total (com Garantias de Origem) 79.182 71.507 112.248', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_A2_SEM_GO_2025', 'sustentabilidade', 'Emissões de âmbito 2 em 2025, sem Garantias de Origem', 89198, 'tCO2eq', 'Total (sem Garantias de Origem) 89.198 71.701 112.248', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_A2_SEM_GO_2024', 'sustentabilidade', 'Emissões de âmbito 2 em 2024, sem Garantias de Origem', 71701, 'tCO2eq', 'Total (sem Garantias de Origem) 89.198 71.701 112.248', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_GO_TCO2_2025', 'sustentabilidade', 'Emissões neutralizadas por Garantias de Origem em 2025', 10016, 'tCO2eq', 'Garantias de Origem 10.016 194 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_GO_TCO2_2024', 'sustentabilidade', 'Emissões neutralizadas por Garantias de Origem em 2024', 194, 'tCO2eq', 'Garantias de Origem 10.016 194 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_A12_2025', 'sustentabilidade', 'Emissões de âmbitos 1 e 2 em 2025', 110862, 'tCO2eq', 'Verificou-se uma redução de 1% no total de emissões de âmbitos 1 e 2 (de 110.862 tCO2eq em 2025 que compara com os 111.869 tCO2eq em 2024)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_A12_2024', 'sustentabilidade', 'Emissões de âmbitos 1 e 2 em 2024', 111869, 'tCO2eq', 'Verificou-se uma redução de 1% no total de emissões de âmbitos 1 e 2 (de 110.862 tCO2eq em 2025 que compara com os 111.869 tCO2eq em 2024)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_A12_2023', 'sustentabilidade', 'Emissões de âmbitos 1 e 2 em 2023', 142625, 'tCO2eq', 'Total (âmbitos 1 e 2) (com Garantias de Origem) 110.862 111.869 142.625 -1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_A3_2025', 'sustentabilidade', 'Emissões de âmbito 3 em 2025', 64810, 'tCO2eq', 'C.15 Investimentos 6.153 6.088 7.356 1% 64.810 65.951 72.273 -2% Total', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=186'),
+  ('SUS_A3_2024', 'sustentabilidade', 'Emissões de âmbito 3 em 2024', 65951, 'tCO2eq', 'C.15 Investimentos 6.153 6.088 7.356 1% 64.810 65.951 72.273 -2% Total', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=186'),
+  ('SUS_A3_2023', 'sustentabilidade', 'Emissões de âmbito 3 em 2023', 72273, 'tCO2eq', 'C.15 Investimentos 6.153 6.088 7.356 1% 64.810 65.951 72.273 -2% Total', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=186'),
+  ('SUS_TOTAL_2025', 'sustentabilidade', 'Emissões totais de 2025 (âmbitos 1, 2 e 3)', 175672, 'tCO2eq', 'Emissões totais (âmbitos 1, 2 e 3) de GEE (CO2eq) (market-based) - - 175.672 177.820 214.898 -1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=181'),
+  ('SUS_TOTAL_2024', 'sustentabilidade', 'Emissões totais de 2024 (âmbitos 1, 2 e 3)', 177820, 'tCO2eq', 'Emissões totais (âmbitos 1, 2 e 3) de GEE (CO2eq) (market-based) - - 175.672 177.820 214.898 -1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=181'),
+  ('SUS_TOTAL_2023', 'sustentabilidade', 'Emissões totais de 2023 (âmbitos 1, 2 e 3)', 214898, 'tCO2eq', 'Emissões totais (âmbitos 1, 2 e 3) de GEE (CO2eq) (market-based) - - 175.672 177.820 214.898 -1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=181'),
+  ('SUS_TOTAL_VAR_TEXTO', 'sustentabilidade', 'Descida das emissões totais de 2024 para 2025, segundo o texto', -2418, 'tCO2eq', 'Em 2025, registou-se uma redução global de 1% nas emissões de gases com efeito de estufa (âmbitos 1, 2 e 3), correspondente a menos 2.418 tCO₂eq face a 2024.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_A1_VAR', 'sustentabilidade', 'Variação das emissões de âmbito 1 de 2024 para 2025', -8681, 'tCO2eq', 'As emissões de âmbito 1 diminuíram 22% em 2025 (-8.681 tCO₂eq)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_A2_VAR', 'sustentabilidade', 'Variação das emissões de âmbito 2 de 2024 para 2025', 7674, 'tCO2eq', 'As emissões de âmbito 2 registaram um aumento de 11% (+7.674 tCO₂eq)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_A3_VAR', 'sustentabilidade', 'Variação das emissões de âmbito 3 de 2024 para 2025', -1141, 'tCO2eq', 'As emissões de âmbito 3 registaram uma redução de 2% (-1.141 tCO₂eq)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_GO_MWH', 'sustentabilidade', 'Garantias de Origem compradas em 2025', 74250, 'MWh', 'caso a REN não tivesse adquirido 74.250 MWh de Garantias de Origem (GO), que permitiram neutralizar, no total, 10.016 tCO₂', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_FE_2025', 'sustentabilidade', 'Fator de emissão da energia transportada na RNT em 2025', 66, 'gCO2/kWh', '(66 gCO₂/kWh em 2025, face a 52 gCO₂/kWh em 2024)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_FE_2024_TEXTO', 'sustentabilidade', 'Fator de emissão de 2024, segundo o texto', 52, 'gCO2/kWh', '(66 gCO₂/kWh em 2025, face a 52 gCO₂/kWh em 2024)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_FE_2024_QUADRO', 'sustentabilidade', 'Fator de emissão de 2024, segundo o quadro', 51, 'gCO2/kWh', 'Portugal – Perdas e autoconsumos 66 51 86', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=182'),
+  ('SUS_APAGAO_GAS', 'sustentabilidade', 'Aumento da produção de eletricidade a gás natural em 2025, com o apagão', 54, '%', 'devido principalmente ao evento excecional do apagão de 28 de abril, que conduziu a uma maior utilização de grupos de produção de eletricidade a gás natural (54% superior a 2024)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=180'),
+  ('SUS_META_A12_BASE', 'sustentabilidade', 'Emissões de âmbitos 1 e 2 no ano base de 2019', 258725, 'tCO2eq', 'Base 2019: 258.725 tCO₂eq Meta: 103.490 tCO₂eq Status 2025: -57%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A12', 'sustentabilidade', 'Meta de emissões de âmbitos 1 e 2 para 2030', 103490, 'tCO2eq', 'Base 2019: 258.725 tCO₂eq Meta: 103.490 tCO₂eq Status 2025: -57%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A12_STATUS', 'sustentabilidade', 'Âmbitos 1 e 2 em 2025 face a 2019', -57, '%', 'Base 2019: 258.725 tCO₂eq Meta: 103.490 tCO₂eq Status 2025: -57%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A12_PCT', 'sustentabilidade', 'Compromisso de redução dos âmbitos 1 e 2 até 2030, face a 2019', -60, '%', 'Compromisso de redução de emissões -60% Âmbitos 1 e 2 até 2030', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A3_BASE', 'sustentabilidade', 'Emissões de âmbito 3 no ano base de 2021', 91711, 'tCO2eq', 'Base 2021: 91.711 tCO₂eq Meta: 64.190 tCO₂eq Status 2025: -29%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A3', 'sustentabilidade', 'Meta de emissões de âmbito 3 para 2030', 64190, 'tCO2eq', 'Base 2021: 91.711 tCO₂eq Meta: 64.190 tCO₂eq Status 2025: -29%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A3_STATUS', 'sustentabilidade', 'Âmbito 3 em 2025 face a 2021', -29, '%', 'Base 2021: 91.711 tCO₂eq Meta: 64.190 tCO₂eq Status 2025: -29%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_A3_PCT', 'sustentabilidade', 'Compromisso de redução do âmbito 3 até 2030, face a 2021', -30, '%', '-30% Âmbito 3 até 2030', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_NEUTRALIDADE', 'sustentabilidade', 'Neutralidade carbónica das operações (âmbitos 1 e 2)', 2040, 'ano', 'Neutralidade Carbónica das operações (âmbitos 1 e 2) até 2040 Status 2025: on track', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_CH4_2025', 'sustentabilidade', 'Emissões de metano das infraestruturas de gás em 2025', 16334, 'tCO2eq', 'Total 16.334 24.035 11.170 -32%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_2024', 'sustentabilidade', 'Emissões de metano das infraestruturas de gás em 2024', 24035, 'tCO2eq', 'Total 16.334 24.035 11.170 -32%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_2023', 'sustentabilidade', 'Emissões de metano das infraestruturas de gás em 2023', 11170, 'tCO2eq', 'Total 16.334 24.035 11.170 -32%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_VAR', 'sustentabilidade', 'Variação das emissões de metano de 2024 para 2025', -32, '%', 'As emissões de metano associadas às infraestruturas de gás registaram uma redução de -32% em 2025 face a 2024.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_CH4_GASODUTOS_2025', 'sustentabilidade', 'Emissões de metano da REN Gasodutos em 2025', 2361, 'tCO2eq', 'REN GASODUTOS 2.361 5.533 3.284 -57%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_GASODUTOS_2024', 'sustentabilidade', 'Emissões de metano da REN Gasodutos em 2024', 5533, 'tCO2eq', 'REN GASODUTOS 2.361 5.533 3.284 -57%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_GASODUTOS_2023', 'sustentabilidade', 'Emissões de metano da REN Gasodutos em 2023', 3284, 'tCO2eq', 'REN GASODUTOS 2.361 5.533 3.284 -57%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_ARMAZENAGEM_2025', 'sustentabilidade', 'Emissões de metano da REN Armazenagem em 2025', 948, 'tCO2eq', 'REN ARMAZENAGEM 948 785 453 21%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_ARMAZENAGEM_2024', 'sustentabilidade', 'Emissões de metano da REN Armazenagem em 2024', 785, 'tCO2eq', 'REN ARMAZENAGEM 948 785 453 21%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_ARMAZENAGEM_2023', 'sustentabilidade', 'Emissões de metano da REN Armazenagem em 2023', 453, 'tCO2eq', 'REN ARMAZENAGEM 948 785 453 21%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_ATLANTICO_2025', 'sustentabilidade', 'Emissões de metano da REN Atlântico em 2025', 242, 'tCO2eq', 'REN ATLÂNTICO 242 927 222 -74%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_ATLANTICO_2024', 'sustentabilidade', 'Emissões de metano da REN Atlântico em 2024', 927, 'tCO2eq', 'REN ATLÂNTICO 242 927 222 -74%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_ATLANTICO_2023', 'sustentabilidade', 'Emissões de metano da REN Atlântico em 2023', 222, 'tCO2eq', 'REN ATLÂNTICO 242 927 222 -74%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_PORTGAS_2025', 'sustentabilidade', 'Emissões de metano da REN Portgás em 2025', 12783, 'tCO2eq', 'REN PORTGÁS 12.783 16.789 7.211 -24%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_PORTGAS_2024', 'sustentabilidade', 'Emissões de metano da REN Portgás em 2024', 16789, 'tCO2eq', 'REN PORTGÁS 12.783 16.789 7.211 -24%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_CH4_PORTGAS_2023', 'sustentabilidade', 'Emissões de metano da REN Portgás em 2023', 7211, 'tCO2eq', 'REN PORTGÁS 12.783 16.789 7.211 -24%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=185'),
+  ('SUS_META_CH4_PCT', 'sustentabilidade', 'Compromisso de redução das emissões de metano até 2030, face a 2023', -30, '%', '-30% de emissões de CH4 (face a 2023)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_CH4', 'sustentabilidade', 'Meta de emissões de metano no quadro do relatório', 5585, 'tCO2eq', 'Base 2023: 11.170 tCO2eq Meta: 5.585 tCO2eq Status 2025: 46% Desempenho 2025: 16.334 tCO₂eq', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_CH4_STATUS', 'sustentabilidade', 'Metano em 2025 face a 2023, segundo o quadro', 46, '%', 'Base 2023: 11.170 tCO2eq Meta: 5.585 tCO2eq Status 2025: 46% Desempenho 2025: 16.334 tCO₂eq', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_CH4_PROGRESSO', 'sustentabilidade', 'Desempenho face ao objetivo de metano em 2025', 0, '%', 'Redução das emissões de CH4 em 30% 2023 2030 -32% 0%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_SF6_2025', 'sustentabilidade', 'Emissões de SF6 em 2025', 1435, 'tCO2eq', 'Base 2023: 2.063 tCO2eq Meta: 1.032 tCO2eq II Status 2025: -30% Desempenho 2025: 1.435 tCO₂eq', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_SF6_2024', 'sustentabilidade', 'Emissões de SF6 em 2024', 1224, 'tCO2eq', '1.435 1.224 2.063 17%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=183'),
+  ('SUS_SF6_2023', 'sustentabilidade', 'Emissões de SF6 em 2023 (ano base)', 2063, 'tCO2eq', 'Base 2023: 2.063 tCO2eq Meta: 1.032 tCO2eq II Status 2025: -30% Desempenho 2025: 1.435 tCO₂eq', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_SF6', 'sustentabilidade', 'Meta de emissões de SF6 para 2030', 1032, 'tCO2eq', 'Base 2023: 2.063 tCO2eq Meta: 1.032 tCO2eq II Status 2025: -30% Desempenho 2025: 1.435 tCO₂eq', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_SF6_STATUS', 'sustentabilidade', 'SF6 em 2025 face a 2023', -30, '%', 'Base 2023: 2.063 tCO2eq Meta: 1.032 tCO2eq II Status 2025: -30% Desempenho 2025: 1.435 tCO₂eq', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_META_SF6_PCT', 'sustentabilidade', 'Compromisso de redução das emissões de SF6 até 2030, face a 2023', -50, '%', '-50% de emissões de SF6 (face a 2023)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=179'),
+  ('SUS_SF6_VAR', 'sustentabilidade', 'Variação das emissões de SF6 de 2024 para 2025', 17, '%', 'sofreram um aumento do valor absoluto de 17%, resultado do aumento na RNT (+44%) e da redução na operação da Transemel (-61%)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_RNT_VAR', 'sustentabilidade', 'Variação das emissões de SF6 na RNT em 2025', 44, '%', 'sofreram um aumento do valor absoluto de 17%, resultado do aumento na RNT (+44%) e da redução na operação da Transemel (-61%)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_TM_VAR', 'sustentabilidade', 'Variação das emissões de SF6 na Transemel em 2025', -61, '%', 'sofreram um aumento do valor absoluto de 17%, resultado do aumento na RNT (+44%) e da redução na operação da Transemel (-61%)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_MASSA_2025', 'sustentabilidade', 'Massa de SF6 instalada em 2025', 75.9, 'ton', 'Massa de SF6 instalada (ton) 75,9 74,7 73,2 Taxa de fuga (%) 0,075 0,065 0,12', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_FUGA_2025', 'sustentabilidade', 'Taxa de fuga de SF6 em 2025', 0.075, '%', 'Massa de SF6 instalada (ton) 75,9 74,7 73,2 Taxa de fuga (%) 0,075 0,065 0,12', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_FUGA_2024', 'sustentabilidade', 'Taxa de fuga de SF6 em 2024', 0.065, '%', 'Massa de SF6 instalada (ton) 75,9 74,7 73,2 Taxa de fuga (%) 0,075 0,065 0,12', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_FUGA_2023', 'sustentabilidade', 'Taxa de fuga de SF6 em 2023', 0.12, '%', 'Massa de SF6 instalada (ton) 75,9 74,7 73,2 Taxa de fuga (%) 0,075 0,065 0,12', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=184'),
+  ('SUS_SF6_TTSA', 'sustentabilidade', 'Transformadores de serviços auxiliares de 400 kV sem SF6 instalados em 2025', 9, 'n.º', 'tendo sido instalados nove transformadores de tensão de serviços auxiliares (TTSA) de 400kV', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=170'),
+  ('SUS_OGMP_NIVEL', 'sustentabilidade', 'Nível médio de relato OGMP 2.0 em 2025 (máximo 5)', 4.9, 'nível', 'Em 2025, a REN obteve um nível médio de 4,9 (máximo de 5).', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=171'),
+  ('SUS_OGMP_ANOS', 'sustentabilidade', 'Anos consecutivos com o Gold Standard Reporting da OGMP 2.0', 5, 'anos', 'a REN recebeu pelo quinto ano consecutivo o galardão máximo Gold Standard Reporting atribuído pela OGMP 2.0', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=171'),
+  ('SUS_OGMP_PCT_EMPRESAS', 'sustentabilidade', 'Empresas que atingiram o Gold Standard Reporting', 17, '%', 'Apenas 17% das empresas atingiram este nível', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=171'),
+  ('SUS_LDAR_ESTACOES', 'sustentabilidade', 'Estações da rede de transporte de gás monitorizadas em 2025', 248, 'n.º', 'foram monitorizadas 248 estações da rede de transporte entre GRMS', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=171'),
+  ('SUS_ENERGIA_2025', 'sustentabilidade', 'Consumo total de energia em 2025', 1306693, 'MWh', '1.306.693 1.280.746 1.201.527 2% 12,4 12,3 11,0 2%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_2024', 'sustentabilidade', 'Consumo total de energia em 2024', 1280746, 'MWh', '1.306.693 1.280.746 1.201.527 2% 12,4 12,3 11,0 2%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_2023', 'sustentabilidade', 'Consumo total de energia em 2023', 1201527, 'MWh', '1.306.693 1.280.746 1.201.527 2% 12,4 12,3 11,0 2%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_PERDAS_2025', 'sustentabilidade', 'Perdas na rede de transporte de eletricidade em 2025', 1143761, 'MWh', '1.143.761 1.104.414 1.014.960 4%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_PERDAS_2024', 'sustentabilidade', 'Perdas na rede de transporte de eletricidade em 2024', 1104414, 'MWh', '1.143.761 1.104.414 1.014.960 4%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_PERDAS_2023', 'sustentabilidade', 'Perdas na rede de transporte de eletricidade em 2023', 1014960, 'MWh', '1.143.761 1.104.414 1.014.960 4%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_PERDAS_PCT', 'sustentabilidade', 'Peso das perdas na rede elétrica no consumo de energia de 2025', 88, '%', 'que inclui as perdas nas infraestruturas de transporte de eletricidade que constitui a maior categoria, representando 88%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_ENERGIA_RENOVAVEL_2025', 'sustentabilidade', 'Energia renovável no consumo de 2025', 66, '%', '863.078 443.616 824.067 455.428 663.891 537.636 66% 34% 64% 36% 55% 45%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=190'),
+  ('SUS_ENERGIA_RENOVAVEL_2024', 'sustentabilidade', 'Energia renovável no consumo de 2024', 64, '%', '863.078 443.616 824.067 455.428 663.891 537.636 66% 34% 64% 36% 55% 45%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=190'),
+  ('SUS_ENERGIA_RENOVAVEL_2023', 'sustentabilidade', 'Energia renovável no consumo de 2023', 55, '%', '863.078 443.616 824.067 455.428 663.891 537.636 66% 34% 64% 36% 55% 45%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=190'),
+  ('SUS_PERDAS_RNT_PCT_2025', 'sustentabilidade', 'Perdas na RNT em 2025, em percentagem', 2.37, '%', 'a percentagem de perdas na RNT reduziu de 2,39% em 2024 para 2,37% em 2025', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_PERDAS_RNT_PCT_2024', 'sustentabilidade', 'Perdas na RNT em 2024, em percentagem', 2.39, '%', 'a percentagem de perdas na RNT reduziu de 2,39% em 2024 para 2,37% em 2025', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_RNT_TWH_2025', 'sustentabilidade', 'Energia transportada na RNT em 2025', 48.1, 'TWh', 'materializada nos 48,1 TWh em 2025 transportados na RNT vs. 46,1 TWh em 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_RNT_TWH_2024', 'sustentabilidade', 'Energia transportada na RNT em 2024', 46.1, 'TWh', 'materializada nos 48,1 TWh em 2025 transportados na RNT vs. 46,1 TWh em 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_ENERGIA_SEM_PERDAS_VAR', 'sustentabilidade', 'Variação do consumo de energia sem o efeito das perdas, segundo a REN', -8, '%', 'Retirando este efeito, inevitável devido à descarbonização do sistema elétrico, a redução da energia teria sido de 8%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_META_ENERGIA', 'sustentabilidade', 'Compromisso de redução do consumo de energia até 2030, face a 2021 (sem as perdas e o autoconsumo renovável)', -35, '%', 'a REN tem o compromisso de redução de energia em 35% em 2030, face a 2021', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_ENERGIA_OP_2025', 'sustentabilidade', 'Consumo de energia sem as perdas na RNT e sem a produção renovável, 2025', 158778, 'MWh', '158.778 173.018 186.224 201.370 216.142 2025 2024 2023 2022 2021', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  ('SUS_ENERGIA_OP_2024', 'sustentabilidade', 'Consumo de energia sem as perdas na RNT e sem a produção renovável, 2024', 173018, 'MWh', '158.778 173.018 186.224 201.370 216.142 2025 2024 2023 2022 2021', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  ('SUS_ENERGIA_OP_2023', 'sustentabilidade', 'Consumo de energia sem as perdas na RNT e sem a produção renovável, 2023', 186224, 'MWh', '158.778 173.018 186.224 201.370 216.142 2025 2024 2023 2022 2021', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  ('SUS_ENERGIA_OP_2022', 'sustentabilidade', 'Consumo de energia sem as perdas na RNT e sem a produção renovável, 2022', 201370, 'MWh', '158.778 173.018 186.224 201.370 216.142 2025 2024 2023 2022 2021', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  ('SUS_ENERGIA_OP_2021', 'sustentabilidade', 'Consumo de energia sem as perdas na RNT e sem a produção renovável, 2021', 216142, 'MWh', '158.778 173.018 186.224 201.370 216.142 2025 2024 2023 2022 2021', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  ('SUS_ENERGIA_OP_VAR_2021', 'sustentabilidade', 'Consumo de energia de 2025 face a 2021, no gráfico', -27, '%', '250.000 200.000 -7% -20% -27%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=191'),
+  ('SUS_AUTOCONSUMO_MW', 'sustentabilidade', 'Capacidade instalada de autoconsumo', 4.96, 'MW', 'Capacidade instalada de autoconsumo energético de 4,96 MW, dos quais 0,4 MW instalados em 2025.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_AUTOCONSUMO_2025_MW', 'sustentabilidade', 'Capacidade de autoconsumo instalada em 2025', 0.4, 'MW', 'Capacidade instalada de autoconsumo energético de 4,96 MW, dos quais 0,4 MW instalados em 2025.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_META_AUTOCONSUMO', 'sustentabilidade', 'Compromisso de capacidade renovável para autoconsumo até 2030', 15, 'MW', 'Instalação de 15 MW de capacidade renovável para autoconsumo - 2030 0,4 MW 33%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_FROTA_ELETRIFICADA', 'sustentabilidade', 'Frota eletrificada em 2025', 64, '%', 'Eletrificação de 80% da frota - 2030 64% 80%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_FROTA_9M26', 'sustentabilidade', 'Frota eletrificada em setembro de 2026', 66, '%', 'Electrified fleet % 66 63 3.0 p.p.', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_AGUA_2025', 'sustentabilidade', 'Água consumida em 2025', 16693, 'm3', '97.159.064 16.693 97.142.371 102.233.068 17.328 102.215.740 111.168.410 21.193 111.147.216', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  ('SUS_AGUA_2024', 'sustentabilidade', 'Água consumida em 2024', 17328, 'm3', '97.159.064 16.693 97.142.371 102.233.068 17.328 102.215.740 111.168.410 21.193 111.147.216', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  ('SUS_AGUA_2023', 'sustentabilidade', 'Água consumida em 2023', 21193, 'm3', '97.159.064 16.693 97.142.371 102.233.068 17.328 102.215.740 111.168.410 21.193 111.147.216', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  ('SUS_AGUA_2022', 'sustentabilidade', 'Água consumida em 2022 (ano base)', 21952, 'm3', '128.045.193 21.952 128.023.241', 'https://www.ren.pt/media/wotd5sts/relatorio-integrado-2024-ren.pdf#page=194'),
+  ('SUS_AGUA_MAR_2025', 'sustentabilidade', 'Água do mar captada e devolvida em 2025', 97075598, 'm3', '97.075.598 - 97.075.598', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  ('SUS_AGUA_VAR_2022', 'sustentabilidade', 'Redução do consumo de água face a 2022', -24, '%', 'já permitiram uma redução de 24%, face ao ano base de 2022 (-5.259 m3)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=218'),
+  ('SUS_AGUA_VAR_2022_M3', 'sustentabilidade', 'Redução do consumo de água face a 2022, em m3', -5259, 'm3', 'já permitiram uma redução de 24%, face ao ano base de 2022 (-5.259 m3)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=218'),
+  ('SUS_META_AGUA', 'sustentabilidade', 'Compromisso de redução do consumo de água até 2030, face a 2022', -40, '%', 'com o objetivo de alcançar, até 2030, uma redução de 40% no consumo de água, tendo como referência o ano de 2022', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=218'),
+  ('SUS_RESIDUOS_2025', 'sustentabilidade', 'Resíduos produzidos em 2025, todos valorizados', 4591, 'ton', 'Resíduos produzidos dos quais 100% valorizados', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=217'),
+  ('SUS_CSA_2025', 'sustentabilidade', 'Pontuação no Corporate Sustainability Assessment da S&P em 2025', 78, 'pontos', 'Em 2025, a REN alcançou 78 pontos no Corporate Sustainability Assessment da S&P, uma subida de 15 pontos face a 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_CSA_SUBIDA', 'sustentabilidade', 'Subida da pontuação da S&P face a 2024', 15, 'pontos', 'Em 2025, a REN alcançou 78 pontos no Corporate Sustainability Assessment da S&P, uma subida de 15 pontos face a 2024', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_CDP', 'sustentabilidade', 'Classificação CDP Climate Change em 2025: A', null, null, 'manteve a classificação A no CDP e a classificação ESG AAA da MSCI, as pontuações máximas atribuídas, bem como o estatuto Prime no ISS', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_MSCI', 'sustentabilidade', 'Classificação ESG da MSCI em 2025: AAA', null, null, 'manteve a classificação A no CDP e a classificação ESG AAA da MSCI, as pontuações máximas atribuídas, bem como o estatuto Prime no ISS', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_ISS', 'sustentabilidade', 'Estatuto no ISS em 2025: Prime', null, null, 'manteve a classificação A no CDP e a classificação ESG AAA da MSCI, as pontuações máximas atribuídas, bem como o estatuto Prime no ISS', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=88'),
+  ('SUS_CDP_FORNECEDORES', 'sustentabilidade', 'Classificação CDP Supplier Engagement em 2025: A', null, null, 'Melhoria do rating CDP Supplier Engagement para A', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=13'),
+  ('SUS_TIME', 'sustentabilidade', 'Distinção da revista TIME', 500, 'empresas', 'Revista TIME distingue REN como uma das 500 empresas mais sustentáveis do mundo', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=14'),
+  ('SUS_FT', 'sustentabilidade', 'Financial Times: Europe’s Climate Leaders 2025', null, null, 'REN nomeada pelo Financial Times como uma das Europe’s Climate Leaders 2025 pelo progresso na redução das emissões de GEE', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=13'),
+  ('SUS_TAX_VN_2025', 'sustentabilidade', 'Volume de negócios alinhado com a Taxonomia em 2025', 67.5, '%', 'VOLUME DE NEGÓCIOS 647.906.883 68,8 437.168.115 67,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_CAPEX_2025', 'sustentabilidade', 'CAPEX alinhado com a Taxonomia em 2025', 77.2, '%', 'CAPEX 474.864.807 90,3 366.718.408 77,2', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_OPEX_2025', 'sustentabilidade', 'OPEX alinhado com a Taxonomia em 2025', 69.6, '%', 'OPEX 20.864.291 74,9 14.513.752 69,6', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_VN_2024', 'sustentabilidade', 'Volume de negócios alinhado com a Taxonomia em 2024', 67.1, '%', '421.832.699 67,1', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_CAPEX_2024', 'sustentabilidade', 'CAPEX alinhado com a Taxonomia em 2024', 87.7, '%', '323.075.094 87,7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_OPEX_2024', 'sustentabilidade', 'OPEX alinhado com a Taxonomia em 2024', 67.8, '%', '11.019.640 67,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_VN_ELEG', 'sustentabilidade', 'Volume de negócios elegível para a Taxonomia em 2025', 68.8, '%', 'VOLUME DE NEGÓCIOS 647.906.883 68,8 437.168.115 67,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_CAPEX_ELEG', 'sustentabilidade', 'CAPEX elegível para a Taxonomia em 2025', 90.3, '%', 'CAPEX 474.864.807 90,3 366.718.408 77,2', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_VN_9M26', 'sustentabilidade', 'Volume de negócios alinhado com a Taxonomia, janeiro a setembro de 2026', 69.6, '%', 'Revenues aligned with EU Taxonomy % 69.6 67.0 2.6 p.p.', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_TAX_CAPEX_9M26', 'sustentabilidade', 'CAPEX alinhado com a Taxonomia, janeiro a setembro de 2026', 85, '%', 'Capex aligned with EU taxonomy % 85.0 89.7 -4.7 p.p.', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_TAX_CAPEX_9M25', 'sustentabilidade', 'CAPEX alinhado com a Taxonomia, janeiro a setembro de 2025', 89.7, '%', 'Capex aligned with EU taxonomy % 85.0 89.7 -4.7 p.p.', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_TAX_OPEX_9M26', 'sustentabilidade', 'OPEX alinhado com a Taxonomia, janeiro a setembro de 2026', 69.8, '%', 'Opex aligned with EU taxonomy % 69.8 67.5 2.3 p.p.', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_A12_9M26', 'sustentabilidade', 'Emissões de âmbitos 1 e 2 de janeiro a setembro de 2026', 88912, 'tCO2eq', '88 912 88 671 0.3%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_A12_9M25', 'sustentabilidade', 'Emissões de âmbitos 1 e 2 de janeiro a setembro de 2025', 88671, 'tCO2eq', '88 912 88 671 0.3%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_ENERGIA_9M26', 'sustentabilidade', 'Consumo de energia de janeiro a setembro de 2026', 1062350, 'MWh', 'Energy consumption UNIT 1 MWh 9M26 1 062 350 9M25 YoY 988 855 7.4%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_ENERGIA_9M25', 'sustentabilidade', 'Consumo de energia de janeiro a setembro de 2025', 988855, 'MWh', 'Energy consumption UNIT 1 MWh 9M26 1 062 350 9M25 YoY 988 855 7.4%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('SUS_CONSERVACAO_9M26', 'sustentabilidade', 'Investimento em conservação ambiental, janeiro a setembro de 2026', 5.2, 'M€', 'M€ 5.2 5.3 -1.9%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('PES_TOTAL_2025', 'pessoas', 'Colaboradores no fim de 2025', 792, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_HOMENS_2025', 'pessoas', 'Homens no fim de 2025', 593, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_MULHERES_2025', 'pessoas', 'Mulheres no fim de 2025', 199, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_TOTAL_2024', 'pessoas', 'Colaboradores no fim de 2024', 775, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_HOMENS_2024', 'pessoas', 'Homens no fim de 2024', 581, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_MULHERES_2024', 'pessoas', 'Mulheres no fim de 2024', 194, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_TOTAL_2023', 'pessoas', 'Colaboradores no fim de 2023', 748, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_HOMENS_2023', 'pessoas', 'Homens no fim de 2023', 560, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_MULHERES_2023', 'pessoas', 'Mulheres no fim de 2023', 188, 'n.º', 'Número de colaboradores 593 199 792 581 194 775 560 188 748', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_PERMANENTES_2025', 'pessoas', 'Colaboradores do quadro permanente no fim de 2025', 787, 'n.º', 'Número de colaboradores quadro permanente 589 198 787', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=249'),
+  ('PES_PORTUGAL', 'pessoas', 'Colaboradores em Portugal no fim de 2025', 767, 'n.º', 'Dos 792 colaboradores, 767 estão em Portugal e 25 no Chile.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=248'),
+  ('PES_CHILE', 'pessoas', 'Colaboradores no Chile no fim de 2025', 25, 'n.º', 'Dos 792 colaboradores, 767 estão em Portugal e 25 no Chile.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=248'),
+  ('PES_MULHERES_PCT', 'pessoas', 'Mulheres no total de colaboradores em 2025', 25.1, '%', '25,1%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=248'),
+  ('PES_IDADE_2025', 'pessoas', 'Idade média dos colaboradores em 2025', 44.7, 'anos', 'Idade média global 44,7 44,8 45,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('PES_IDADE_2023', 'pessoas', 'Idade média dos colaboradores em 2023', 45.5, 'anos', 'Idade média global 44,7 44,8 45,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('PES_ANTIGUIDADE_2025', 'pessoas', 'Antiguidade média em 2025', 15.1, 'anos', 'Antiguidade média global 15,1 15,6 16,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=250'),
+  ('PES_FLEXIVEL', 'pessoas', 'Colaboradores com horário flexível', 74.5, '%', 'cerca de 74,5% dos colaboradores têm um horário flexível', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=248'),
+  ('PES_LICENCIADOS', 'pessoas', 'Colaboradores com formação superior em 2025', 71.8, '%', 'O peso dos colaboradores licenciados na REN é de 71,8%.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=252'),
+  ('PES_STEM', 'pessoas', 'Colaboradores em áreas STEM em 2025', 437, 'n.º', 'N.º de colaboradores em áreas STEM 437 423 393', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=252'),
+  ('PES_STEM_PCT', 'pessoas', 'Colaboradores em áreas STEM, em percentagem', 55.2, '%', 'Aproximadamente 55,2% do nosso quadro de colaboradores estão alocados a áreas relacionadas às STEM, sendo 23% dos cargos ocupados por mulheres.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=252'),
+  ('PES_ENTRADAS_2025', 'pessoas', 'Novos colaboradores em 2025', 58, 'n.º', 'Em 2025 entraram na REN 58 novos colaboradores.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_SAIDAS_2025', 'pessoas', 'Saídas de colaboradores em 2025', 41, 'n.º', 'Em 2025 saíram da REN 41 colaboradores.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_ROTATIVIDADE_2025', 'pessoas', 'Taxa de rotatividade em 2025', 6.3, '%', 'Rotatividade global (%) 6,3 7,7 6,8 Taxa de saídas voluntárias (%) 2,2 2,3 2,7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_ROTATIVIDADE_2024', 'pessoas', 'Taxa de rotatividade em 2024', 7.7, '%', 'Rotatividade global (%) 6,3 7,7 6,8 Taxa de saídas voluntárias (%) 2,2 2,3 2,7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_ROTATIVIDADE_2023', 'pessoas', 'Taxa de rotatividade em 2023', 6.8, '%', 'Rotatividade global (%) 6,3 7,7 6,8 Taxa de saídas voluntárias (%) 2,2 2,3 2,7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_SAIDAS_VOLUNTARIAS', 'pessoas', 'Taxa de saídas voluntárias em 2025', 2.2, '%', 'Rotatividade global (%) 6,3 7,7 6,8 Taxa de saídas voluntárias (%) 2,2 2,3 2,7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_CONTRATACOES_2025', 'pessoas', 'Taxa de novas contratações em 2025', 7.3, '%', 'Taxa de novas contratações global (%) 7,3 9,4 8,7', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_RECRUTAMENTO_INTERNO', 'pessoas', 'Taxa de recrutamento interno em 2025', 35, '%', 'Taxa de recrutamento interno (%) 35 32,6 44,0', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=251'),
+  ('PES_GESTAO_MULHERES', 'pessoas', 'Mulheres em cargos de gestão de primeira linha em 2025', 40, '%', 'Ter mais de 1/3 das posições de gestão de primeira linha ocupadas por mulheres - 2030 40%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('PES_TOTAL_9M26', 'pessoas', 'Colaboradores em setembro de 2026', 822, 'n.º', 'Employees No 822 792 3.8 %', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('PES_TOTAL_9M26_NOTICIA', 'pessoas', 'Colaboradores em setembro de 2026, no comunicado', 822, 'n.º', 'Nos custos com pessoal destaca-se o aumento de colaboradores para 822', 'https://www.ren.pt/media/noticias/9m2026-consumo-eletrico-recorde-em-portugal-e-concretizacao-do-regresso-do-estado-ao-capital-da-ren'),
+  ('PES_DOMESTICO_9M26', 'pessoas', 'Pessoas no negócio doméstico em setembro de 2026', 795, 'n.º', 'General increases and headcount increase (+3% growth YoY, achieving 795 people in September 2026)', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=16'),
+  ('PES_HORAS_2025', 'pessoas', 'Horas de formação em 2025', 53340, 'h', 'N.º de horas de formação por género 2025 2024 2023 Total 53.340 36.538 37.726 Homens 43.586 26.316 28.125 Mulheres 9.754 10.222 9.601', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_HORAS_2024', 'pessoas', 'Horas de formação em 2024', 36538, 'h', 'N.º de horas de formação por género 2025 2024 2023 Total 53.340 36.538 37.726 Homens 43.586 26.316 28.125 Mulheres 9.754 10.222 9.601', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_HORAS_2023', 'pessoas', 'Horas de formação em 2023', 37726, 'h', 'N.º de horas de formação por género 2025 2024 2023 Total 53.340 36.538 37.726 Homens 43.586 26.316 28.125 Mulheres 9.754 10.222 9.601', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_HORAS_HOMENS_2025', 'pessoas', 'Horas de formação dos homens em 2025', 43586, 'h', 'N.º de horas de formação por género 2025 2024 2023 Total 53.340 36.538 37.726 Homens 43.586 26.316 28.125 Mulheres 9.754 10.222 9.601', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_HORAS_MULHERES_2025', 'pessoas', 'Horas de formação das mulheres em 2025', 9754, 'h', 'N.º de horas de formação por género 2025 2024 2023 Total 53.340 36.538 37.726 Homens 43.586 26.316 28.125 Mulheres 9.754 10.222 9.601', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_AREA_CULTURA_2025', 'pessoas', 'Horas de formação em Cultura REN, 2025', 8552, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_CULTURA_2024', 'pessoas', 'Horas de formação em Cultura REN, 2024', 4129, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_CULTURA_2023', 'pessoas', 'Horas de formação em Cultura REN, 2023', 7686, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_GESTAO_2025', 'pessoas', 'Horas de formação em Gestão e liderança, 2025', 4235, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_GESTAO_2024', 'pessoas', 'Horas de formação em Gestão e liderança, 2024', 5411, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_GESTAO_2023', 'pessoas', 'Horas de formação em Gestão e liderança, 2023', 4052, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_DIGITAL_2025', 'pessoas', 'Horas de formação em Digital e inovação, 2025', 4694, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_DIGITAL_2024', 'pessoas', 'Horas de formação em Digital e inovação, 2024', 5760, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_DIGITAL_2023', 'pessoas', 'Horas de formação em Digital e inovação, 2023', 2715, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_TECNICA_2025', 'pessoas', 'Horas de formação em Técnica, 2025', 38859, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_TECNICA_2024', 'pessoas', 'Horas de formação em Técnica, 2024', 21239, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_AREA_TECNICA_2023', 'pessoas', 'Horas de formação em Técnica, 2023', 23273, 'h', 'Área de formação (horas) 2025 2024 2023 Cultura REN 8.552 4.129 7.686 Gestão e liderança 4.235 5.411 4.052 Digital e inovação 4.694 5.760 2.715 Técnica 38.859 21.239 23.273', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_MEDIA_HORAS_2025', 'pessoas', 'Média de horas de formação por colaborador em 2025', 67, 'h', 'Média de horas de formação 67 47 50', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_MEDIA_HORAS_2024', 'pessoas', 'Média de horas de formação por colaborador em 2024', 47, 'h', 'Média de horas de formação 67 47 50', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_COM_FORMACAO', 'pessoas', 'Colaboradores com formação em 2025', 100, '%', '% anual de colaboradores com formação 100 100 100', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_PARTICIPANTES_2025', 'pessoas', 'Participações em formação em 2025', 7302, 'n.º', 'N.º de participantes por género 2025 2024 2023 Total 7.302 6.346 5.727', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_EFICACIA', 'pessoas', 'Índice de eficácia da formação em 2025', 93, '%', 'resultados muito positivos relativamente aos índices de monitorização da eficácia da formação (93%) e da satisfação da formação (91%)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_SATISFACAO_FORMACAO', 'pessoas', 'Índice de satisfação com a formação em 2025', 91, '%', 'resultados muito positivos relativamente aos índices de monitorização da eficácia da formação (93%) e da satisfação da formação (91%)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=262'),
+  ('PES_INVESTIMENTO_COLAB', 'pessoas', 'Valor médio investido em formação e desenvolvimento por colaborador', 817, '€', '817€ VALOR MÉDIO INVESTIDO EM FORMAÇÃO E DESENVOLVIMENTO POR COLABORADOR', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=263'),
+  ('PES_META_FORMACAO', 'pessoas', 'Compromisso de investir em formação de 2024 a 2027', 2, 'M€', 'Investir 2 M€ em formação', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('PES_FORMACAO_INVESTIDA', 'pessoas', 'Investido em formação em 2025, no compromisso de 2 M€ de 2024 a 2027', 0.65, 'M€', 'Investir 2 M€ em formação 2024 2027 0,65 M€ 67%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('PES_FORMACAO_ESG', 'pessoas', 'Colaboradores com formação ESG', 99.5, '%', 'Ter 100% dos colaboradores com formação ESG - 2030 99,5% 99,5%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('PES_TRAINEES', 'pessoas', 'Trainees em 2025', 16, 'n.º', 'Em 2025, o programa de Trainees REN recebeu 16 jovens talentos', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=254'),
+  ('PES_TRAINEES_INTEGRADOS', 'pessoas', 'Trainees de 2025 integrados na empresa', 44, '%', 'Destes jovens, 44% foram integrados na empresa', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=254'),
+  ('PES_FEIRAS', 'pessoas', 'Participações em eventos e feiras de emprego em 2025', 25, 'n.º', 'N.º de participações em eventos/feiras de emprego 25 2025 24 2024 18', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=253'),
+  ('PES_SEG_HORAS_REN_H', 'pessoas', 'Horas trabalhadas pelos colaboradores da REN (homens) em 2025', 1022510, 'h', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_HORAS_REN_M', 'pessoas', 'Horas trabalhadas pelos colaboradores da REN (mulheres) em 2025', 325611, 'h', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_HORAS_EPS_H', 'pessoas', 'Horas trabalhadas pelos prestadores de serviços (homens) em 2025', 2853285, 'h', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_HORAS_EPS_M', 'pessoas', 'Horas trabalhadas pelos prestadores de serviços (mulheres) em 2025', 282966, 'h', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_ACIDENTES_REN', 'pessoas', 'Acidentes com baixa de colaboradores da REN em 2025', 2, 'n.º', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_ACIDENTES_EPS', 'pessoas', 'Acidentes com baixa de prestadores de serviços em 2025', 24, 'n.º', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_DIAS_REN', 'pessoas', 'Dias perdidos por colaboradores da REN em 2025', 7, 'dias', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_DIAS_EPS', 'pessoas', 'Dias perdidos por prestadores de serviços em 2025', 734, 'dias', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_MORTAIS', 'pessoas', 'Acidentes mortais em 2025 (colaboradores e prestadores de serviços)', 0, 'n.º', 'N.º de acidentes mortais: «-» para colaboradores da REN e para prestadores de serviços, homens e mulheres', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_DOENCA', 'pessoas', 'Casos de doença ocupacional em 2025', 1, 'n.º', 'Em 2025 registou-se um caso de doença ocupacional (colaborador REN).', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_IF_EPS_2025', 'pessoas', 'Índice de frequência eps em 2025', 5.1, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_EPS_2024', 'pessoas', 'Índice de frequência eps em 2024', 5.5, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_EPS_2023', 'pessoas', 'Índice de frequência eps em 2023', 7.6, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_GLOBAL_2025', 'pessoas', 'Índice de frequência global em 2025', 3.8, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_GLOBAL_2024', 'pessoas', 'Índice de frequência global em 2024', 3.9, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_GLOBAL_2023', 'pessoas', 'Índice de frequência global em 2023', 5.9, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_REN_2025', 'pessoas', 'Índice de frequência ren em 2025', 0.7, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_REN_2024', 'pessoas', 'Índice de frequência ren em 2024', 0, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_REN_2023', 'pessoas', 'Índice de frequência ren em 2023', 1.8, 'acidentes por milhão de horas', 'Índice de frequência: EPS 5,1 (2025), 5,5 (2024), 7,6 (2023); Global REN 3,8, 3,9, 5,9; Colaboradores 0,7, 0,0, 1,8', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_EPS_2025', 'pessoas', 'Índice de gravidade eps em 2025', 233.8, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_EPS_2024', 'pessoas', 'Índice de gravidade eps em 2024', 184.3, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_EPS_2023', 'pessoas', 'Índice de gravidade eps em 2023', 404.3, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_GLOBAL_2025', 'pessoas', 'Índice de gravidade global em 2025', 165.1, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_GLOBAL_2024', 'pessoas', 'Índice de gravidade global em 2024', 131.2, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_GLOBAL_2023', 'pessoas', 'Índice de gravidade global em 2023', 315.2, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_REN_2025', 'pessoas', 'Índice de gravidade ren em 2025', 5.2, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_REN_2024', 'pessoas', 'Índice de gravidade ren em 2024', 0, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_REN_2023', 'pessoas', 'Índice de gravidade ren em 2023', 89.5, 'dias por milhão de horas', 'Índice de gravidade: EPS 233,8 (2025), 184,3 (2024), 404,3 (2023); Global REN 165,1, 131,2, 315,2; Colaboradores 5,2, 0,0, 89,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_EPS_VAR', 'pessoas', 'Variação do índice de frequência dos prestadores de serviços em 2025', -7, '%', 'verificou-se um ligeiro decréscimo (7%) face a 2024. O índice de gravidade teve um aumento de 27% face ao ano anterior.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IG_EPS_VAR', 'pessoas', 'Variação do índice de gravidade dos prestadores de serviços em 2025', 27, '%', 'verificou-se um ligeiro decréscimo (7%) face a 2024. O índice de gravidade teve um aumento de 27% face ao ano anterior.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=273'),
+  ('PES_IF_GLOBAL_9M26', 'pessoas', 'Índice de frequência global de janeiro a setembro de 2026', 5.9, 'acidentes por milhão de horas', 'Accident frequency index (Global REN)3 No 5.9 4.3 37.2%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('PES_IF_GLOBAL_9M25', 'pessoas', 'Índice de frequência global de janeiro a setembro de 2025', 4.3, 'acidentes por milhão de horas', 'Accident frequency index (Global REN)3 No 5.9 4.3 37.2%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('PES_ABSENTISMO_2025', 'pessoas', 'Taxa de absentismo em 2025', 2.1, '%', 'Taxa de absentismo global (%) 2,1 1,9 2,0', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=274'),
+  ('PES_ABSENTISMO_DOENCA', 'pessoas', 'Taxa de absentismo por doença em 2025', 1.1, '%', 'Taxa de absentismo por doença (%) 1,1 1,0 1,2', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=274'),
+  ('PES_INCIDENTES_INVESTIGADOS', 'pessoas', 'Incidentes técnicos investigados na RNT em 2025', 6, 'n.º', 'Durante este ano foram investigados seis incidentes técnicos ocorridos em infraestruturas e instalações da Rede Nacional de Transporte de eletricidade.', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=274'),
+  ('PES_TM_HORAS', 'pessoas', 'Horas trabalhadas na Transemel sem acidentes ou doenças profissionais', 1000000, 'h', 'Transemel ultrapassa um milhão de horas trabalhadas sem acidentes ou doenças profissionais', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=14'),
+  ('PES_SEG_EPS_H', 'pessoas', 'Trabalhadores de prestadores de serviços (homens) em 2025', 1375, 'n.º', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_SEG_EPS_M', 'pessoas', 'Trabalhadores de prestadores de serviços (mulheres) em 2025', 136, 'n.º', 'Colaboradores REN69 593 199 1.022.510 325.611 - - 2 - 7 - Empreiteiros e Prestadores de Serviços (EPS) 1.375 136 2.853.285 282.966 - - 24 - 734 -', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=272'),
+  ('PES_FORMACAO_PROGRESSO', 'pessoas', 'Desempenho face ao compromisso de investir 2 M€ em formação', 67, '%', 'Investir 2 M€ em formação 2024 2027 0,65 M€ 67%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_A12', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Redução das emissões de âmbito 1 e 2 em 60%', 95, '%', 'Redução das emissões de âmbito 1 e 2 em 60%18 2019 2030 -1% 95%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_A3', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Redução das emissões de âmbito 3 em 30%', 97, '%', 'Redução das emissões de âmbito 3 em 30% 2021 2030 -2% 97%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_SF6', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Redução das emissões de SF6 em 50%', 28, '%', 'Redução das emissões de SF6 em 50% 2023 2030 17% 28%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_CH4', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Redução das emissões de CH4 em 30%', 0, '%', 'Redução das emissões de CH4 em 30% 2023 2030 -32% 0%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_FROTA', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Eletrificação de 80% da frota', 80, '%', 'Eletrificação de 80% da frota - 2030 64% 80%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_AUTOCONSUMO', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Instalação de 15 MW de capacidade renovável para autoconsumo', 33, '%', 'Instalação de 15 MW de capacidade renovável para autoconsumo - 2030 0,4 MW 33%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_SBTI', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Contratação de 50% do volume a fornecedores alinhados com o SBTi', 92, '%', 'Contratação de 50% do volume a fornecedores alinhados com o SBTi - 2030 46% 92%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_COMP_ESG', 'sustentabilidade', 'Desempenho face ao objetivo em 2025: Ter 100% dos colaboradores com formação ESG', 99.5, '%', 'Ter 100% dos colaboradores com formação ESG - 2030 99,5% 99,5%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_SBTI_2025', 'sustentabilidade', 'Volume de compras a fornecedores alinhados com o SBTi em 2025', 46, '%', 'Contratação de 50% do volume a fornecedores alinhados com o SBTi - 2030 46% 92%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=92'),
+  ('SUS_ENERGIA_FV_2025', 'sustentabilidade', 'Produção solar fotovoltaica para autoconsumo em 2025', 3269, 'MWh', '3.269 2.826 302 16% 886 487 - 82%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_TERMICO_2025', 'sustentabilidade', 'Produção solar térmica para autoconsumo em 2025', 886, 'MWh', '3.269 2.826 302 16% 886 487 - 82%', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=189'),
+  ('SUS_ENERGIA_VAR_MWH', 'sustentabilidade', 'Aumento do consumo total de energia em 2025', 25948, 'MWh', 'verificou-se um acréscimo do consumo total de energia de cerca de 2% (25.948 MWh)', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=188'),
+  ('SUS_AGUA_REDE_2025', 'sustentabilidade', 'Água da rede consumida em 2025', 11685, 'm3', '58.423 11.685 46.739', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  ('SUS_AGUA_FURO_2025', 'sustentabilidade', 'Água de furo consumida em 2025', 5009, 'm3', '25.043 5.009 20.035', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=219'),
+  ('SUS_TAX_VN_TOTAL_EUR', 'sustentabilidade', 'Volume de negócios total na Taxonomia em 2025', 647906883, '€', 'VOLUME DE NEGÓCIOS 647.906.883 68,8 437.168.115 67,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_VN_ALINHADO_EUR', 'sustentabilidade', 'Volume de negócios alinhado com a Taxonomia em 2025', 437168115, '€', 'VOLUME DE NEGÓCIOS 647.906.883 68,8 437.168.115 67,5', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_CAPEX_TOTAL_EUR', 'sustentabilidade', 'CAPEX total na Taxonomia em 2025', 474864807, '€', 'CAPEX 474.864.807 90,3 366.718.408 77,2', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_CAPEX_ALINHADO_EUR', 'sustentabilidade', 'CAPEX alinhado com a Taxonomia em 2025', 366718408, '€', 'CAPEX 474.864.807 90,3 366.718.408 77,2', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_OPEX_TOTAL_EUR', 'sustentabilidade', 'OPEX total na Taxonomia em 2025', 20864291, '€', 'OPEX 20.864.291 74,9 14.513.752 69,6', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_OPEX_ALINHADO_EUR', 'sustentabilidade', 'OPEX alinhado com a Taxonomia em 2025', 14513752, '€', 'OPEX 20.864.291 74,9 14.513.752 69,6', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('SUS_TAX_OPEX_ELEG', 'sustentabilidade', 'OPEX elegível para a Taxonomia em 2025', 74.9, '%', 'OPEX 20.864.291 74,9 14.513.752 69,6', 'https://www.ren.pt/media/ckybesi2/ren-relatorio-integrado-2025.pdf#page=237'),
+  ('PES_TOTAL_9M25', 'pessoas', 'Colaboradores em setembro de 2025', 792, 'n.º', 'Employees No 822 792 3.8 %', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('PES_TOTAL_9M26_VAR', 'pessoas', 'Variação dos colaboradores de setembro de 2025 a setembro de 2026', 3.8, '%', 'Employees No 822 792 3.8 %', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23'),
+  ('PES_IF_9M26_VAR', 'pessoas', 'Variação do índice de frequência global de janeiro a setembro de 2026', 37.2, '%', 'No 5.9 4.3 37.2%', 'https://www.ren.pt/media/ijidfjfh/ren-results-report_9m26.pdf#page=23');
 
 -- ---------- Where two parts of the reports give the same thing differently, the pages show both ----------
 create or replace table REN_EMP_DISCREPANCIES (PAGINA string, TEMA string, FONTE_A string, FONTE_B string);
 insert into REN_EMP_DISCREPANCIES values
-  ('internacional/electrogas', 'Dividendos da Electrogas atribuídos em 2025 (milhares de euros)', 'Relatório Integrado 2025, nota 10: «Atribuição de dividendos da Electrogas e OMIP (13.028)»', 'Relatório Integrado 2025, partes relacionadas: «Dividendos Electrogas (Nota 10) 13.028»');
+  ('internacional/electrogas', 'Dividendos da Electrogas atribuídos em 2025 (milhares de euros)', 'Relatório Integrado 2025, nota 10: «Atribuição de dividendos da Electrogas e OMIP (13.028)»', 'Relatório Integrado 2025, partes relacionadas: «Dividendos Electrogas (Nota 10) 13.028»'),
+  ('sustentabilidade/metano', 'Meta de metano para 2030 (tCO2eq)', 'Relatório Integrado 2025, compromissos: «-30% de emissões de CH4 (face a 2023)»', 'Relatório Integrado 2025, quadro dos compromissos: «Base 2023: 11.170 tCO2eq Meta: 5.585 tCO2eq», metade da base'),
+  ('sustentabilidade/emissoes', 'Descida das emissões totais de 2024 para 2025 (tCO2eq)', 'Relatório Integrado 2025, texto: «menos 2.418 tCO₂eq face a 2024»', 'Relatório Integrado 2025, quadro: 177.820 em 2024 e 175.672 em 2025, menos 2.148 (cálculo nosso)'),
+  ('sustentabilidade/emissoes', 'Fator de emissão da energia transportada na RNT em 2024 (gCO2/kWh)', 'Relatório Integrado 2025, texto: «52 gCO₂/kWh em 2024»', 'Relatório Integrado 2025, quadro dos fatores de emissão: «Portugal – Perdas e autoconsumos 66 51 86»'),
+  ('pessoas/formacao', 'Horas de formação em 2025', 'Relatório Integrado 2025, por género: «Total 53.340» (43.586 homens e 9.754 mulheres)', 'Relatório Integrado 2025, por área: 8.552 + 4.235 + 4.694 + 38.859 = 56.340 (soma nossa)'),
+  ('pessoas/seguranca', 'Índice de frequência de 2025 (acidentes por milhão de horas)', 'Relatório Integrado 2025, gráfico: colaboradores 0,7, prestadores de serviços 5,1, global 3,8', 'Relatório Integrado 2025, quadro: 2 e 24 acidentes em 1.348.121 e 3.136.251 horas, o que dá 1,5, 7,7 e 5,8 (cálculo nosso)'),
+  ('pessoas/colaboradores', 'Colaboradores em setembro de 2026', 'Relatório de resultados 9M26, quadro ESG, e comunicado de 11 de novembro: 822 colaboradores', 'Relatório de resultados 9M26, custos com pessoal do negócio doméstico: «795 people in September 2026»');
 
 -- ---------- Checks: the parts against the totals the documents publish ----------
 -- Amounts in tenths of a million euros (M€ x10), as the documents round them; a sum of rounded parts may differ from the
@@ -442,10 +895,115 @@ checks as (
     (select V from v where ID = 'INT_HCB_JV_2024'), 0, 'Cahora Bassa · Moçambique'
   union all select 'Dividendos de 2024 nos Relatórios Integrados de 2024 e de 2025 (milhares de €)', (select V from v where ID = 'INT_HCB_DIV_2024_RI24'),
     (select V from v where ID = 'INT_HCB_DIV_2024'), 0, 'Cahora Bassa · Moçambique'
+  -- Sustentabilidade · Emissões
+  union all select 'Âmbitos 1 e 2 de 2025: âmbito 1 mais âmbito 2 face ao total (tCO2eq)', (select V from v where ID = 'SUS_A12_2025'),
+    (select AMBITO1 + AMBITO2 from REN_SUS_EMISSOES where ANO = 2025), 0, 'Emissões'
+  union all select 'Âmbitos 1 e 2 de 2024: âmbito 1 mais âmbito 2 face ao total (tCO2eq)', (select V from v where ID = 'SUS_A12_2024'),
+    (select AMBITO1 + AMBITO2 from REN_SUS_EMISSOES where ANO = 2024), 1, 'Emissões'
+  union all select 'Âmbitos 1 e 2 de 2023: âmbito 1 mais âmbito 2 face ao total (tCO2eq)', (select V from v where ID = 'SUS_A12_2023'),
+    (select AMBITO1 + AMBITO2 from REN_SUS_EMISSOES where ANO = 2023), 0, 'Emissões'
+  union all select 'Emissões totais de 2025: âmbitos 1 e 2 mais âmbito 3 face ao total (tCO2eq)', (select V from v where ID = 'SUS_TOTAL_2025'),
+    (select AMBITOS12 + AMBITO3 from REN_SUS_EMISSOES where ANO = 2025), 1, 'Emissões'
+  union all select 'Emissões totais de 2024: âmbitos 1 e 2 mais âmbito 3 face ao total (tCO2eq)', (select V from v where ID = 'SUS_TOTAL_2024'),
+    (select AMBITOS12 + AMBITO3 from REN_SUS_EMISSOES where ANO = 2024), 1, 'Emissões'
+  union all select 'Emissões totais de 2023: âmbitos 1 e 2 mais âmbito 3 face ao total (tCO2eq)', (select V from v where ID = 'SUS_TOTAL_2023'),
+    (select AMBITOS12 + AMBITO3 from REN_SUS_EMISSOES where ANO = 2023), 1, 'Emissões'
+  union all select 'Âmbito 2 de 2025: sem Garantias de Origem, menos as Garantias de Origem (tCO2eq)', (select V from v where ID = 'SUS_A2_2025'),
+    (select AMBITO2_SEM_GO - GARANTIAS_ORIGEM from REN_SUS_EMISSOES where ANO = 2025), 0, 'Emissões'
+  union all select 'Variações dos três âmbitos de 2024 para 2025 face às emissões totais do quadro (tCO2eq)', (select a.TOTAL - b.TOTAL from REN_SUS_EMISSOES a, REN_SUS_EMISSOES b where a.ANO = 2025 and b.ANO = 2024),
+    (select sum(V) from v where ID in ('SUS_A1_VAR', 'SUS_A2_VAR', 'SUS_A3_VAR')), 0, 'Emissões'
+  union all select 'Âmbitos 1 e 2 em 2025 face a 2019, recalculado (%)', (select V from v where ID = 'SUS_META_A12_STATUS'),
+    (select round(100 * (VALOR_2025 / BASE - 1)) from REN_SUS_METAS where ORD = 1), 0, 'Emissões'
+  union all select 'Âmbito 3 em 2025 face a 2021, recalculado (%)', (select V from v where ID = 'SUS_META_A3_STATUS'),
+    (select round(100 * (VALOR_2025 / BASE - 1)) from REN_SUS_METAS where ORD = 4), 0, 'Emissões'
+  union all select 'Desempenho face à meta dos âmbitos 1 e 2, recalculado como a parte do caminho de 2019 à meta de 2030 (%)', (select V from v where ID = 'SUS_COMP_A12'),
+    (select round(100 * (BASE - VALOR_2025) / (BASE - META)) from REN_SUS_METAS where ORD = 1), 1, 'Emissões'
+  union all select 'Desempenho face à meta do âmbito 3, recalculado como a parte do caminho de 2021 à meta de 2030 (%)', (select V from v where ID = 'SUS_COMP_A3'),
+    (select round(100 * (BASE - VALOR_2025) / (BASE - META)) from REN_SUS_METAS where ORD = 4), 1, 'Emissões'
+  -- Sustentabilidade · Metano e SF6
+  union all select 'Metano de 2025: as quatro empresas face ao total (tCO2eq)', (select V from v where ID = 'SUS_CH4_2025'),
+    (select sum(TCO2) from REN_SUS_METANO where ANO = 2025), 0, 'Metano e SF6'
+  union all select 'Metano de 2024: as quatro empresas face ao total (tCO2eq)', (select V from v where ID = 'SUS_CH4_2024'),
+    (select sum(TCO2) from REN_SUS_METANO where ANO = 2024), 1, 'Metano e SF6'
+  union all select 'Metano de 2023: as quatro empresas face ao total (tCO2eq)', (select V from v where ID = 'SUS_CH4_2023'),
+    (select sum(TCO2) from REN_SUS_METANO where ANO = 2023), 0, 'Metano e SF6'
+  union all select 'Variação do metano de 2024 para 2025, recalculada (%)', (select V from v where ID = 'SUS_CH4_VAR'),
+    (select round(100 * (a.V / b.V - 1)) from v a, v b where a.ID = 'SUS_CH4_2025' and b.ID = 'SUS_CH4_2024'), 0, 'Metano e SF6'
+  union all select 'Metano em 2025 face ao ano base de 2023, recalculado (%)', (select V from v where ID = 'SUS_META_CH4_STATUS'),
+    (select round(100 * (VALOR_2025 / BASE - 1)) from REN_SUS_METAS where ORD = 3), 0, 'Metano e SF6'
+  union all select 'SF6 em 2025 face ao ano base de 2023, recalculado (%)', (select V from v where ID = 'SUS_META_SF6_STATUS'),
+    (select round(100 * (VALOR_2025 / BASE - 1)) from REN_SUS_METAS where ORD = 2), 0, 'Metano e SF6'
+  union all select 'Variação do SF6 de 2024 para 2025, recalculada (%)', (select V from v where ID = 'SUS_SF6_VAR'),
+    (select round(100 * (a.TCO2 / b.TCO2 - 1)) from REN_SUS_SF6 a, REN_SUS_SF6 b where a.ANO = 2025 and b.ANO = 2024), 0, 'Metano e SF6'
+  union all select 'Meta de SF6: metade das emissões de 2023 (tCO2eq)', (select V from v where ID = 'SUS_META_SF6'),
+    (select round(0.5 * BASE) from REN_SUS_METAS where ORD = 2), 1, 'Metano e SF6'
+  -- Sustentabilidade · Energia e água
+  union all select 'Consumo de 2025 sem as perdas e sem a produção renovável: o total menos as perdas e o solar (MWh)', (select V from v where ID = 'SUS_ENERGIA_OP_2025'),
+    (select a.V - b.V - c.V - d.V from v a, v b, v c, v d where a.ID = 'SUS_ENERGIA_2025' and b.ID = 'SUS_ENERGIA_PERDAS_2025' and c.ID = 'SUS_ENERGIA_FV_2025' and d.ID = 'SUS_ENERGIA_TERMICO_2025'), 1, 'Energia e água'
+  union all select 'Consumo de 2025 face a 2021, sem as perdas, recalculado (%)', (select V from v where ID = 'SUS_ENERGIA_OP_VAR_2021'),
+    (select round(100 * (a.SEM_PERDAS_MWH / b.SEM_PERDAS_MWH - 1)) from REN_SUS_ENERGIA a, REN_SUS_ENERGIA b where a.ANO = 2025 and b.ANO = 2021), 0, 'Energia e água'
+  union all select 'Aumento do consumo total de energia em 2025, das duas somas anuais (MWh)', (select V from v where ID = 'SUS_ENERGIA_VAR_MWH'),
+    (select a.V - b.V from v a, v b where a.ID = 'SUS_ENERGIA_2025' and b.ID = 'SUS_ENERGIA_2024'), 1, 'Energia e água'
+  union all select 'Água consumida em 2025: da rede mais de furo face ao total (m3)', (select V from v where ID = 'SUS_AGUA_2025'),
+    (select a.V + b.V from v a, v b where a.ID = 'SUS_AGUA_REDE_2025' and b.ID = 'SUS_AGUA_FURO_2025'), 1, 'Energia e água'
+  union all select 'Redução da água desde 2022, com o consumo de 2022 do Relatório Integrado 2024 (m3)', (select V from v where ID = 'SUS_AGUA_VAR_2022_M3'),
+    (select a.CONSUMO_M3 - b.CONSUMO_M3 from REN_SUS_AGUA a, REN_SUS_AGUA b where a.ANO = 2025 and b.ANO = 2022), 0, 'Energia e água'
+  union all select 'Redução da água desde 2022, recalculada (%)', (select V from v where ID = 'SUS_AGUA_VAR_2022'),
+    (select round(100 * (a.CONSUMO_M3 / b.CONSUMO_M3 - 1)) from REN_SUS_AGUA a, REN_SUS_AGUA b where a.ANO = 2025 and b.ANO = 2022), 0, 'Energia e água'
+  -- Sustentabilidade · Indicadores ESG
+  union all select 'Taxonomia de 2025: o volume de negócios alinhado face ao total em euros (% x10)', 10 * (select V from v where ID = 'SUS_TAX_VN_2025'),
+    (select round(1000 * a.V / b.V) from v a, v b where a.ID = 'SUS_TAX_VN_ALINHADO_EUR' and b.ID = 'SUS_TAX_VN_TOTAL_EUR'), 0, 'Indicadores ESG'
+  union all select 'Taxonomia de 2025: o CAPEX alinhado face ao total em euros (% x10)', 10 * (select V from v where ID = 'SUS_TAX_CAPEX_2025'),
+    (select round(1000 * a.V / b.V) from v a, v b where a.ID = 'SUS_TAX_CAPEX_ALINHADO_EUR' and b.ID = 'SUS_TAX_CAPEX_TOTAL_EUR'), 0, 'Indicadores ESG'
+  union all select 'Taxonomia de 2025: o OPEX alinhado face ao total em euros (% x10)', 10 * (select V from v where ID = 'SUS_TAX_OPEX_2025'),
+    (select round(1000 * a.V / b.V) from v a, v b where a.ID = 'SUS_TAX_OPEX_ALINHADO_EUR' and b.ID = 'SUS_TAX_OPEX_TOTAL_EUR'), 0, 'Indicadores ESG'
+  -- Pessoas · Colaboradores
+  union all select 'Colaboradores no fim de 2025: homens mais mulheres face ao total', (select V from v where ID = 'PES_TOTAL_2025'),
+    (select a.V + b.V from v a, v b where a.ID = 'PES_HOMENS_2025' and b.ID = 'PES_MULHERES_2025'), 0, 'Colaboradores'
+  union all select 'Colaboradores no fim de 2024: homens mais mulheres face ao total', (select V from v where ID = 'PES_TOTAL_2024'),
+    (select a.V + b.V from v a, v b where a.ID = 'PES_HOMENS_2024' and b.ID = 'PES_MULHERES_2024'), 0, 'Colaboradores'
+  union all select 'Colaboradores no fim de 2023: homens mais mulheres face ao total', (select V from v where ID = 'PES_TOTAL_2023'),
+    (select a.V + b.V from v a, v b where a.ID = 'PES_HOMENS_2023' and b.ID = 'PES_MULHERES_2023'), 0, 'Colaboradores'
+  union all select 'Colaboradores no fim de 2025: Portugal mais Chile face ao total', (select V from v where ID = 'PES_TOTAL_2025'),
+    (select a.V + b.V from v a, v b where a.ID = 'PES_PORTUGAL' and b.ID = 'PES_CHILE'), 0, 'Colaboradores'
+  union all select 'Do fim de 2024 ao fim de 2025, pelas entradas e saídas', (select V from v where ID = 'PES_TOTAL_2025'),
+    (select a.V + b.V - c.V from v a, v b, v c where a.ID = 'PES_TOTAL_2024' and b.ID = 'PES_ENTRADAS_2025' and c.ID = 'PES_SAIDAS_2025'), 0, 'Colaboradores'
+  union all select 'Taxa de rotatividade de 2025: a média das entradas e saídas sobre o efetivo (% x10)', 10 * (select V from v where ID = 'PES_ROTATIVIDADE_2025'),
+    (select round(1000 * (b.V + c.V) / 2 / a.V) from v a, v b, v c where a.ID = 'PES_TOTAL_2025' and b.ID = 'PES_ENTRADAS_2025' and c.ID = 'PES_SAIDAS_2025'), 1, 'Colaboradores'
+  union all select 'Mulheres no total de colaboradores em 2025, recalculado (% x10)', 10 * (select V from v where ID = 'PES_MULHERES_PCT'),
+    (select round(1000 * a.V / b.V) from v a, v b where a.ID = 'PES_MULHERES_2025' and b.ID = 'PES_TOTAL_2025'), 0, 'Colaboradores'
+  union all select 'Colaboradores de setembro de 2025 a setembro de 2026, variação recalculada (% x10)', 10 * (select V from v where ID = 'PES_TOTAL_9M26_VAR'),
+    (select round(1000 * (a.V / b.V - 1)) from v a, v b where a.ID = 'PES_TOTAL_9M26' and b.ID = 'PES_TOTAL_9M25'), 1, 'Colaboradores'
+  -- Pessoas · Formação e talento
+  union all select 'Horas de formação de 2025: homens mais mulheres face ao total (h)', (select V from v where ID = 'PES_HORAS_2025'),
+    (select a.V + b.V from v a, v b where a.ID = 'PES_HORAS_HOMENS_2025' and b.ID = 'PES_HORAS_MULHERES_2025'), 0, 'Formação e talento'
+  union all select 'Média de horas de formação de 2025: as horas sobre os colaboradores (h)', (select V from v where ID = 'PES_MEDIA_HORAS_2025'),
+    (select round(a.V / b.V) from v a, v b where a.ID = 'PES_HORAS_2025' and b.ID = 'PES_TOTAL_2025'), 0, 'Formação e talento'
+  union all select 'Média de horas de formação de 2024: as horas sobre os colaboradores (h)', (select V from v where ID = 'PES_MEDIA_HORAS_2024'),
+    (select round(a.V / b.V) from v a, v b where a.ID = 'PES_HORAS_2024' and b.ID = 'PES_TOTAL_2024'), 0, 'Formação e talento'
+  union all select 'Horas de formação de 2024: as quatro áreas face ao total (h)', (select V from v where ID = 'PES_HORAS_2024'),
+    (select sum(HORAS) from REN_PES_FORMACAO_AREAS where ANO = 2024), 1, 'Formação e talento'
+  union all select 'Horas de formação de 2023: as quatro áreas face ao total (h)', (select V from v where ID = 'PES_HORAS_2023'),
+    (select sum(HORAS) from REN_PES_FORMACAO_AREAS where ANO = 2023), 0, 'Formação e talento'
+  -- Pessoas · Segurança no trabalho
+  union all select 'Índice de gravidade de 2025, colaboradores ren: dias perdidos por milhão de horas do quadro (x10)', (select round(10 * INDICE_GRAVIDADE) from REN_PES_SEGURANCA where GRUPO = 'Colaboradores REN' and ANO = 2025),
+    (select round(1e7 * DIAS_PERDIDOS / (HORAS_HOMENS + HORAS_MULHERES)) from REN_PES_ACIDENTES where ORD = 1), 1, 'Segurança no trabalho'
+  union all select 'Índice de gravidade de 2025, prestadores de serviços: dias perdidos por milhão de horas do quadro (x10)', (select round(10 * INDICE_GRAVIDADE) from REN_PES_SEGURANCA where GRUPO = 'Prestadores de serviços' and ANO = 2025),
+    (select round(1e7 * DIAS_PERDIDOS / (HORAS_HOMENS + HORAS_MULHERES)) from REN_PES_ACIDENTES where ORD = 2), 3, 'Segurança no trabalho'
+  union all select 'Índice de gravidade global de 2025: dias perdidos por milhão de horas do quadro (x10)', (select round(10 * INDICE_GRAVIDADE) from REN_PES_SEGURANCA where GRUPO = 'Global REN' and ANO = 2025),
+    (select round(1e7 * sum(DIAS_PERDIDOS) / sum(HORAS_HOMENS + HORAS_MULHERES)) from REN_PES_ACIDENTES), 1, 'Segurança no trabalho'
+  union all select 'Variação do índice de frequência dos prestadores de serviços em 2025, recalculada (%)', (select V from v where ID = 'PES_IF_EPS_VAR'),
+    (select round(100 * (a.INDICE_FREQUENCIA / b.INDICE_FREQUENCIA - 1)) from REN_PES_SEGURANCA a, REN_PES_SEGURANCA b where a.GRUPO = 'Prestadores de serviços' and b.GRUPO = a.GRUPO and a.ANO = 2025 and b.ANO = 2024), 0, 'Segurança no trabalho'
+  union all select 'Variação do índice de gravidade dos prestadores de serviços em 2025, recalculada (%)', (select V from v where ID = 'PES_IG_EPS_VAR'),
+    (select round(100 * (a.INDICE_GRAVIDADE / b.INDICE_GRAVIDADE - 1)) from REN_PES_SEGURANCA a, REN_PES_SEGURANCA b where a.GRUPO = 'Prestadores de serviços' and b.GRUPO = a.GRUPO and a.ANO = 2025 and b.ANO = 2024), 0, 'Segurança no trabalho'
+  union all select 'Índice de frequência global de janeiro a setembro de 2026, variação recalculada (% x10)', 10 * (select V from v where ID = 'PES_IF_9M26_VAR'),
+    (select round(1000 * (a.V / b.V - 1)) from v a, v b where a.ID = 'PES_IF_GLOBAL_9M26' and b.ID = 'PES_IF_GLOBAL_9M25'), 1, 'Segurança no trabalho'
 )
 select CHECK_NAME, EXPECTED, ACTUAL, TOL, PAGINA,
   case when PAGINA in ('Resultados', 'Base de ativos regulada', 'Dívida e financiamento') then 'financas'
-       when PAGINA in ('Transemel · Chile', 'Electrogas · Chile', 'Cahora Bassa · Moçambique') then 'internacional' end AREA,
+       when PAGINA in ('Transemel · Chile', 'Electrogas · Chile', 'Cahora Bassa · Moçambique') then 'internacional'
+       when PAGINA in ('Emissões', 'Metano e SF6', 'Energia e água', 'Indicadores ESG') then 'sustentabilidade'
+       when PAGINA in ('Colaboradores', 'Formação e talento', 'Segurança no trabalho') then 'pessoas' end AREA,
   abs(ACTUAL - EXPECTED) <= TOL PASS from checks;
 
 select AREA, count(*) CHECKS, count_if(PASS) PASSING, listagg(iff(PASS, null, CHECK_NAME), ' | ') FAILING from REN_EMP_CHECKS group by AREA order by AREA;

@@ -603,6 +603,52 @@ select 'internacional', object_construct_keep_null(
   'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'internacional/%'),
   'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
       from CORE.REN_EMP_CHECKS where AREA = 'internacional')
+)
+union all
+-- Empresa · Sustentabilidade: emissions, methane and SF6, energy and water, ESG ratings and the EU Taxonomy, from the
+-- Relatório Integrado 2025 (2022 water from the 2024 report) and the 9M26 results report.
+select 'sustentabilidade', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'sustentabilidade'),
+  'emissoes', (select array_agg(object_construct_keep_null('ano', ANO, 'ambito1', AMBITO1, 'ambito2', AMBITO2, 'ambito2_sem_go', AMBITO2_SEM_GO, 'garantias_origem', GARANTIAS_ORIGEM,
+      'ambitos12', AMBITOS12, 'ambito3', AMBITO3, 'total', TOTAL, 'url', URL)) within group (order by ANO) from CORE.REN_SUS_EMISSOES),
+  'metas', (select array_agg(object_construct_keep_null('ord', ORD, 'compromisso', COMPROMISSO, 'reducao_pct', REDUCAO_PCT, 'ano_base', ANO_BASE, 'base', BASE, 'meta', META,
+      'valor_2025', VALOR_2025, 'status_pct', STATUS_PCT, 'ano_meta', ANO_META, 'url', URL)) within group (order by ORD) from CORE.REN_SUS_METAS),
+  'compromissos', (select array_agg(object_construct_keep_null('ord', ORD, 'compromisso', COMPROMISSO, 'ano_base', ANO_BASE, 'ano_meta', ANO_META, 'em_2025', EM_2025,
+      'desempenho', DESEMPENHO, 'url', URL)) within group (order by ORD) from CORE.REN_SUS_COMPROMISSOS),
+  'metano', (select array_agg(object_construct_keep_null('empresa', EMPRESA, 'ano', ANO, 'tco2', TCO2, 'url', URL)) within group (order by EMPRESA, ANO) from CORE.REN_SUS_METANO),
+  'sf6', (select array_agg(object_construct_keep_null('ano', ANO, 'tco2', TCO2, 'massa_ton', MASSA_TON, 'taxa_fuga_pct', TAXA_FUGA_PCT, 'url', URL)) within group (order by ANO) from CORE.REN_SUS_SF6),
+  'energia', (select array_agg(object_construct_keep_null('ano', ANO, 'total_mwh', TOTAL_MWH, 'perdas_mwh', PERDAS_MWH, 'sem_perdas_mwh', SEM_PERDAS_MWH, 'renovavel_pct', RENOVAVEL_PCT,
+      'url', URL)) within group (order by ANO) from CORE.REN_SUS_ENERGIA),
+  'agua', (select array_agg(object_construct_keep_null('ano', ANO, 'consumo_m3', CONSUMO_M3, 'url', URL)) within group (order by ANO) from CORE.REN_SUS_AGUA),
+  'taxonomia', (select array_agg(object_construct_keep_null('periodo', PERIODO, 'kpi', KPI, 'alinhado_pct', ALINHADO_PCT, 'url', URL)) within group (order by PERIODO, ORD)
+      from CORE.REN_SUS_TAXONOMIA),
+  'notacoes', (select array_agg(object_construct_keep_null('entidade', ENTIDADE, 'notacao', NOTACAO, 'nota', NOTA, 'url', URL)) within group (order by ORD) from CORE.REN_SUS_NOTACOES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'sustentabilidade'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'sustentabilidade/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'sustentabilidade')
+)
+union all
+-- Empresa · Pessoas e segurança: the people of the group, training and safety at work, from the Relatório Integrado 2025
+-- and the 9M26 results report and press release.
+select 'pessoas', object_construct_keep_null(
+  'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'pessoas'),
+  'series', (select array_agg(object_construct_keep_null('indicador', INDICADOR, 'ano', ANO, 'valor', VALOR, 'unidade', UNIDADE, 'url', URL)) within group (order by INDICADOR, ANO)
+      from CORE.REN_PES_SERIES),
+  'formacao_areas', (select array_agg(object_construct_keep_null('ord', ORD, 'area', AREA, 'ano', ANO, 'horas', HORAS, 'pct_participantes', PCT_PARTICIPANTES, 'url', URL))
+      within group (order by ORD, ANO) from CORE.REN_PES_FORMACAO_AREAS),
+  'seguranca', (select array_agg(object_construct_keep_null('grupo', GRUPO, 'ano', ANO, 'indice_frequencia', INDICE_FREQUENCIA, 'indice_gravidade', INDICE_GRAVIDADE, 'url', URL))
+      within group (order by GRUPO, ANO) from CORE.REN_PES_SEGURANCA),
+  'acidentes', (select array_agg(object_construct_keep_null('grupo', GRUPO, 'homens', HOMENS, 'mulheres', MULHERES, 'horas_homens', HORAS_HOMENS, 'horas_mulheres', HORAS_MULHERES,
+      'mortais', MORTAIS, 'nao_mortais', NAO_MORTAIS, 'dias_perdidos', DIAS_PERDIDOS, 'url', URL)) within group (order by ORD) from CORE.REN_PES_ACIDENTES),
+  'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
+      from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'pessoas'),
+  'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
+  'discrepancias', (select array_agg(object_construct_keep_null('pagina', PAGINA, 'tema', TEMA, 'a', FONTE_A, 'b', FONTE_B)) from CORE.REN_EMP_DISCREPANCIES where PAGINA like 'pessoas/%'),
+  'verificacao', (select array_agg(object_construct_keep_null('nome', CHECK_NAME, 'publicado', EXPECTED, 'calculado', ACTUAL, 'tolerancia', TOL, 'ok', PASS, 'pagina', PAGINA))
+      from CORE.REN_EMP_CHECKS where AREA = 'pessoas')
 );
 
 select NAME, length(to_varchar(DOC)) BYTES from REN_EXPORT_PAGES order by NAME;

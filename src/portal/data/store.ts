@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Armazenamento, Ativos, Cowork, Distribuicao, Doc, Financas, Gas, GasMap, GasesRenovaveis, Gnl, Internacional, Investimento, Mercado, Operacao, PortgasMap, Rede, RntMap, Territorio, TerritorioMap } from './types';
+import type { Armazenamento, Ativos, Cowork, Distribuicao, Doc, Financas, Gas, GasMap, GasesRenovaveis, Gnl, Internacional, Investimento, Mercado, Operacao, Pessoas, PortgasMap, Rede, RntMap, Sustentabilidade, Territorio, TerritorioMap } from './types';
 
 // One fetch per file per page load, shared by every component that needs it. Components read a snapshot and show
 // their placeholder until it is ready, so the shell never waits for data.
@@ -55,6 +55,8 @@ const atvStore = createStore<Ativos>('data/ativos.json');
 const terStore = createStore<Territorio>('data/territorio.json');
 const finStore = createStore<Financas>('data/financas.json');
 const intStore = createStore<Internacional>('data/internacional.json');
+const susStore = createStore<Sustentabilidade>('data/sustentabilidade.json');
+const pesStore = createStore<Pessoas>('data/pessoas.json');
 const terMapStore = createStore<TerritorioMap>('data/territorio-mapa.json');
 
 export const useDoc = () => useSyncExternalStore(docStore.subscribe, docStore.get, docStore.get);
@@ -75,4 +77,6 @@ export const useAtivos = () => useSyncExternalStore(atvStore.subscribe, atvStore
 export const useTerritorio = () => useSyncExternalStore(terStore.subscribe, terStore.get, terStore.get);
 export const useFinancas = () => useSyncExternalStore(finStore.subscribe, finStore.get, finStore.get);
 export const useInternacional = () => useSyncExternalStore(intStore.subscribe, intStore.get, intStore.get);
+export const useSustentabilidade = () => useSyncExternalStore(susStore.subscribe, susStore.get, susStore.get);
+export const usePessoas = () => useSyncExternalStore(pesStore.subscribe, pesStore.get, pesStore.get);
 export const useTerritorioMap = () => useSyncExternalStore(terMapStore.subscribe, terMapStore.get, terMapStore.get);
