@@ -397,7 +397,8 @@ insert into REN_COM_NIVEIS values
 
 
 -- The contracts the REN companies published on BASE, the public contracts portal, celebrated since 2024 (IMPIC open data,
--- 6 December 2026, and the BASE export for the one published on 7 December). The price is the original contract price;
+-- 6 December 2026, and BASE's search for the one published on 7 December); REN_LOAD_BASE adds the newer ones every night. The
+-- price is the original contract price;
 -- BASE publishes no end date for REN's contracts, so the pages compute one: celebration plus the execution period.
 create or replace table REN_COM_CONTRATOS (ID string, URL string, EMPRESA string, ADJUDICANTE string, ADJUDICATARIOS string, OBJETO string,
   PROCEDIMENTO string, TIPO_CONTRATO string, PRECO_EUR float, DATA_CELEBRACAO date, DATA_PUBLICACAO date, PRAZO_DIAS int);
@@ -582,7 +583,7 @@ Disjuntores de 400, 220, 150 e 60kV', 'Concurso limitado por prévia qualificaç
   ('16003677', 'https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=16003677', 'REN Rede Elétrica', 'REN - Rede Eléctrica Nacional, SA', 'Cota 88/86 Unipessoal, Lda; André Donas Boto Unipessoal Lda', 'PC-2026-000196 - Prestação de serviços de Arqueologia – RNT e RNTG - Lote 2', 'Concurso público', 'Aquisição de serviços', 648415.0, '2026-10-16', '2026-11-26', 1096),
   ('15981342', 'https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=15981342', 'REN Serviços', 'REN - Serviços, SA', 'ORACLE PORTUGAL - SISTEMAS DE INFORMACAO, LDA.', 'PC-2026-000136 - Manutenção licenciamento Oracle REN Eléctrica, Gasodutos e Portgás (2 anos)', 'Ajuste Direto Regime Geral', 'Aquisição de serviços', 782865.18, '2026-10-21', '2026-11-20', 731),
   ('15984810', 'https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=15984810', 'REN Serviços', 'REN - Serviços, SA', 'ORACLE PORTUGAL - SISTEMAS DE INFORMACAO, LDA.', 'PC-2026-000312 - Aquisição e Manutenção de Licenciamento Oracle REN Eléctrica e Gasodutos', 'Ajuste Direto Regime Geral', 'Aquisição de serviços', 648826.54, '2026-10-21', '2026-11-23', 640),
-  ('BASE-2026-12-07-4999604', 'https://www.base.gov.pt/Base4/pt/resultados/?type=csv_contratos&adjudicante=507866673&desdedatacontrato=2024-01-01&atedatacontrato=2026-12-31&sort=-publicationDate', 'REN Rede Elétrica', 'REN - REDE ELÉCTRICA NACIONAL, S.A.', 'IBERDROLA GENERACIÓN S.A.U. – SUCURSAL EM PORTUGAL,', 'PC-2026-000552 - Prestação de Serviço de Arranque Autónomo', 'Concurso público', 'Aquisição de serviços', 4999604.48, '2026-12-04', '2026-12-07', 1826);
+  ('16084184', 'https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=16084184', 'REN Rede Elétrica', 'REN - REDE ELÉCTRICA NACIONAL, S.A.', 'IBERDROLA GENERACIÓN S.A.U. – SUCURSAL EM PORTUGAL,', 'PC-2026-000552 - Prestação de Serviço de Arranque Autónomo', 'Concurso público', 'Aquisição de serviços', 4999604.48, '2026-12-04', '2026-12-07', 1826);
 
 -- ---------- Regulação: ERSE's allowed revenues and tariffs for REN's activities (electricity 2026, gas year 2025-2026) ----------
 create or replace table REN_REG_PROVEITOS (ORD int, SETOR string, ATIVIDADE string, EMPRESA string, ANTERIOR float, ATUAL float, PERIODO_ANTERIOR string,
@@ -650,6 +651,11 @@ insert into REN_GO_FLUXOS values
   (10, 'Emissão pelo mês de produção', 2026, 29855265);
 
 create or replace table REN_GO_TECNOLOGIAS (ORD number, TECNOLOGIA varchar, ANO number, GO number);
+
+-- The edition of the EEGO's workbook the two tables come from; REN_LOAD_EEGO replaces the three of them with the latest
+-- edition every night, and keeps this one if the EEGO site does not answer.
+create or replace table REN_GO_EDICAO (ANO int, MES int, MES_NOME string, DESCRICAO string, ATUALIZADO date, FICHEIRO string);
+insert into REN_GO_EDICAO values (2026, 11, 'novembro', 'Estatística Mensal - Novembro 2026', '2026-12-02', '11 - novembro.xlsx');
 insert into REN_GO_TECNOLOGIAS values
   (1, 'Solar', 2024, 4161150),
   (1, 'Solar', 2025, 5534256),
@@ -1557,12 +1563,8 @@ checks as (
   union all select 'Proveitos a recuperar com as tarifa de UGS da REN em 2026, variação recalculada (% x10)', 10 * (select V from v where ID = 'REG_EE_UGS_REC_VAR_2026'),
     (select round(1000 * (a.V / b.V - 1)) from v a, v b where a.ID = 'REG_EE_UGS_ORT_REC_2026' and b.ID = 'REG_EE_UGS_ORT_REC_2025'), 0, 'Tarifas'
   -- Garantias de Origem · the EEGO workbook against itself and against the ENSE's audit (Tabela 1, millions of GO)
-  union all select 'GO emitidas em 2025: as cinco tecnologias face ao total (GO)', (select V from v where ID = 'GO_EEGO_2025_EMISSAO_TRANSACAO'),
-    (select sum(GO) from REN_GO_TECNOLOGIAS where ANO = 2025), 0, 'Emissão'
-  union all select 'GO emitidas em 2024: as cinco tecnologias face ao total (GO)', (select V from v where ID = 'GO_EEGO_2024_EMISSAO_TRANSACAO'),
-    (select sum(GO) from REN_GO_TECNOLOGIAS where ANO = 2024), 0, 'Emissão'
-  union all select 'GO emitidas de janeiro a novembro de 2026: as cinco tecnologias face ao total (GO)', (select V from v where ID = 'GO_EEGO_2026_EMISSAO_TRANSACAO'),
-    (select sum(GO) from REN_GO_TECNOLOGIAS where ANO = 2026), 0, 'Emissão'
+  union all select 'GO emitidas em ' || t.ANO || ': as cinco tecnologias face ao total (GO)', p.V, t.S, 0, 'Emissão'
+    from (select ANO, sum(GO) S from REN_GO_TECNOLOGIAS group by ANO) t left join v p on p.ID = 'GO_EEGO_' || t.ANO || '_EMISSAO_TRANSACAO'
   union all select 'GO exportadas em 2025: a estatística da EEGO face ao relatório da ENSE (milhões x10)', 10 * (select V from v where ID = 'GO_ENSE_2025_EXPORTACAO'),
     (select round(GO / 1e5) from REN_GO_FLUXOS where FLUXO = 'Exportação' and ANO = 2025), 1, 'Transferências'
   union all select 'GO importadas em 2025: a estatística da EEGO face ao relatório da ENSE (milhões x10)', 10 * (select V from v where ID = 'GO_ENSE_2025_IMPORTACAO'),
@@ -1588,5 +1590,271 @@ select CHECK_NAME, EXPECTED, ACTUAL, TOL, PAGINA,
        when PAGINA in ('Proveitos permitidos', 'Tarifas') then 'regulacao'
        when PAGINA in ('Emissão', 'Transferências', 'Cancelamentos') then 'garantias-origem' end AREA,
   abs(ACTUAL - EXPECTED) <= TOL PASS from checks;
+
+-- ---------- Nightly loads: the newest EEGO workbook and the newest BASE contracts ----------
+-- Each keeps what the statements above loaded when its site does not answer, and says so in its return value.
+
+-- The EEGO publishes its monthly statistics as an Excel file served by its OutSystems site: the module and API versions are
+-- read from the site's own scripts, so a redeploy of the site does not break the call. The flows and the technologies are
+-- the annual-total columns of each year's sheet, summed over the labelled rows, exactly as the statements above were built.
+create or replace procedure REN_LOAD_EEGO()
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests', 'openpyxl')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Loads the latest monthly statistics of guarantees of origin from eego.ren.pt into REN_GO_FLUXOS, REN_GO_TECNOLOGIAS and the GO_EEGO_ facts'
+as
+$$
+import base64
+import datetime as dt
+import json
+import re
+
+import requests
+import io
+from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter as L
+
+FLOWS = [
+    (('transacao', 'Emissão', None), 1, 'Emissão', 'EMISSAO_TRANSACAO', 'GO emitidas (por data de emissão/transação)', 'Ano de Transação | Emissão'),
+    (('transacao', 'Importação', None), 2, 'Importação', 'IMPORTACAO', 'GO importadas de outros registos europeus via AIB Hub (por data de transação)', 'Ano de Transação | Importação'),
+    (('transacao', 'Exportação', None), 3, 'Exportação', 'EXPORTACAO', 'GO exportadas para outros registos europeus via AIB Hub (por data de transação)', 'Ano de Transação | Exportação'),
+    (('transacao', 'Transferência', 'DGEG'), 4, 'Transferência para a DGEG', 'TRANSFERENCIA_DGEG', 'GO transferidas para a conta da DGEG (por data de transação)', 'Ano de Transação | Transferência | DGEG'),
+    (('transacao', 'Transferência', 'CUR'), 5, 'Transferência para o CUR', 'TRANSFERENCIA_CUR', 'GO transferidas para o Comercializador de Último Recurso (CUR) (por data de transação)', 'Ano de Transação | Transferência | CUR'),
+    (('transacao', 'Transferência', 'Outros'), 6, 'Transferência entre outras contas', 'TRANSFERENCIA_OUTROS', 'GO transferidas entre outras contas (por data de transação)', 'Ano de Transação | Transferência | Outros'),
+    (('transacao', 'Cancelamento', 'CUR'), 7, 'Cancelamento pelo CUR', 'CANCELAMENTO_CUR', 'GO canceladas pelo CUR (por data de transação)', 'Ano de Transação | Cancelamento | CUR'),
+    (('transacao', 'Cancelamento', 'Outros'), 8, 'Cancelamento por outros titulares', 'CANCELAMENTO_OUTROS', 'GO canceladas por outros titulares (por data de transação)', 'Ano de Transação | Cancelamento | Outros'),
+    (('transacao', 'Expiradas', None), 9, 'Expiradas', 'EXPIRADAS', 'GO expiradas (por data de transação)', 'Ano de Transação | Expiradas'),
+    (('producao', 'Emissão', None), 10, 'Emissão pelo mês de produção', 'EMISSAO_PRODUCAO', 'GO emitidas relativas à eletricidade produzida no ano (por mês de produção)', 'Ano de Produção | Emissão'),
+]
+TECHS = [('Solar', 1, 'SOLAR'), ('Eólica', 2, 'EOLICA'), ('Hídrica', 3, 'HIDRICA'), ('Biomassa, biogás e outras renováveis', 4, 'BIOMASSA_BIOGAS_OUTRAS'), ('Cogeração fóssil', 5, 'COGERACAO_FOSSIL')]
+MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+def group(car, cls, tech):
+    t = str(tech)
+    if car == 'Gas': return 'Gás renovável'
+    if cls == 'Fossil': return 'Cogeração fóssil'
+    if cls == 'Nuclear': return 'Nuclear'
+    if t.startswith('T01'): return 'Solar'
+    if t.startswith('T02'): return 'Eólica'
+    if t.startswith('T03'): return 'Hídrica'
+    if t.startswith('T04'): return 'Marinha'
+    return 'Biomassa, biogás e outras renováveis'
+
+def labels(ws):
+    """The labelled data rows of a year sheet: row -> (carrier, class, technology, fuel), merged cells and blanks filled down."""
+    g = {}
+    for mr in ws.merged_cells.ranges:
+        v = ws.cell(mr.min_row, mr.min_col).value
+        for r in range(mr.min_row, mr.max_row + 1):
+            for c in range(mr.min_col, mr.max_col + 1):
+                g[(r, c)] = v
+    def val(r, c):
+        v = ws.cell(r, c).value
+        return g.get((r, c)) if v is None else v
+    c0 = None
+    for c in range(1, ws.max_column + 1):
+        v = val(16, c)
+        if isinstance(v, dt.datetime) or (isinstance(v, str) and re.match(r'^\d{2}/\d{4}$', v.strip())):
+            c0 = c; break
+    labcols = list(range(1, c0))
+    carrier = any(str(val(r, 1) or '').strip() in ('Eletricity', 'Gas') for r in range(21, ws.max_row + 1))
+    info, car, cls, tech = {}, None, None, None
+    for r in range(21, ws.max_row + 1):
+        labs = [(str(val(r, c)).strip() if val(r, c) is not None else None) for c in labcols]
+        if carrier:
+            ca, cl, te, f2, f3 = (labs + [None] * 6)[:5]
+        else:
+            ca = None; cl, te, f2, f3 = (labs + [None] * 5)[:4]
+        if te is None and f3 is None: continue
+        if not any(isinstance(ws.cell(r, c).value, (int, float)) for c in range(c0, ws.max_column + 1)): continue
+        car = ca or car or ('Gas' if (te or '').startswith('G') else 'Eletricity'); cls = cl or cls; tech = te or tech
+        info[r] = (car, cls, tech, f3)
+    return info
+
+def total_cols(ws):
+    """(view, operation, holder) -> column letter of the year's total block."""
+    start = None
+    for c in range(1, ws.max_column + 1):
+        v = ws.cell(16, c).value
+        if isinstance(v, str) and v.startswith('Total'): start = c
+    m, view, op = {}, None, None
+    for c in range(start, ws.max_column + 1):
+        if ws.cell(18, c).value: view = 'producao' if 'Produ' in ws.cell(18, c).value else 'transacao'
+        if ws.cell(19, c).value: op = ws.cell(19, c).value.replace('*', '').strip()
+        m[(view, op, ws.cell(20, c).value)] = L(c)
+    return m
+
+def parse(xlsx_bytes, first_year=2024):
+    wb = load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+    flows, techs, facts = [], [], []
+    for ws in wb.worksheets:
+        m = re.match(r'.\)InfoGOs (\d{4})$', ws.title)
+        if not m or int(m.group(1)) < first_year: continue
+        y = int(m.group(1)); info = labels(ws); tc = total_cols(ws)
+        for key, ordn, label, suffix, desc, hdr in FLOWS:
+            col = tc[key]; cells, tot = [], 0
+            for r in sorted(info):
+                v = ws[f'{col}{r}'].value
+                if isinstance(v, (int, float)) and v != 0:
+                    cells.append(f'{col}{r}={int(v)}'); tot += v
+            flows.append((ordn, label, y, int(tot)))
+            facts.append((f'GO_EEGO_{y}_{suffix}', desc, y, int(tot), f'{ws.title} | {hdr} | ' + '; '.join(cells) + ' (restantes linhas a 0 ou vazias)'))
+        col = tc[('transacao', 'Emissão', None)]
+        by = {}
+        for r, (car, cls, tech, f3) in sorted(info.items()):
+            v = ws[f'{col}{r}'].value
+            if isinstance(v, (int, float)): by.setdefault(group(car, cls, tech), []).append((r, v, tech, f3))
+        for label, ordn, gid in TECHS:
+            items = by.get(label, [])
+            tot = int(sum(v for _, v, _, _ in items))
+            techs.append((ordn, label, y, tot))
+            if tot:
+                cells = '; '.join(f'{col}{r}={int(v)} [{tech} / {f3}]' for r, v, tech, f3 in items if v)
+                facts.append((f'GO_EEGO_{y}_EMISSAO_TRANSACAO_{gid}', f'GO emitidas (por data de emissão/transação) - {label}', y, tot, f'{ws.title} | Ano de Transação | Emissão | {cells}'))
+        extra = {k: sum(v for _, v, _, _ in it) for k, it in by.items() if k not in [t[0] for t in TECHS]}
+        if any(extra.values()): techs.append((9, 'Outras', y, int(sum(extra.values()))))
+    return flows, techs, facts
+
+SITE = 'https://eego.ren.pt'
+HEAD = {'Content-Type': 'application/json; charset=UTF-8', 'X-CSRFToken': 'T6C+9iB49TLra4jEsMeSckDMNhQ=', 'User-Agent': 'Mozilla/5.0'}
+
+
+def fetch():
+    s = requests.Session()
+    mi = s.get(f'{SITE}/EEGO/moduleservices/moduleinfo', timeout=60).json()['manifest']
+    def api(script, action):
+        path = next(k for k in mi['urlVersions'] if k.endswith('/' + script))
+        js = s.get(SITE + path + mi['urlVersions'][path], timeout=60).text
+        return re.search(re.escape(action) + r'", "([^"]+)"', js).group(1)
+    lst_action = 'screenservices/EEGO/Statistics/Statistics/ScreenDataSetGetStatistics_PT'
+    file_action = 'screenservices/EEGO/MainFlow/ImageBlock/ActionFileShare_Get'
+    body = {'versionInfo': {'moduleVersion': mi['versionToken'], 'apiVersion': api('EEGO.Statistics.Statistics.mvc.js', lst_action)},
+            'viewName': 'Statistics.Statistics', 'screenData': {'variables': {}}, 'inputParameters': {'StartIndex': 0, 'MaxRecords': 50}}
+    items = s.post(f'{SITE}/EEGO/{lst_action}', data=json.dumps(body), headers=HEAD, timeout=60).json()['data']['List']['List']
+    item = next(x for x in items if x['Statistics']['Name'] == 'Estatística Mensal')
+    body = {'versionInfo': {'moduleVersion': mi['versionToken'], 'apiVersion': api('EEGO.MainFlow.ImageBlock.mvc.js', file_action)},
+            'viewName': 'Statistics.Statistics', 'inputParameters': {'Guid': item['AttachmentNEW_PT']['Guid']}}
+    raw = base64.b64decode(s.post(f'{SITE}/EEGO/{file_action}', data=json.dumps(body), headers=HEAD, timeout=120).json()['data']['File'])
+    return item, raw
+
+
+def run(session):
+    try:
+        item, raw = fetch()
+        flows, techs, facts = parse(raw)
+    except Exception as e:
+        return f'kept the loaded edition: {type(e).__name__}: {e}'[:400]
+    desc = item['Statistics']['Description']
+    m = re.search(r'(\w+)\s+(\d{4})$', desc)
+    mes = [x.lower() for x in MESES].index(m.group(1).lower()) + 1
+    ano = int(m.group(2))
+    if not flows or not any(f[2] == ano for f in flows):
+        return f'kept the loaded edition: {desc} has no sheet for {ano}'
+    upd = item['Statistics']['UpdatedOn'][:10]
+    q = lambda x: "'" + str(x).replace("'", "''") + "'"
+    session.sql('delete from REN_INSIGHTS.CORE.REN_GO_FLUXOS').collect()
+    session.sql('insert into REN_INSIGHTS.CORE.REN_GO_FLUXOS values ' + ', '.join(f'({o}, {q(lab)}, {y}, {v})' for o, lab, y, v in flows)).collect()
+    session.sql('delete from REN_INSIGHTS.CORE.REN_GO_TECNOLOGIAS').collect()
+    session.sql('insert into REN_INSIGHTS.CORE.REN_GO_TECNOLOGIAS values ' + ', '.join(f'({o}, {q(lab)}, {y}, {v})' for o, lab, y, v in techs)).collect()
+    session.sql('delete from REN_INSIGHTS.CORE.REN_GO_EDICAO').collect()
+    session.sql(f"insert into REN_INSIGHTS.CORE.REN_GO_EDICAO values ({ano}, {mes}, {q(MESES[mes - 1])}, {q(desc)}, '{upd}', {q(item['AttachmentNEW_PT']['FileName'])})").collect()
+    edition = f'Estatística mensal da EEGO, {MESES[mes - 1]} de {ano}: '
+    session.sql("delete from REN_INSIGHTS.CORE.REN_EMP_PUBLISHED_FACTS where ID like 'GO\\\\_EEGO\\\\_%' escape '\\\\'").collect()
+    rows = []
+    for fid, desc_f, y, v, quote in facts:
+        part = f'{y} (de janeiro a {MESES[mes - 1]})' if y == ano and mes < 12 else str(y)
+        rows.append(f"({q(fid)}, 'garantias-origem', {q(desc_f + ', ' + part + '; soma das linhas de tecnologia/combustível da folha (1 GO = 1 MWh)')}, {v}, 'GO', "
+                    f"{q(edition + quote[:420])}, 'https://eego.ren.pt/EEGO/Statistics')")
+    session.sql('insert into REN_INSIGHTS.CORE.REN_EMP_PUBLISHED_FACTS values ' + ', '.join(rows)).collect()
+    return f'{desc}: {len(flows)} flow rows, {len(techs)} technology rows, {len(facts)} facts'
+$$;
+
+-- BASE, the public contracts portal: each REN company's contracts celebrated since 2024 from BASE's search, and the details
+-- (type of contract, execution period, suppliers) of each one not yet in REN_COM_CONTRATOS.
+create or replace procedure REN_LOAD_BASE()
+returns string
+language python
+runtime_version = '3.11'
+packages = ('snowflake-snowpark-python', 'requests')
+handler = 'run'
+external_access_integrations = (REN_DATAHUB_EAI)
+comment = 'Adds to REN_COM_CONTRATOS the contracts the REN companies published on BASE since the last load'
+as
+$$
+import json
+import re
+import time
+from urllib.parse import urlencode
+
+import requests
+
+URL = 'https://www.base.gov.pt/Base4/pt/resultados/'
+HEAD = {'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'User-Agent': 'Mozilla/5.0'}
+COMPANIES = {'507866673': 'REN Rede Elétrica', '508195390': 'REN Serviços', '507725689': 'REN Gasodutos', '504346261': 'REN Atlântico',
+             '507725441': 'REN Armazenagem', '501991476': 'REN Portgás', '515131083': 'REN PRO'}
+BUDGET = 600
+
+
+def post(s, data):
+    for version in ('133.0', '0.0'):
+        r = s.post(URL, data=urlencode({**data, 'version': version}), headers=HEAD, timeout=90)
+        if r.text.strip():
+            return json.loads(r.text)
+    raise RuntimeError('BASE answered with an empty body')
+
+
+def ymd(d):
+    return '-'.join(reversed(d.split('-')))
+
+
+def euros(p):
+    return float(p.replace('€', '').replace('.', '').replace(',', '.').strip())
+
+
+def run(session):
+    t0 = time.time()
+    known = {r[0] for r in session.sql('select ID from REN_INSIGHTS.CORE.REN_COM_CONTRATOS').collect()}
+    s = requests.Session()
+    new, failed, seen = [], [], 0
+    for nif, empresa in COMPANIES.items():
+        if time.time() - t0 > BUDGET:
+            break
+        try:
+            q = urlencode({'adjudicanteid': '', 'adjudicante': nif, 'desdedatacontrato': '2024-01-01', 'atedatacontrato': '2099-12-31'})
+            page, items = 0, []
+            while True:
+                res = post(s, {'type': 'search_contratos', 'query': q, 'sort': '-publicationDate', 'page': page, 'size': 25})
+                items += res.get('items', [])
+                if not res.get('items') or len(items) >= res.get('total', 0) or page > 40:
+                    break
+                page += 1
+            seen += len(items)
+            for it in items:
+                cid = str(it['id'])
+                if cid in known or time.time() - t0 > BUDGET:
+                    continue
+                d = post(s, {'type': 'detail_contratos', 'id': cid})
+                prazo = re.match(r'(\d+)', d.get('executionDeadline') or '')
+                if not prazo:
+                    continue
+                new.append((cid, empresa, d['contracting'][0]['description'], '; '.join(x['description'].strip() for x in d.get('contracted') or []),
+                            d['objectBriefDescription'].strip(), d['contractingProcedureType'], d.get('contractTypes') or '',
+                            euros(d['initialContractualPrice']), ymd(d['signingDate']), ymd(d['publicationDate']), int(prazo.group(1))))
+                known.add(cid)
+        except Exception as e:
+            failed.append(f'{empresa}: {type(e).__name__}')
+    if new:
+        q = lambda x: "'" + str(x).replace("'", "''") + "'"
+        session.sql('insert into REN_INSIGHTS.CORE.REN_COM_CONTRATOS values ' + ', '.join(
+            f"({q(c)}, {q('https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=' + c)}, {q(e)}, {q(a)}, {q(sup)}, {q(o)}, {q(p)}, {q(t)}, {v}, '{dc}', '{dp}', {pz})"
+            for c, e, a, sup, o, p, t, v, dc, dp, pz in new)).collect()
+    return f'{seen} contracts on BASE, {len(new)} new' + (f'; not read: {", ".join(failed)}' if failed else '')
+$$;
+
+call REN_LOAD_EEGO();
+call REN_LOAD_BASE();
 
 select AREA, count(*) CHECKS, count_if(PASS) PASSING, listagg(iff(PASS, null, CHECK_NAME), ' | ') FAILING from REN_EMP_CHECKS group by AREA order by AREA;

@@ -16,15 +16,17 @@ create warehouse if not exists REN_WH
 -- Egress only to the public sources the pipeline reads: REN's Data Hub (its API and the site's CSV exports),
 -- Open-Meteo, the ENTSOG Transparency Platform, MIBGAS's yearly market files, and the open geodata of the Território
 -- pages (OpenStreetMap through Overpass, DGT's OGC API and ICNF's burnt areas).
+-- Also the EEGO's monthly statistics of guarantees of origin (eego.ren.pt) and BASE, the public contracts portal.
 create or replace network rule REN_INSIGHTS.RAW.REN_DATAHUB_NETRULE
   mode = egress type = host_port
   value_list = ('servicebus.ren.pt', 'datahub.ren.pt', 'archive-api.open-meteo.com', 'api.open-meteo.com',
-                'transparency.entsog.eu', 'www.mibgas.es', 'overpass-api.de', 'ogcapi.dgterritorio.gov.pt', 'si.icnf.pt');
+                'transparency.entsog.eu', 'www.mibgas.es', 'overpass-api.de', 'ogcapi.dgterritorio.gov.pt', 'si.icnf.pt',
+                'eego.ren.pt', 'www.base.gov.pt');
 
 create or replace external access integration REN_DATAHUB_EAI
   allowed_network_rules = (REN_INSIGHTS.RAW.REN_DATAHUB_NETRULE)
   enabled = true
-  comment = 'REN Insights: REN Data Hub, Open-Meteo, ENTSOG, MIBGAS, OpenStreetMap, DGT and ICNF (public, no keys)';
+  comment = 'REN Insights: REN Data Hub, Open-Meteo, ENTSOG, MIBGAS, OpenStreetMap, DGT, ICNF, the EEGO and BASE (public, no keys)';
 
 create table if not exists REN_INSIGHTS.RAW.REN_DATAHUB (
   ENDPOINT string comment 'Data Hub path, e.g. electricity/ElectricityConsumptionSupplyDaily',

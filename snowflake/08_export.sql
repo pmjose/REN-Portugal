@@ -672,7 +672,7 @@ select 'compras', object_construct_keep_null(
       'qualificacoes', QUALIFICACOES, 'qualificados', QUALIFICADOS, 'url', URL)) within group (order by ANO) from CORE.REN_COM_ANOS),
   'niveis', (select array_agg(object_construct_keep_null('nivel', NIVEL, 'pct', PCT, 'perfil', PERFIL, 'url', URL)) within group (order by NIVEL) from CORE.REN_COM_NIVEIS),
   'hoje', to_varchar(current_date(), 'YYYY-MM-DD'),
-  'contratos', (select array_agg(object_construct_keep_null('id', ID, 'url', URL, 'empresa', EMPRESA,
+  'contratos', (select array_agg(object_construct_keep_null('id', ID, 'url', URL, 'empresa', EMPRESA, 'adjudicatarios', ADJUDICATARIOS, 'objeto', OBJETO,
       'procedimento', PROCEDIMENTO, 'tipo_contrato', TIPO_CONTRATO, 'preco_eur', PRECO_EUR, 'data_celebracao', to_varchar(DATA_CELEBRACAO, 'YYYY-MM-DD'),
       'prazo_dias', PRAZO_DIAS, 'fim_calculado', to_varchar(dateadd(day, PRAZO_DIAS, DATA_CELEBRACAO), 'YYYY-MM-DD')))
       within group (order by DATA_CELEBRACAO desc, ID) from CORE.REN_COM_CONTRATOS),
@@ -708,6 +708,8 @@ union all
 -- ENSE's audit of the EEGO, the AIB's residual mix and the Relatório Integrado 2025.
 select 'garantias-origem', object_construct_keep_null(
   'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'garantias-origem'),
+  'edicao', (select object_construct_keep_null('ano', ANO, 'mes', MES, 'mes_nome', MES_NOME, 'descricao', DESCRICAO, 'atualizado', to_varchar(ATUALIZADO, 'YYYY-MM-DD'))
+      from CORE.REN_GO_EDICAO),
   'fluxos', (select array_agg(object_construct_keep_null('fluxo', FLUXO, 'ano', ANO, 'go', GO)) within group (order by ORD, ANO) from CORE.REN_GO_FLUXOS),
   'tecnologias', (select array_agg(object_construct_keep_null('tecnologia', TECNOLOGIA, 'ano', ANO, 'go', GO)) within group (order by ORD, ANO) from CORE.REN_GO_TECNOLOGIAS),
   'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))

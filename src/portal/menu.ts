@@ -211,8 +211,8 @@ export const groups: Group[] = [
         text: 'Serviços de telecomunicações para utilities e operadores, sobre a infraestrutura da REN.',
         tabs: [
           { id: 'rede', label: 'Rede e serviços', text: 'A fibra ótica das redes de energia, os centros de dados e as receitas de 2025 por mercado e por serviço.' },
-          { id: 'clientes', label: 'Clientes e contratos', text: 'Os contratos e os serviços ativos de cada cliente.' },
-          { id: 'disponibilidade', label: 'Disponibilidade', text: 'A disponibilidade dos serviços e o cumprimento dos níveis acordados.' },
+          { id: 'clientes', label: 'Clientes e contratos', text: 'Exemplo ilustrativo: os clientes por segmento, os contratos por serviço e os que renovam primeiro.' },
+          { id: 'disponibilidade', label: 'Disponibilidade', text: 'Exemplo ilustrativo: a disponibilidade de cada serviço face ao nível acordado e os incidentes.' },
         ],
       },
       {

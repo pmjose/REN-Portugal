@@ -97,10 +97,10 @@ create or replace task REN_REFRESH_ATIVOS
   after REN_REFRESH_CORE
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/13_ativos.sql;
 
--- Negócios and Empresa: Internacional, Finanças, Sustentabilidade and Pessoas e segurança from REN's publications.
+-- Negócios and Empresa: the pages built from REN's publications, plus the nightly loads of the EEGO's statistics and BASE's contracts.
 create or replace task REN_REFRESH_EMPRESA
-  warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 900000
-  comment = 'REN Insights: Internacional and Empresa from the Relatórios Integrados and results reports, with checks'
+  warehouse = REN_WH timezone = 'Europe/Lisbon' user_task_timeout_ms = 1800000
+  comment = 'REN Insights: Internacional and Empresa from the Relatórios Integrados and results reports, with checks, and the newest EEGO statistics and BASE contracts'
   after REN_REFRESH_CORE
 as execute immediate from @REN_INSIGHTS.AI.REN_REPO/branches/main/snowflake/14_empresa.sql;
 

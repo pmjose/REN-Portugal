@@ -38,8 +38,9 @@ sits in REN's internal systems.
 **Visão geral**, the whole **Eletricidade**, **Gás** and **Ativos e território** sections, **Negócios · Internacional** and
 **Garantias de Origem**, *Rede e serviços* of **Telecomunicações**, and **Empresa · Finanças**, **Sustentabilidade**, **Pessoas
 e segurança**, **Compras e fornecedores** and **Regulação** run on real data (below). The two other Telecomunicações views
-(RENTELECOM's clients and the availability of its services) are marked *Em preparação* and show the layout they will take,
-with no figures: their data sits in REN's internal systems, and REN publishes none of it.
+(RENTELECOM's clients and the availability of its services) show an **illustrative example**, marked as such on the page:
+their data sits in REN's internal systems and REN publishes none of it, so every number and client there is invented. The
+example lives only in the portal (`views/telecom/exemplo.ts`): it never reaches Snowflake, the readings or the agent.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -370,15 +371,25 @@ Ten more views (`14_empresa.sql`), from REN's own publications and the official 
 - **Regulação** (*Proveitos permitidos*, *Tarifas*): ERSE's allowed revenues for each REN activity (electricity 2026, gas year
   2025-2026) and the changes in the tariffs of REN's infrastructures and in the access tariffs.
 
-- **Compras e fornecedores · Contratos**: the 175 contracts that seven REN companies published on BASE, the public contracts
-  portal, celebrated from January 2024 to December 2026 (IMPIC's open data, checked row by row against BASE's own export),
+- **Compras e fornecedores · Contratos**: the contracts that seven REN companies published on BASE, the public contracts
+  portal, celebrated since January 2024 (175 to 4 December 2026) (IMPIC's open data, checked row by row against BASE's own export),
   by company and procedure, with the ones that end first. BASE publishes no end date for REN's contracts, so the end is the
   celebration date plus the execution period, our calculation; the value is the original contract price. The page links each
-  contract to BASE rather than printing its object and supplier, as the portal names no technology vendors.
+  contract to BASE. Its object and supplier are printed as BASE publishes them: they may name a technology vendor, which the
+  portal otherwise never does, so the QA's vendor sweep skips those cells (marked `data-verbatim`) and nothing else.
 - **Regulação · Reporte à ERSE**: the 20 main recurring obligations of REN's regulated companies to report to ERSE (and to
   DGEG for the network plans), each with the deadline as the regulation or decree-law writes it and its page, the next
   deadline (our calculation) and what is published about the last delivery: a dated delivery or proposal for 5, ERSE using
   or analysing the information, or REN publishing it, for 9, and nothing public for 6, which does not mean they were missed.
+
+Two of these sources are reloaded every night, at the end of `14_empresa.sql` (which first loads the snapshot the pages were
+built on, so a site that does not answer leaves the pages as they were):
+
+- `REN_LOAD_EEGO()` fetches the latest monthly workbook from eego.ren.pt (an OutSystems site whose module and API versions it
+  reads from the site's own scripts) and rebuilds the flows, the technologies, the edition (`REN_GO_EDICAO`) and the `GO_EEGO_`
+  facts. The Garantias de Origem pages, their facts, readings and questions follow the edition: the edition's year and the
+  two before it, the latest running to the last month covered.
+- `REN_LOAD_BASE()` reads each REN company's contracts from BASE's search and adds the details of any it does not have yet.
 
 `REN_EMP_CHECKS` adds 23 checks: the technologies against the issuance of each year, the workbook's exports, imports and
 transfers against the ENSE's audit, the markets and supplier levels against 100%, the electricity activities against REN's

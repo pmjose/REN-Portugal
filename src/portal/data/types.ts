@@ -432,8 +432,8 @@ export type Compras = ReportArea & {
   /** The export date: the contracts in force and ending soon are counted from it. */
   hoje: string;
   /** Contracts on BASE since 2024, original price in euros; the end is the celebration date plus the execution period (our calculation).
-   *  Without the object and the suppliers, which BASE links to: the portal names no technology vendors. */
-  contratos: { id: string; url: string; empresa: string; procedimento: string; tipo_contrato: string;
+   *  The object and the suppliers are BASE's own words, so they may name technology vendors (data-verbatim cells, which QA allows). */
+  contratos: { id: string; url: string; empresa: string; adjudicatarios: string; objeto: string; procedimento: string; tipo_contrato: string;
     preco_eur: number; data_celebracao: string; prazo_dias: number; fim_calculado: string }[];
 };
 export type Regulacao = ReportArea & {
@@ -450,7 +450,9 @@ export type Regulacao = ReportArea & {
 };
 export type GarantiasOrigem = ReportArea & {
   paginas: Record<'emissao' | 'transferencias' | 'cancelamentos', Page>;
-  /** Each flow of guarantees of origin by year, in GO (1 GO = 1 MWh), from the EEGO's monthly statistics; 2026 runs to November. */
+  /** The edition of the EEGO's monthly statistics the flows come from: its year and the last month it covers. */
+  edicao: { ano: number; mes: number; mes_nome: string; descricao: string; atualizado: string };
+  /** Each flow of guarantees of origin by year, in GO (1 GO = 1 MWh), from the EEGO's monthly statistics; the edition's year runs to its month. */
   fluxos: { fluxo: string; ano: number; go: number }[];
   tecnologias: { tecnologia: string; ano: number; go: number }[];
 };

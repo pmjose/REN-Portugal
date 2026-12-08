@@ -70,15 +70,16 @@ export default function Contratos() {
           <GroupedChart data={byProcedure} series={YEARS} unit="contratos" digits={0} />
         </ChartCard>
 
-        <ChartCard wide title="Os próximos contratos a terminar" sub="O fim é a data de celebração mais o prazo de execução publicado (cálculo nosso); o objeto e o adjudicatário de cada contrato estão no BASE, na ligação de cada linha">
+        <ChartCard wide title="Os próximos contratos a terminar" sub="O objeto e o adjudicatário como o BASE os publica; o fim é a data de celebração mais o prazo de execução publicado (cálculo nosso)">
           <div className="v-table-wrap">
             <table className="v-table v-contracts">
-              <thead><tr><th>Empresa</th><th>Tipo de contrato</th><th>Procedimento</th><th>Preço contratual</th><th>Celebração</th><th>Fim</th></tr></thead>
+              <thead><tr><th>Objeto</th><th>Empresa</th><th>Adjudicatário</th><th>Procedimento</th><th>Preço contratual</th><th>Celebração</th><th>Fim</th></tr></thead>
               <tbody>
                 {next.map(x => (
                   <tr key={x.id}>
-                    <td>{x.empresa} <SourceLink url={x.url} /></td>
-                    <td>{x.tipo_contrato}</td>
+                    <td data-verbatim>{x.objeto} <SourceLink url={x.url} /></td>
+                    <td>{x.empresa}</td>
+                    <td data-verbatim>{x.adjudicatarios}</td>
                     <td>{x.procedimento}</td>
                     <td>{num(x.preco_eur, 2)} €</td>
                     <td>{day(x.data_celebracao)}</td>

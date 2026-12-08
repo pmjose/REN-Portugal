@@ -15,7 +15,9 @@ d as (
     get(['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], month((select MES from p)) - 1)::string MES,
     year((select MES from p)) ANO, year((select MES from p)) - 1 ANO1,
     REN_MES_TEXTO((select MES from p)) MES_TEXTO, REN_MES_TEXTO(dateadd(year, -1, (select MES from p))) MES1_TEXTO
-)
+),
+-- The years of the Garantias de Origem questions follow the latest edition of the EEGO's statistics.
+g as (select ANO, iff(MES = 12, 'em ' || ANO, 'de janeiro a ' || MES_NOME || ' de ' || ANO) ATUAL from CORE.REN_GO_EDICAO)
 select ROUTE, ORD, CHART, QUESTION from (
   select 'inicio' ROUTE, 1 ORD, null::string CHART, 'Resume o estado do sistema elétrico' || iff(DIA = DIA_GAS, ' e do gás a ' || DIA, ' a ' || DIA || ' e do gás a ' || DIA_GAS) || ' em quatro números.' QUESTION from d
   union all select 'inicio', 2, null, 'Qual é o erro de previsão dos modelos Snowflake ML em uso e com quantos dias foram treinados?' from d
@@ -172,12 +174,12 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'regulacao/tarifas', 2, 'tarifas-acesso', 'Como variaram as tarifas de acesso às redes de eletricidade em 2026, por nível de tensão?' from d
   union all select 'regulacao/reporte', 1, 'reporte-meses', 'Quando têm as empresas do Grupo REN de enviar à ERSE as contas reguladas, os relatórios da qualidade de serviço e as propostas dos planos de rede?' from d
   union all select 'regulacao/reporte', 2, 'reporte-empresas', 'Que obrigações de informação à ERSE têm as empresas do Grupo REN, e de quais há entrega pública conhecida?' from d
-  union all select 'garantias-origem/emissao', 1, 'go-tecnologias', 'Quantas garantias de origem foram emitidas em Portugal por tecnologia em 2024, em 2025 e de janeiro a novembro de 2026?' from d
-  union all select 'garantias-origem/emissao', 2, 'go-emissao-producao', 'Quantas garantias de origem foram emitidas em 2024 e em 2025, pela data da emissão e pelo mês de produção?' from d
-  union all select 'garantias-origem/transferencias', 1, 'go-trocas', 'Quantas garantias de origem Portugal importou e exportou em 2024, em 2025 e de janeiro a novembro de 2026?' from d
-  union all select 'garantias-origem/transferencias', 2, 'go-transferencias', 'Quantas garantias de origem foram transferidas para a DGEG, para o CUR e entre outras contas em 2024, em 2025 e de janeiro a novembro de 2026?' from d
-  union all select 'garantias-origem/cancelamentos', 1, 'go-cancelamentos', 'Quantas garantias de origem foram canceladas pelo CUR e por outros titulares em 2024, em 2025 e de janeiro a novembro de 2026?' from d
-  union all select 'garantias-origem/cancelamentos', 2, 'go-expiradas', 'Quantas garantias de origem expiraram em 2024, em 2025 e de janeiro a novembro de 2026?' from d
+  union all select 'garantias-origem/emissao', 1, 'go-tecnologias', 'Quantas garantias de origem foram emitidas em Portugal por tecnologia em ' || (g.ANO - 2) || ', em ' || (g.ANO - 1) || ' e ' || g.ATUAL || '?' from d, g
+  union all select 'garantias-origem/emissao', 2, 'go-emissao-producao', 'Quantas garantias de origem foram emitidas em ' || (g.ANO - 2) || ' e em ' || (g.ANO - 1) || ', pela data da emissão e pelo mês de produção?' from d, g
+  union all select 'garantias-origem/transferencias', 1, 'go-trocas', 'Quantas garantias de origem Portugal importou e exportou em ' || (g.ANO - 2) || ', em ' || (g.ANO - 1) || ' e ' || g.ATUAL || '?' from d, g
+  union all select 'garantias-origem/transferencias', 2, 'go-transferencias', 'Quantas garantias de origem foram transferidas para a DGEG, para o CUR e entre outras contas em ' || (g.ANO - 2) || ', em ' || (g.ANO - 1) || ' e ' || g.ATUAL || '?' from d, g
+  union all select 'garantias-origem/cancelamentos', 1, 'go-cancelamentos', 'Quantas garantias de origem foram canceladas pelo CUR e por outros titulares em ' || (g.ANO - 2) || ', em ' || (g.ANO - 1) || ' e ' || g.ATUAL || '?' from d, g
+  union all select 'garantias-origem/cancelamentos', 2, 'go-expiradas', 'Quantas garantias de origem expiraram em ' || (g.ANO - 2) || ', em ' || (g.ANO - 1) || ' e ' || g.ATUAL || '?' from d, g
 );
 
 -- DATA_AGENT_RUN takes constant arguments, so each question runs as its own statement.

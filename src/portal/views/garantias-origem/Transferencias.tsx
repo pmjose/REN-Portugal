@@ -5,7 +5,7 @@ import { C } from '../../charts/scale';
 import { Legend } from '../../charts/kit';
 import { ChartCard, Kpi, ViewLoading } from '../kit';
 import { AreaFreshness, AreaProvenance, ChecksCard, CoworkButton, ReadingCard, SourceLink } from '../area-kit';
-import { GO_YEARS, mgo } from './go';
+import { goFlow, goYears, mgo } from './go';
 
 const TRADE = [{ key: 'imp', label: 'Importadas', color: C.importacao }, { key: 'exp', label: 'Exportadas', color: C.eolica }];
 const ACCOUNTS = [
@@ -20,7 +20,8 @@ export default function Transferencias() {
   const d = s.data;
   const page = d.paginas.transferencias;
   const pub = (id: string) => d.factos_publicados.find(x => x.id === id);
-  const exp = pub('GO_EEGO_2025_EXPORTACAO'), imp = pub('GO_EEGO_2025_IMPORTACAO'), esp = pub('GO_ENSE_2025_IMPORTACAO_ESPANHA'), dgeg = pub('GO_EEGO_2025_TRANSFERENCIA_DGEG');
+  const e = d.edicao, GO_YEARS = goYears(e), y1 = e.ano - 1, y2 = e.ano - 2;
+  const eego = d.fontes.find(x => x.id === 'EEGO_STAT')?.url ?? '', esp = pub('GO_ENSE_2025_IMPORTACAO_ESPANHA');
   const lei = pub('GO_ENSE_2025_LEILOES_NUMERO'), ri = pub('GO_RI25_LEILOES_NUMERO');
   const flow = (f: string, ano: number) => mgo(d.fluxos.find(x => x.fluxo === f && x.ano === ano)?.go);
   const trade = GO_YEARS.map(y => ({ label: y.label, imp: flow('Importação', y.ano), exp: flow('Exportação', y.ano) }));
@@ -33,22 +34,22 @@ export default function Transferencias() {
   return (
     <div className="v-view">
       <div className="v-toolbar">
-        <AreaFreshness meta={d.meta} published>As trocas de garantias de origem com outros países europeus e as transferências no registo nacional, de 2024 a novembro de 2026</AreaFreshness>
+        <AreaFreshness meta={d.meta} published>As trocas de garantias de origem com outros países europeus e as transferências no registo nacional, de {y2} a {e.mes === 12 ? e.ano : `${e.mes_nome} de ${e.ano}`}</AreaFreshness>
         <div className="v-toolbar-actions"><CoworkButton /></div>
       </div>
 
       <ReadingCard page={page} />
 
       <div className="v-kpis">
-        <Kpi label="Garantias de origem exportadas" scope="2025" value={num(exp?.valor)} unit="GO"
-          delta={{ text: `${num(pub('GO_EEGO_2024_EXPORTACAO')?.valor)} GO em 2024`, tone: 'neutral' }}
-          note={exp ? <>Estatística mensal da EEGO <SourceLink url={exp.url} /></> : undefined} />
-        <Kpi label="Garantias de origem importadas" scope="2025" value={num(imp?.valor)} unit="GO"
-          delta={{ text: `${num(esp?.valor, 1)} milhões de Espanha (${pct(pub('GO_ENSE_2025_IMPORTACAO_ESPANHA_PCT')?.valor, 1)}), segundo a ENSE`, tone: 'neutral' }}
-          note={imp && esp ? <>EEGO <SourceLink url={imp.url} /> · ENSE <SourceLink url={esp.url} /></> : undefined} />
-        <Kpi label="Transferidas para a DGEG" scope="2025" value={num(dgeg?.valor)} unit="GO"
-          delta={{ text: `${num(pub('GO_EEGO_2024_TRANSFERENCIA_DGEG')?.valor)} GO em 2024`, tone: 'neutral' }}
-          note={dgeg ? <>Estatística mensal da EEGO <SourceLink url={dgeg.url} /></> : undefined} />
+        <Kpi label="Garantias de origem exportadas" scope={String(y1)} value={num(goFlow(d, 'Exportação', y1))} unit="GO"
+          delta={{ text: `${num(goFlow(d, 'Exportação', y2))} GO em ${y2}`, tone: 'neutral' }}
+          note={<>Estatística mensal da EEGO <SourceLink url={eego} /></>} />
+        <Kpi label="Garantias de origem importadas" scope={String(y1)} value={num(goFlow(d, 'Importação', y1))} unit="GO"
+          delta={{ text: `Em 2025, ${num(esp?.valor, 1)} milhões de Espanha (${pct(pub('GO_ENSE_2025_IMPORTACAO_ESPANHA_PCT')?.valor, 1)}), segundo a ENSE`, tone: 'neutral' }}
+          note={esp ? <>EEGO <SourceLink url={eego} /> · ENSE <SourceLink url={esp.url} /></> : undefined} />
+        <Kpi label="Transferidas para a DGEG" scope={String(y1)} value={num(goFlow(d, 'Transferência para a DGEG', y1))} unit="GO"
+          delta={{ text: `${num(goFlow(d, 'Transferência para a DGEG', y2))} GO em ${y2}`, tone: 'neutral' }}
+          note={<>Estatística mensal da EEGO <SourceLink url={eego} /></>} />
         <Kpi label="Leilões de garantias da DGEG" scope="2025 · segundo a ENSE" value={num(lei?.valor)} unit="leilões"
           delta={{ text: `${num(pub('GO_ENSE_2025_LEILOES_VOLUME')?.valor, 2)} milhões de GO, ${num(pub('GO_ENSE_2025_LEILOES_RECEITA')?.valor, 1)} M€ de receita`, tone: 'neutral' }}
           note={lei ? <>ENSE, fiscalização da EEGO de 2025 <SourceLink url={lei.url} /></> : undefined} />
@@ -57,7 +58,7 @@ export default function Transferencias() {
       <div className="v-grid">
         <ChartCard title="As trocas com os outros registos europeus" ask="go-trocas" sub="Milhões de GO importadas e exportadas por ano, arredondados"
           legend={<Legend items={TRADE.map(x => ({ label: x.label, color: x.color }))} />}
-          foot={<>Segundo a ENSE, as importações de 2025 vieram de {num(pub('GO_ENSE_2025_IMPORTACAO_PAISES')?.valor)} países <SourceLink url={pub('GO_ENSE_2025_IMPORTACAO_PAISES')?.url ?? ''} />. Estatística mensal da EEGO <SourceLink url={exp?.url ?? ''} /></>}>
+          foot={<>Segundo a ENSE, as importações de 2025 vieram de {num(pub('GO_ENSE_2025_IMPORTACAO_PAISES')?.valor)} países <SourceLink url={pub('GO_ENSE_2025_IMPORTACAO_PAISES')?.url ?? ''} />. Estatística mensal da EEGO <SourceLink url={eego} /></>}>
           <GroupedChart data={trade} series={TRADE} unit="milhões de GO" digits={2} />
         </ChartCard>
 
