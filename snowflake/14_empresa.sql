@@ -591,29 +591,29 @@ create or replace table REN_REG_PROVEITOS (ORD int, SETOR string, ATIVIDADE stri
 insert into REN_REG_PROVEITOS values
   (1, 'Eletricidade', 'Transporte de energia elétrica', 'REN', 372057, 370662, '2025', '2026', 'https://www.erse.pt/media/5ycdh1pk/proveitos-e-ajustamentos-2026.pdf#page=98'),
   (2, 'Eletricidade', 'Gestão global do sistema', 'REN', 287213, 314617, '2025', '2026', 'https://www.erse.pt/media/5ycdh1pk/proveitos-e-ajustamentos-2026.pdf#page=73'),
-  (3, 'Gás', 'Transporte de gás', 'REN Gasodutos', 78521, 76672, '2024-2025', '2025-2026', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=131'),
-  (4, 'Gás', 'Gestão técnica global do sistema', 'REN Gasodutos', 20859, 21585, '2024-2025', '2025-2026', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=123'),
-  (5, 'Gás', 'Terminal de GNL', 'REN Atlântico', 32521, 31923, '2024-2025', '2025-2026', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=100'),
-  (6, 'Gás', 'Armazenamento subterrâneo', 'REN Armazenagem', 14945, 13940, '2024-2025', '2025-2026', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=110'),
-  (7, 'Gás', 'Distribuição de gás', 'REN Portgás', 63055, 70147, '2024-2025', '2025-2026', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=248');
+  (3, 'Gás', 'Transporte de gás', 'REN Gasodutos', 76672, 81825, '2025-2026', '2026-2027', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=113'),
+  (4, 'Gás', 'Gestão técnica global do sistema', 'REN Gasodutos', 21585, 25937, '2025-2026', '2026-2027', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=107'),
+  (5, 'Gás', 'Terminal de GNL', 'REN Atlântico', 31923, 25624, '2025-2026', '2026-2027', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=89'),
+  (6, 'Gás', 'Armazenamento subterrâneo', 'REN Armazenagem', 13940, 14825, '2025-2026', '2026-2027', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=97'),
+  (7, 'Gás', 'Distribuição de gás', 'REN Portgás', 70147, 69251, '2025-2026', '2026-2027', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=217');
 
 -- The change in each tariff of REN's infrastructures and in the access tariffs, as ERSE publishes them (%).
 create or replace table REN_REG_TARIFAS (ORD int, SETOR string, TIPO string, TARIFA string, VAR_PCT float, PERIODO string, URL string);
 insert into REN_REG_TARIFAS values
   (1, 'Eletricidade', 'Infraestrutura', 'Uso da Rede de Transporte', 1.9, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=32'),
   (2, 'Eletricidade', 'Infraestrutura', 'Uso Global do Sistema', -5.0, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=32'),
-  (3, 'Gás', 'Infraestrutura', 'Uso da Rede de Transporte', 6.4, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  (4, 'Gás', 'Infraestrutura', 'Uso do Terminal de GNL', 8.3, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  (5, 'Gás', 'Infraestrutura', 'Uso do Armazenamento Subterrâneo', 8.3, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  (6, 'Gás', 'Infraestrutura', 'Uso Global do Sistema', 45.2, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
+  (3, 'Gás', 'Infraestrutura', 'Uso da Rede de Transporte', 6.4, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  (4, 'Gás', 'Infraestrutura', 'Uso do Terminal de GNL', -10.8, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  (5, 'Gás', 'Infraestrutura', 'Uso do Armazenamento Subterrâneo', -10.8, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  (6, 'Gás', 'Infraestrutura', 'Uso Global do Sistema', 7.8, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
   (7, 'Eletricidade', 'Acesso', 'MAT', -2.9, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
   (8, 'Eletricidade', 'Acesso', 'AT', -0.8, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
   (9, 'Eletricidade', 'Acesso', 'MT', 1.8, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
   (10, 'Eletricidade', 'Acesso', 'BTE', 2.7, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
   (11, 'Eletricidade', 'Acesso', 'BTN', 3.5, '2026', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
-  (12, 'Gás', 'Acesso', 'AP', 23.0, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=18'),
-  (13, 'Gás', 'Acesso', 'MP e BP>', 11.4, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=18'),
-  (14, 'Gás', 'Acesso', 'BP<', 8.5, '2025-2026', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=18');
+  (12, 'Gás', 'Acesso', 'AP', 5.2, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=18'),
+  (13, 'Gás', 'Acesso', 'MP e BP>', 0.7, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=18'),
+  (14, 'Gás', 'Acesso', 'BP<', 2.2, '2026-2027', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=18');
 
 -- Guarantees of origin (1 GO = 1 MWh) in the EEGO's monthly statistics workbook (November 2026 edition): each flow by
 -- year of the transaction (and the issuance by month of production), and the issuance by technology. 2026 runs to the end of November.
@@ -710,8 +710,8 @@ insert into REN_EMP_SOURCES values
   ('N9M26', '9M2026: Consumo elétrico recorde em Portugal e concretização do regresso do Estado ao capital da REN', 'REN', '11 de novembro de 2026', 'https://www.ren.pt/media/noticias/9m2026-consumo-eletrico-recorde-em-portugal-e-concretizacao-do-regresso-do-estado-ao-capital-da-ren'),
   ('ERSE_EE_PROV26', 'Proveitos permitidos e ajustamentos para 2026 das empresas reguladas do setor elétrico', 'ERSE', 'Dezembro de 2025', 'https://www.erse.pt/media/5ycdh1pk/proveitos-e-ajustamentos-2026.pdf'),
   ('ERSE_EE_TAR26', 'Tarifas e preços para a energia elétrica e outros serviços em 2026 e parâmetros para o período de regulação 2026-2029', 'ERSE', 'Dezembro de 2025', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf'),
-  ('ERSE_GAS_PROV2526', 'Proveitos permitidos e ajustamentos para o ano gás 2025-2026 das empresas reguladas do setor do gás', 'ERSE', 'Junho de 2025', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf'),
-  ('ERSE_GAS_TAR2526', 'Tarifas e preços de gás para o ano gás 2025-2026', 'ERSE', 'Junho de 2025', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf'),
+  ('ERSE_GAS_PROV2627', 'Proveitos permitidos e ajustamentos para o ano gás 2026-2027 das empresas reguladas do setor do gás', 'ERSE', 'Junho de 2026', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf'),
+  ('ERSE_GAS_TAR2627', 'Tarifas e preços de gás para o ano gás 2026-2027', 'ERSE', 'Junho de 2026', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf'),
   ('EEGO_STAT', 'Estatística mensal da EEGO, novembro de 2026 (ficheiro Excel)', 'REN · Entidade Emissora de Garantias de Origem', '2 de dezembro de 2026', 'https://eego.ren.pt/EEGO/Statistics'),
   ('ENSE_EEGO25', 'Relatório de fiscalização da atividade da EEGO de 2025', 'ENSE', 'Junho de 2026', 'https://www.ense-epe.pt/wp-content/uploads/2026/06/Relatorio_ENSE_Fiscalizacao_EEGO_2025.pdf'),
   ('ENSE_EEGO24', 'Relatório de fiscalização anual de 2024 à EEGO', 'ENSE', 'Outubro de 2025', 'https://www.ense-epe.pt/wp-content/uploads/2025/10/Relatorio_EEGO_2024.pdf'),
@@ -1242,28 +1242,29 @@ insert into REN_EMP_PUBLISHED_FACTS values
   ('REG_EE_ACESSO_MT_VAR_2026', 'regulacao', 'Variação anual das tarifas de Acesso às Redes de eletricidade em MT, Portugal continental, 2026 face a 2025 (Quadro 0-5)', 1.8, '%', 'MT                    +1,8%', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
   ('REG_EE_ACESSO_BTE_VAR_2026', 'regulacao', 'Variação anual das tarifas de Acesso às Redes de eletricidade em BTE, Portugal continental, 2026 face a 2025 (Quadro 0-5)', 2.7, '%', 'BTE                    +2,7%', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
   ('REG_EE_ACESSO_BTN_VAR_2026', 'regulacao', 'Variação anual das tarifas de Acesso às Redes de eletricidade em BTN, Portugal continental, 2026 face a 2025 (Quadro 0-5)', 3.5, '%', 'BTN                    +3,5%', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=30'),
-  ('REG_GN_TRANSP_PP_2425', 'regulacao', 'Proveitos permitidos da atividade de Transporte de gás (REN Gasodutos), ano gás 2024-2025 (Quadro 4-18)', 78521, 'milhares de €', 'Proveitos permitidos para o ano gás t da atividade de Transporte de gás                                                                                                        78 521', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=131'),
-  ('REG_GN_TRANSP_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Transporte de gás (REN Gasodutos), ano gás 2025-2026 (Quadro 4-18)', 76672, 'milhares de €', 'Proveitos permitidos para o ano gás t da atividade de Transporte de gás                                                                                                        78 521                                                                     76 672     -2,4%', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=131'),
-  ('REG_GN_GTG_PP_2425', 'regulacao', 'Proveitos permitidos da atividade de Gestão Técnica Global do SNG (REN Gasodutos), parcela I da tarifa de UGS, ano gás 2024-2025 (Quadro 4-14)', 20859, 'milhares de €', 'Gestão Técnica Global do SNG, por aplicação da parcela I da tarifa de Uso
-                                                                                                                                                                                                    20 859', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=123'),
-  ('REG_GN_GTG_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Gestão Técnica Global do SNG (REN Gasodutos), parcela I da tarifa de UGS, ano gás 2025-2026 (Quadro 4-14)', 21585, 'milhares de €', '20 859                  13 479                 13 426                  21 585         3,5%
-     H-I-J     Global do Sistema', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=123'),
-  ('REG_GN_GNL_PP_2425', 'regulacao', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL (REN Atlântico, Terminal de Sines), ano gás 2024-2025 (Quadro 4-2)', 32521, 'milhares de €', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL do operador de terminal de GNL                                                                      32 521', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=100'),
-  ('REG_GN_GNL_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL (REN Atlântico, Terminal de Sines), ano gás 2025-2026 (Quadro 4-2)', 31923, 'milhares de €', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL do operador de terminal de GNL                                                                      32 521                                                              31 923     -1,8%', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=100'),
-  ('REG_GN_AS_PP_2425', 'regulacao', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás (REN Armazenagem), ano gás 2024-2025 (Quadro 4-7)', 14945, 'milhares de €', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás                                                                                                     14 945', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=110'),
-  ('REG_GN_AS_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás (REN Armazenagem), ano gás 2025-2026 (Quadro 4-7)', 13940, 'milhares de €', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás                                                                                                     14 945                                                           13 940         -6,7%', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=110'),
-  ('REG_GN_PORTGAS_PP_2425', 'regulacao', 'Proveitos permitidos da atividade de Distribuição de gás da REN Portgás Distribuição, tarifas 2024-2025 (Quadro 4-120)', 63055, 'milhares de €', 'Proveitos permitidos da atividade de Distribuição de gás, do operador de rede de distribuição k, previstos para o ano gás t                                    63 055', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=248'),
-  ('REG_GN_PORTGAS_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Distribuição de gás da REN Portgás Distribuição, tarifas 2025-2026 (Quadro 4-120)', 70147, 'milhares de €', 'Proveitos permitidos da atividade de Distribuição de gás, do operador de rede de distribuição k, previstos para o ano gás t                                    63 055          70 147', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=248'),
-  ('REG_GN_WACC_AP_2526', 'regulacao', 'Taxa de remuneração dos ativos regulados de Alta Pressão (transporte, GNL, armazenamento subterrâneo, GTG) prevista para 2025 e 2026 (Quadro 2-1)', 5.27, '%', 'Alta Pressão                       5,70%               5,24%            5,27%           5,27%', 'https://www.erse.pt/media/hmiolwgz/proveitos-e-ajustamentos-2025-2026.pdf#page=36'),
-  ('REG_GN_URT_VAR_2526', 'regulacao', 'Variação tarifária da tarifa de Uso da Rede de Transporte de gás, ano gás 2025-2026 face a 2024-2025 (Quadro 0-4)', 6.4, '%', 'Tarifa de Uso da Rede de Transporte                                  +6,4%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  ('REG_GN_TERMINAL_VAR_2526', 'regulacao', 'Variação tarifária da tarifa de Uso do Terminal de GNL, ano gás 2025-2026 face a 2024-2025 (Quadro 0-4)', 8.3, '%', 'Tarifa de Uso do Terminal de GNL                                     +8,3%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  ('REG_GN_AS_VAR_2526', 'regulacao', 'Variação tarifária da tarifa de Uso do Armazenamento Subterrâneo, ano gás 2025-2026 face a 2024-2025 (Quadro 0-4)', 8.3, '%', 'Tarifa de Uso do Armazenamento Subterrâneo                           +8,3%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  ('REG_GN_UGS_VAR_2526', 'regulacao', 'Variação tarifária da tarifa de Uso Global do Sistema de gás, ano gás 2025-2026 face a 2024-2025 (Quadro 0-4)', 45.2, '%', 'Tarifa de Uso Global do Sistema                                  +45,2%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=20'),
-  ('REG_GN_ACESSO_AP_VAR_2526', 'regulacao', 'Variação tarifária das tarifas de Acesso às Redes de gás para clientes em Alta Pressão, ano gás 2025-2026 face a 2024-2025 (Quadro 0-2)', 23, '%', 'Clientes em AP (> 50 milhões de m3/ano) *                        +23,0%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=18'),
-  ('REG_GN_ACESSO_MP_VAR_2526', 'regulacao', 'Variação tarifária das tarifas de Acesso às Redes de gás para clientes em Média Pressão e BP> (> 10 000 m3/ano), ano gás 2025-2026 face a 2024-2025 (Quadro 0-2)', 11.4, '%', 'Clientes em MP e BP> (> 10 000 m3/ano)                            +11,4%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=18'),
-  ('REG_GN_ACESSO_BP_VAR_2526', 'regulacao', 'Variação tarifária das tarifas de Acesso às Redes de gás para clientes em Baixa Pressão BP< (< 10 000 m3/ano), ano gás 2025-2026 face a 2024-2025 (Quadro 0-2)', 8.5, '%', 'Clientes em BP< (< 10 000 m /ano)                                     +8,5%', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=18'),
-  ('REG_GN_URT_PRECO_2425', 'regulacao', 'Preço médio da tarifa de Uso da Rede de Transporte de gás, ano gás 2024-2025 (Figura 6-5, rótulo do gráfico)', 1.29, '€/MWh', '1,29      1,40', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=170'),
-  ('REG_GN_URT_PRECO_2526', 'regulacao', 'Preço médio da tarifa de Uso da Rede de Transporte de gás, ano gás 2025-2026 (Figura 6-5, rótulo do gráfico)', 1.4, '€/MWh', '1,29      1,40', 'https://www.erse.pt/media/ssbndzo1/tep-g%C3%A1s-2025-2026.pdf#page=170'),
+  ('REG_GN_TRANSP_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Transporte de gás (REN Gasodutos), tarifas do ano gás 2025-2026 (Quadro 3-29 do documento de 2026-2027)', 76672, 'milhares de €', 'Proveitos permitidos para o ano gás t da atividade de Transporte de gás 76 672 81 825 6,7%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=113'),
+  ('REG_GN_TRANSP_PP_2627', 'regulacao', 'Proveitos permitidos da atividade de Transporte de gás (REN Gasodutos), ano gás 2026-2027', 81825, 'milhares de €', 'Proveitos permitidos para o ano gás t da atividade de Transporte de gás 76 672 81 825 6,7%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=113'),
+  ('REG_GN_TRANSP_PP_VAR_2627', 'regulacao', 'Variação dos proveitos permitidos de Transporte de gás, ano gás 2026-2027 face a 2025-2026', 6.7, '%', 'Proveitos permitidos para o ano gás t da atividade de Transporte de gás 76 672 81 825 6,7%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=113'),
+  ('REG_GN_GTG_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Gestão Técnica Global do SNG (REN Gasodutos), parcela I da tarifa de UGS, ano gás t-1 = 2025-2026 (Quadro 3-14)', 21585, 'milhares de €', '21 585 13 604 13 576 25 937 20,2%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=107'),
+  ('REG_GN_GTG_PP_2627', 'regulacao', 'Proveitos permitidos da atividade de Gestão Técnica Global do SNG (REN Gasodutos), parcela I da tarifa de UGS, ano gás 2026-2027 (Quadro 3-14)', 25937, 'milhares de €', '21 585 13 604 13 576 25 937 20,2%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=107'),
+  ('REG_GN_GTG_PP_VAR_2627', 'regulacao', 'Variação dos proveitos permitidos de Gestão Técnica Global do SNG, ano gás 2026-2027 face a 2025-2026 (Quadro 3-14)', 20.2, '%', '21 585 13 604 13 576 25 937 20,2%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=107'),
+  ('REG_GN_GNL_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL (REN Atlântico), tarifas do ano gás 2025-2026', 31923, 'milhares de €', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL do operador de terminal de GNL 31 923 25 624 -19,7%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=89'),
+  ('REG_GN_GNL_PP_2627', 'regulacao', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL (REN Atlântico), ano gás 2026-2027', 25624, 'milhares de €', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL do operador de terminal de GNL 31 923 25 624 -19,7%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=89'),
+  ('REG_GN_GNL_PP_VAR_2627', 'regulacao', 'Variação dos proveitos permitidos do terminal de GNL, ano gás 2026-2027 face a 2025-2026', -19.7, '%', 'Proveitos permitidos da atividade de Receção, Armazenamento e Regaseificação de GNL do operador de terminal de GNL 31 923 25 624 -19,7%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=89'),
+  ('REG_GN_AS_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás (REN Armazenagem), tarifas do ano gás 2025-2026', 13940, 'milhares de €', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás 13 940 14 825 6,3%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=97'),
+  ('REG_GN_AS_PP_2627', 'regulacao', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás (REN Armazenagem), ano gás 2026-2027', 14825, 'milhares de €', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás 13 940 14 825 6,3%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=97'),
+  ('REG_GN_AS_PP_VAR_2627', 'regulacao', 'Variação dos proveitos permitidos do armazenamento subterrâneo, ano gás 2026-2027 face a 2025-2026', 6.3, '%', 'Proveitos permitidos da atividade de Armazenamento Subterrâneo de gás 13 940 14 825 6,3%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=97'),
+  ('REG_GN_PORTGAS_PP_2526', 'regulacao', 'Proveitos permitidos da atividade de Distribuição de gás da REN Portgás Distribuição, tarifas 2025-2026 (Quadro 3-119)', 70147, 'milhares de €', 'Proveitos permitidos da atividade de Distribuição de gás, do operador de rede de distribuição k, previstos para o ano gás t 70 147 69 251 57 709 59 543 -1,3%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=217'),
+  ('REG_GN_PORTGAS_PP_2627', 'regulacao', 'Proveitos permitidos da atividade de Distribuição de gás da REN Portgás Distribuição, tarifas 2026-2027 (Quadro 3-119)', 69251, 'milhares de €', 'Proveitos permitidos da atividade de Distribuição de gás, do operador de rede de distribuição k, previstos para o ano gás t 70 147 69 251 57 709 59 543 -1,3%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=217'),
+  ('REG_GN_PORTGAS_PP_VAR_2627', 'regulacao', 'Variação dos proveitos permitidos de Distribuição de gás da REN Portgás, tarifas 2026-2027 face a 2025-2026 (Quadro 3-119)', -1.3, '%', 'Proveitos permitidos da atividade de Distribuição de gás, do operador de rede de distribuição k, previstos para o ano gás t 70 147 69 251 57 709 59 543 -1,3%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=217'),
+  ('REG_GN_WACC_AP_2627', 'regulacao', 'Taxa de remuneração dos ativos regulados de Alta Pressão (transporte, GNL, armazenamento subterrâneo, GTG) estimada para 2026 e prevista para 2027 (Quadro 2-16)', 5.34, '%', 'Alta Pressão 5,24% 5,27% 5,34% 5,34%', 'https://www.erse.pt/media/zegfimyr/proveitos-e-ajustamentos-2026-2027.pdf#page=51'),
+  ('REG_GN_URT_VAR_2627', 'regulacao', 'Variação tarifária da tarifa de Uso da Rede de Transporte de gás, ano gás 2026-2027 face a 2025-2026 (Quadro 0-4)', 6.4, '%', 'Tarifa de Uso da Rede de Transporte +6,4%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  ('REG_GN_TERMINAL_VAR_2627', 'regulacao', 'Variação tarifária da tarifa de Uso do Terminal de GNL, ano gás 2026-2027 face a 2025-2026 (Quadro 0-4)', -10.8, '%', 'Tarifa de Uso do Terminal de GNL -10,8%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  ('REG_GN_AS_VAR_2627', 'regulacao', 'Variação tarifária da tarifa de Uso do Armazenamento Subterrâneo, ano gás 2026-2027 face a 2025-2026 (Quadro 0-4)', -10.8, '%', 'Tarifa de Uso do Armazenamento Subterrâneo -10,8%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  ('REG_GN_UGS_VAR_2627', 'regulacao', 'Variação tarifária da tarifa de Uso Global do Sistema de gás, ano gás 2026-2027 face a 2025-2026 (Quadro 0-4)', 7.8, '%', 'Tarifa de Uso Global do Sistema +7,8%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=20'),
+  ('REG_GN_ACESSO_AP_VAR_2627', 'regulacao', 'Variação tarifária das tarifas de Acesso às Redes de gás para clientes em Alta Pressão, ano gás 2026-2027 face a 2025-2026 (Quadro 0-2)', 5.2, '%', 'Clientes em AP (> 50 milhões de m3/ano) * +5,2%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=18'),
+  ('REG_GN_ACESSO_MP_VAR_2627', 'regulacao', 'Variação tarifária das tarifas de Acesso às Redes de gás para clientes em Média Pressão e BP> (> 10 000 m3/ano), ano gás 2026-2027 (Quadro 0-2)', 0.7, '%', 'Clientes em MP e BP> (> 10 000 m3/ano) +0,7%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=18'),
+  ('REG_GN_ACESSO_BP_VAR_2627', 'regulacao', 'Variação tarifária das tarifas de Acesso às Redes de gás para clientes em Baixa Pressão BP< (< 10 000 m3/ano), ano gás 2026-2027 (Quadro 0-2)', 2.2, '%', 'Clientes em BP< (< 10 000 m /ano) +2,2%', 'https://www.erse.pt/media/rbzn40k1/tep-g%C3%A1s-2026-2027.pdf#page=18'),
   ('REG_EE_UGS_REC_VAR_2026', 'regulacao', 'Variação dos proveitos a recuperar com a tarifa de Uso Global do Sistema do ORT (REN), 2026 face a 2025', 5.5, '%', '(1) Uso Global do Sistema do ORT (ao nível do Transporte) 299 929 316 449 16 520 5,5%', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=35'),
   ('REG_EE_URT_REC_VAR_2026', 'regulacao', 'Variação dos proveitos a recuperar com as tarifas de URT, 2026 face a 2025', 3.8, '%', 'Proveitos a recuperar com as tarifas de URT aplicadas pelo ORD 364 993 378 817 13 823 3,8%', 'https://www.erse.pt/media/irglmtt3/tarifas-e-pre%C3%A7os-se-2026.pdf#page=35'),
   ('GO_EEGO_2024_EMISSAO_TRANSACAO', 'garantias-origem', 'GO emitidas (por data de emissão/transação), 2024; soma das linhas de tecnologia/combustível da folha (1 GO = 1 MWh)', 37519842, 'GO', 'Estatística mensal da EEGO, novembro de 2026: e)InfoGOs 2024 | Ano de Transação | Emissão | GW21=4161150; GW22=14099171; GW23=14924609; GW26=280759; GW28=1557795; GW29=24940; GW30=160; GW31=926166; GW32=296; GW33=100172; GW34=9268; GW36=85337; GW42=5567; GW43=20170; GW44=1322797; GW45=1485 (restantes linhas a 0 ou vazias)', 'https://eego.ren.pt/EEGO/Statistics'),
@@ -1562,6 +1563,16 @@ checks as (
     (select round(1000 * (a.V / b.V - 1)) from v a, v b where a.ID = 'REG_EE_URT_REC_2026' and b.ID = 'REG_EE_URT_REC_2025'), 0, 'Tarifas'
   union all select 'Proveitos a recuperar com as tarifa de UGS da REN em 2026, variação recalculada (% x10)', 10 * (select V from v where ID = 'REG_EE_UGS_REC_VAR_2026'),
     (select round(1000 * (a.V / b.V - 1)) from v a, v b where a.ID = 'REG_EE_UGS_ORT_REC_2026' and b.ID = 'REG_EE_UGS_ORT_REC_2025'), 0, 'Tarifas'
+  union all select 'Variação dos proveitos permitidos de transporte de gás no ano gás 2026-2027, recalculada (% x10)', 10 * (select V from v where ID = 'REG_GN_TRANSP_PP_VAR_2627'),
+    (select round(1000 * (ATUAL / ANTERIOR - 1)) from REN_REG_PROVEITOS where ORD = 3), 1, 'Proveitos permitidos'
+  union all select 'Variação dos proveitos permitidos de gestão técnica global do gás no ano gás 2026-2027, recalculada (% x10)', 10 * (select V from v where ID = 'REG_GN_GTG_PP_VAR_2627'),
+    (select round(1000 * (ATUAL / ANTERIOR - 1)) from REN_REG_PROVEITOS where ORD = 4), 1, 'Proveitos permitidos'
+  union all select 'Variação dos proveitos permitidos de terminal de GNL no ano gás 2026-2027, recalculada (% x10)', 10 * (select V from v where ID = 'REG_GN_GNL_PP_VAR_2627'),
+    (select round(1000 * (ATUAL / ANTERIOR - 1)) from REN_REG_PROVEITOS where ORD = 5), 1, 'Proveitos permitidos'
+  union all select 'Variação dos proveitos permitidos de armazenamento subterrâneo no ano gás 2026-2027, recalculada (% x10)', 10 * (select V from v where ID = 'REG_GN_AS_PP_VAR_2627'),
+    (select round(1000 * (ATUAL / ANTERIOR - 1)) from REN_REG_PROVEITOS where ORD = 6), 1, 'Proveitos permitidos'
+  union all select 'Variação dos proveitos permitidos de distribuição da REN Portgás no ano gás 2026-2027, recalculada (% x10)', 10 * (select V from v where ID = 'REG_GN_PORTGAS_PP_VAR_2627'),
+    (select round(1000 * (ATUAL / ANTERIOR - 1)) from REN_REG_PROVEITOS where ORD = 7), 1, 'Proveitos permitidos'
   -- Garantias de Origem · the EEGO workbook against itself and against the ENSE's audit (Tabela 1, millions of GO)
   union all select 'GO emitidas em ' || t.ANO || ': as cinco tecnologias face ao total (GO)', p.V, t.S, 0, 'Emissão'
     from (select ANO, sum(GO) S from REN_GO_TECNOLOGIAS group by ANO) t left join v p on p.ID = 'GO_EEGO_' || t.ANO || '_EMISSAO_TRANSACAO'
@@ -1799,11 +1810,18 @@ BUDGET = 600
 
 
 def post(s, data):
-    for version in ('133.0', '0.0'):
-        r = s.post(URL, data=urlencode({**data, 'version': version}), headers=HEAD, timeout=90)
-        if r.text.strip():
-            return json.loads(r.text)
-    raise RuntimeError('BASE answered with an empty body')
+    # BASE sometimes answers with an empty body or a bare null, mostly when it is slow: try again before giving up.
+    for attempt in range(3):
+        for version in ('133.0', '0.0'):
+            try:
+                r = s.post(URL, data=urlencode({**data, 'version': version}), headers=HEAD, timeout=90)
+                js = json.loads(r.text) if r.text.strip() else None
+            except (requests.RequestException, ValueError):
+                js = None
+            if isinstance(js, dict):
+                return js
+        time.sleep(10 * (attempt + 1))
+    raise RuntimeError('BASE did not answer')
 
 
 def ymd(d):
@@ -1824,11 +1842,13 @@ def run(session):
             break
         try:
             q = urlencode({'adjudicanteid': '', 'adjudicante': nif, 'desdedatacontrato': '2024-01-01', 'atedatacontrato': '2099-12-31'})
+            # Newest first: stop at the first page with nothing new, so a usual night reads one page per company.
             page, items = 0, []
-            while True:
+            while time.time() - t0 < BUDGET:
                 res = post(s, {'type': 'search_contratos', 'query': q, 'sort': '-publicationDate', 'page': page, 'size': 25})
-                items += res.get('items', [])
-                if not res.get('items') or len(items) >= res.get('total', 0) or page > 40:
+                got = res.get('items') or []
+                items += got
+                if not got or len(items) >= res.get('total', 0) or all(str(it['id']) in known for it in got) or page > 40:
                     break
                 page += 1
             seen += len(items)
@@ -1851,7 +1871,7 @@ def run(session):
         session.sql('insert into REN_INSIGHTS.CORE.REN_COM_CONTRATOS values ' + ', '.join(
             f"({q(c)}, {q('https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=' + c)}, {q(e)}, {q(a)}, {q(sup)}, {q(o)}, {q(p)}, {q(t)}, {v}, '{dc}', '{dp}', {pz})"
             for c, e, a, sup, o, p, t, v, dc, dp, pz in new)).collect()
-    return f'{seen} contracts on BASE, {len(new)} new' + (f'; not read: {", ".join(failed)}' if failed else '')
+    return f'{seen} recent contracts read on BASE, {len(new)} new' + (f'; not read: {", ".join(failed)}' if failed else '')
 $$;
 
 call REN_LOAD_EEGO();

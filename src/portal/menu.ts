@@ -252,7 +252,7 @@ export const groups: Group[] = [
         id: 'regulacao', name: 'Regulação', short: 'Regulação', icon: 'Scale', owner: GRUPO, sources: ['oficial'],
         text: 'A relação com a ERSE: proveitos, tarifas e obrigações de reporte.',
         tabs: [
-          { id: 'proveitos', label: 'Proveitos permitidos', text: 'Os proveitos que a ERSE permitiu a cada atividade da REN: eletricidade em 2026 e gás no ano gás 2025-2026.' },
+          { id: 'proveitos', label: 'Proveitos permitidos', text: 'Os proveitos que a ERSE permitiu a cada atividade da REN: eletricidade em 2026 e gás no ano gás 2026-2027.' },
           { id: 'tarifas', label: 'Tarifas', text: 'A variação das tarifas das infraestruturas da REN e das tarifas de acesso às redes, fixadas pela ERSE.' },
           { id: 'reporte', label: 'Reporte à ERSE', text: 'Os prazos das principais obrigações de informação à ERSE e à DGEG, com a base legal e a última entrega pública conhecida.' },
         ],

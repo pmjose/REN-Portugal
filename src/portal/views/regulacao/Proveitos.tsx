@@ -19,12 +19,12 @@ export default function Proveitos() {
     return [{ key: 'a', label: p?.periodo_anterior ?? '', color: PERIOD.anterior }, { key: 'b', label: p?.periodo_atual ?? '', color: PERIOD.atual }];
   };
   const checks = d.verificacao.filter(c => c.pagina === 'Proveitos permitidos');
-  const sources = d.fontes.filter(x => ['ERSE_EE_PROV26', 'ERSE_GAS_PROV2526'].includes(x.id));
+  const sources = d.fontes.filter(x => ['ERSE_EE_PROV26', 'ERSE_GAS_PROV2627'].includes(x.id));
 
   return (
     <div className="v-view">
       <div className="v-toolbar">
-        <AreaFreshness meta={d.meta} published>Os proveitos permitidos pela ERSE às atividades reguladas da REN: eletricidade em 2026 e gás no ano gás 2025-2026</AreaFreshness>
+        <AreaFreshness meta={d.meta} published>Os proveitos permitidos pela ERSE às atividades reguladas da REN: eletricidade em 2026 e gás no ano gás 2026-2027</AreaFreshness>
         <div className="v-toolbar-actions"><CoworkButton /></div>
       </div>
 
@@ -41,7 +41,7 @@ export default function Proveitos() {
           delta={{ text: `Mais ${pct(pub('REG_EE_GGS_PP_VAR_2026')?.valor, 1)} do que em 2025`, tone: 'neutral' }}
           note={ggs ? <>ERSE, proveitos permitidos para 2026 <SourceLink url={ggs.url} /></> : undefined} />
         <Kpi label="Taxa de remuneração dos ativos" scope="2026 · transporte e gestão do sistema" value={pct(wacc?.valor, 2)}
-          delta={{ text: `${pct(pub('REG_EE_WACC_TEE_2025')?.valor, 2)} nas tarifas de 2025; ${pct(pub('REG_GN_WACC_AP_2526')?.valor, 2)} na alta pressão do gás em 2025-2026`, tone: 'neutral' }}
+          delta={{ text: `${pct(pub('REG_EE_WACC_TEE_2025')?.valor, 2)} nas tarifas de 2025; ${pct(pub('REG_GN_WACC_AP_2627')?.valor, 2)} na alta pressão do gás em 2026 e 2027`, tone: 'neutral' }}
           note={wacc ? <>O primeiro ano do período de regulação 2026-2029 <SourceLink url={wacc.url} /></> : undefined} />
       </div>
 
@@ -52,9 +52,9 @@ export default function Proveitos() {
           <GroupedChart data={sector('Eletricidade')} series={series('Eletricidade')} unit="mil €" digits={0} height={240} />
         </ChartCard>
 
-        <ChartCard title="Os proveitos permitidos do gás" ask="proveitos-gas" sub="Mil euros por atividade e empresa, nos anos gás 2024-2025 e 2025-2026"
+        <ChartCard title="Os proveitos permitidos do gás" ask="proveitos-gas" sub="Mil euros por atividade e empresa, nos anos gás 2025-2026 e 2026-2027"
           legend={<Legend items={series('Gás').map(x => ({ label: x.label, color: x.color }))} />}
-          foot={<>ERSE, junho de 2025. A ERSE já publicou os proveitos do ano gás 2026-2027 (junho de 2026) <SourceLink url={d.proveitos.find(p => p.setor === 'Gás')?.url ?? ''} /></>}>
+          foot={<>ERSE, junho de 2026. O ano gás vai de outubro a setembro <SourceLink url={d.proveitos.find(p => p.setor === 'Gás')?.url ?? ''} /></>}>
           <GroupedChart data={sector('Gás')} series={series('Gás')} unit="mil €" digits={0} />
         </ChartCard>
 

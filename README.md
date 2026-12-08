@@ -369,7 +369,7 @@ Ten more views (`14_empresa.sql`), from REN's own publications and the official 
 - **Compras e fornecedores** (*Despesa*, *Fornecedores*): purchasing volumes of the group and of its purchasing department,
   awarded processes, payment time, local suppliers, qualified suppliers by level and the SBTi share, 2023 to 2025.
 - **Regulação** (*Proveitos permitidos*, *Tarifas*): ERSE's allowed revenues for each REN activity (electricity 2026, gas year
-  2025-2026) and the changes in the tariffs of REN's infrastructures and in the access tariffs.
+  2026-2027) and the changes in the tariffs of REN's infrastructures and in the access tariffs.
 
 - **Compras e fornecedores · Contratos**: the contracts that seven REN companies published on BASE, the public contracts
   portal, celebrated since January 2024 (175 to 4 December 2026) (IMPIC's open data, checked row by row against BASE's own export),

@@ -169,8 +169,8 @@ select ROUTE, ORD, CHART, QUESTION from (
   union all select 'compras/contratos', 1, 'contratos-empresas', 'Quanto valem os contratos que as empresas do Grupo REN publicaram no portal BASE, por empresa, desde 2024?' from d
   union all select 'compras/contratos', 2, 'contratos-procedimentos', 'Que procedimentos de contratação usaram as empresas do Grupo REN nos contratos publicados no portal BASE desde 2024?' from d
   union all select 'regulacao/proveitos', 1, 'proveitos-eletricidade', 'Que proveitos permitidos fixou a ERSE para as atividades da REN na eletricidade em 2026, face a 2025?' from d
-  union all select 'regulacao/proveitos', 2, 'proveitos-gas', 'Que proveitos permitidos fixou a ERSE para as atividades de gás do Grupo REN no ano gás 2025-2026, face a 2024-2025?' from d
-  union all select 'regulacao/tarifas', 1, 'tarifas-gas', 'Como variaram as tarifas das infraestruturas de gás da REN no ano gás 2025-2026?' from d
+  union all select 'regulacao/proveitos', 2, 'proveitos-gas', 'Que proveitos permitidos fixou a ERSE para as atividades de gás do Grupo REN no ano gás 2026-2027, face a 2025-2026?' from d
+  union all select 'regulacao/tarifas', 1, 'tarifas-gas', 'Como variaram as tarifas das infraestruturas de gás da REN no ano gás 2026-2027?' from d
   union all select 'regulacao/tarifas', 2, 'tarifas-acesso', 'Como variaram as tarifas de acesso às redes de eletricidade em 2026, por nível de tensão?' from d
   union all select 'regulacao/reporte', 1, 'reporte-meses', 'Quando têm as empresas do Grupo REN de enviar à ERSE as contas reguladas, os relatórios da qualidade de serviço e as propostas dos planos de rede?' from d
   union all select 'regulacao/reporte', 2, 'reporte-empresas', 'Que obrigações de informação à ERSE têm as empresas do Grupo REN, e de quais há entrega pública conhecida?' from d
