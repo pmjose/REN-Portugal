@@ -49,7 +49,7 @@ export const SOURCES: Record<Source, { label: string; note: string }> = {
   datahub: { label: 'Data Hub REN', note: 'dados públicos do Data Hub da REN' },
   renpt: { label: 'Publicações da REN', note: 'números publicados pela REN' },
   oficial: { label: 'Publicações oficiais', note: 'relatórios publicados pela REN, pela ERSE, pela DGEG e pela ENTSO-E' },
-  abertos: { label: 'Dados abertos', note: 'dados abertos do OpenStreetMap, da DGT, do ICNF e do Open-Meteo, com cálculos nossos' },
+  abertos: { label: 'Dados abertos', note: 'dados abertos do OpenStreetMap, da DGT, do ICNF, do Open-Meteo e do portal BASE, com cálculos nossos' },
   exemplo: { label: 'Exemplo ilustrativo', note: 'dados ilustrativos, até à ligação aos sistemas da REN' },
 };
 
@@ -249,12 +249,12 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'regulacao', name: 'Regulação', short: 'Regulação', icon: 'Scale', owner: GRUPO, sources: ['oficial', 'exemplo'],
+        id: 'regulacao', name: 'Regulação', short: 'Regulação', icon: 'Scale', owner: GRUPO, sources: ['oficial'],
         text: 'A relação com a ERSE: proveitos, tarifas e obrigações de reporte.',
         tabs: [
           { id: 'proveitos', label: 'Proveitos permitidos', text: 'Os proveitos que a ERSE permitiu a cada atividade da REN: eletricidade em 2026 e gás no ano gás 2025-2026.' },
           { id: 'tarifas', label: 'Tarifas', text: 'A variação das tarifas das infraestruturas da REN e das tarifas de acesso às redes, fixadas pela ERSE.' },
-          { id: 'reporte', label: 'Reporte à ERSE', text: 'O calendário e o estado das obrigações de informação.' },
+          { id: 'reporte', label: 'Reporte à ERSE', text: 'Os prazos das principais obrigações de informação à ERSE e à DGEG, com a base legal e a última entrega pública conhecida.' },
         ],
       },
       {
@@ -277,12 +277,12 @@ export const groups: Group[] = [
         ],
       },
       {
-        id: 'compras', name: 'Compras e fornecedores', short: 'Compras e fornecedores', icon: 'Handshake', owner: GRUPO, sources: ['renpt', 'exemplo'],
-        text: 'A despesa com fornecedores, o seu desempenho e os contratos em vigor.',
+        id: 'compras', name: 'Compras e fornecedores', short: 'Compras e fornecedores', icon: 'Handshake', owner: GRUPO, sources: ['renpt', 'abertos'],
+        text: 'As compras do Grupo REN, os seus fornecedores e os contratos publicados no portal BASE.',
         tabs: [
           { id: 'despesa', label: 'Despesa', text: 'O volume de compras e os processos adjudicados de 2023 a 2025, o prazo de pagamento e os fornecedores locais.' },
           { id: 'fornecedores', label: 'Fornecedores', text: 'A qualificação de fornecedores, os seus níveis, as metas SBTi e a Academia de Sustentabilidade.' },
-          { id: 'contratos', label: 'Contratos', text: 'Os contratos em vigor e os que terminam nos próximos meses.' },
+          { id: 'contratos', label: 'Contratos', text: 'Os contratos que as empresas do Grupo REN publicaram no portal BASE desde 2024, por empresa e procedimento, e os que terminam primeiro.' },
         ],
       },
     ],

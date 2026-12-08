@@ -37,9 +37,9 @@ sits in REN's internal systems.
 
 **Visão geral**, the whole **Eletricidade**, **Gás** and **Ativos e território** sections, **Negócios · Internacional** and
 **Garantias de Origem**, *Rede e serviços* of **Telecomunicações**, and **Empresa · Finanças**, **Sustentabilidade**, **Pessoas
-e segurança**, **Compras e fornecedores** and the *Proveitos* and *Tarifas* of **Regulação** run on real data (below).
-Every other view (RENTELECOM's clients and availability, the purchasing contracts, the reporting to ERSE) is marked *Em
-preparação* and shows the layout it will take, with no figures: its data sits in REN's internal systems.
+e segurança**, **Compras e fornecedores** and **Regulação** run on real data (below). The two other Telecomunicações views
+(RENTELECOM's clients and the availability of its services) are marked *Em preparação* and show the layout they will take,
+with no figures: their data sits in REN's internal systems, and REN publishes none of it.
 
 ## Visão geral: real data, Snowflake ML, Cortex AI and agents
 
@@ -65,7 +65,7 @@ figures, processed on Snowflake (`snowflake/`, run in order) and exported to two
 5. **Cortex AI** (`06_ai.sql`): AI_COMPLETE writes the daily, monthly and yearly briefs and each alert's *Porque importa*
    from a JSON of facts; a UDF checks that every number in the text is in the facts and has it rewritten once if not.
    The same step builds the semantic view `REN_INSIGHTS_SV` and the Cortex Agent `REN_INSIGHTS_AGENT`.
-6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 145 questions, phrased with the data's own dates,
+6. **Recorded answers** (`07_agent_qa.sql`): the Cortex Agent answers 149 questions, phrased with the data's own dates,
    which the CoWork panel replays per page with the agent's steps and SQL. A static site has no live conversation.
 7. **Export** (`08_export.sql`): one JSON document for the Visão geral views, one per Eletricidade, Gás, Ativos e
    território, Internacional, Finanças, Sustentabilidade and Pessoas area and one for CoWork.
@@ -354,7 +354,7 @@ and a few table cells were read on the rendered pages, as the SQL file notes.
 
 ## Negócios · Garantias de Origem, Telecomunicações, Compras e Regulação
 
-Eight more views (`14_empresa.sql`), from REN's own publications and the official ones:
+Ten more views (`14_empresa.sql`), from REN's own publications and the official ones:
 
 - **Garantias de Origem** (*Emissão*, *Transferências*, *Cancelamentos*): REN is the issuing body (EEGO). The pages read
   the EEGO's monthly statistics workbook (the November 2026 edition, from eego.ren.pt; 1 GO = 1 MWh): issuance by
@@ -369,6 +369,16 @@ Eight more views (`14_empresa.sql`), from REN's own publications and the officia
   awarded processes, payment time, local suppliers, qualified suppliers by level and the SBTi share, 2023 to 2025.
 - **Regulação** (*Proveitos permitidos*, *Tarifas*): ERSE's allowed revenues for each REN activity (electricity 2026, gas year
   2025-2026) and the changes in the tariffs of REN's infrastructures and in the access tariffs.
+
+- **Compras e fornecedores · Contratos**: the 175 contracts that seven REN companies published on BASE, the public contracts
+  portal, celebrated from January 2024 to December 2026 (IMPIC's open data, checked row by row against BASE's own export),
+  by company and procedure, with the ones that end first. BASE publishes no end date for REN's contracts, so the end is the
+  celebration date plus the execution period, our calculation; the value is the original contract price. The page links each
+  contract to BASE rather than printing its object and supplier, as the portal names no technology vendors.
+- **Regulação · Reporte à ERSE**: the 20 main recurring obligations of REN's regulated companies to report to ERSE (and to
+  DGEG for the network plans), each with the deadline as the regulation or decree-law writes it and its page, the next
+  deadline (our calculation) and what is published about the last delivery: a dated delivery or proposal for 5, ERSE using
+  or analysing the information, or REN publishing it, for 9, and nothing public for 6, which does not mean they were missed.
 
 `REN_EMP_CHECKS` adds 23 checks: the technologies against the issuance of each year, the workbook's exports, imports and
 transfers against the ENSE's audit, the markets and supplier levels against 100%, the electricity activities against REN's

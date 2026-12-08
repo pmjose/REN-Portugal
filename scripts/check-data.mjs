@@ -193,8 +193,8 @@ const AREAS = {
   sustentabilidade: ['sustentabilidade', ['emissoes', 'metano', 'energia-agua', 'indicadores']],
   pessoas: ['pessoas', ['colaboradores', 'formacao', 'seguranca']],
   telecom: ['telecom', ['rede']],
-  compras: ['compras', ['despesa', 'fornecedores']],
-  regulacao: ['regulacao', ['proveitos', 'tarifas']],
+  compras: ['compras', ['despesa', 'fornecedores', 'contratos']],
+  regulacao: ['regulacao', ['proveitos', 'tarifas', 'reporte']],
   'garantias-origem': ['garantias-origem', ['emissao', 'transferencias', 'cancelamentos']],
 };
 const area = {};
@@ -577,7 +577,11 @@ for (const [name, [route, tabs]] of Object.entries(AREAS)) {
   check(sum(t.receitas.map(x => x.pct)) === 100 && t.variacoes.length === 4, 'Telecomunicações: the markets do not add up to 100% or a service is missing');
   check(c.anos.length === 3 && c.anos.at(-1).volume === pub(c, 'COM_VOLUME_2025') && sum(c.niveis.map(x => x.pct)) === 100,
     'Compras: a year is missing, the table does not end on the published 2025 volume, or the levels do not add up to 100%');
+  check(c.contratos.length === 175 && c.contratos.every(x => x.url?.startsWith('https://www.base.gov.pt/') && x.preco_eur > 0 && x.prazo_dias > 0 && x.fim_calculado),
+    'Compras · Contratos: a contract is missing, or has no BASE link, price, execution period or end');
   check(r.proveitos.length === 7 && r.tarifas.length === 14, 'Regulação: an activity or a tariff is missing');
+  check(r.obrigacoes.length === 20 && r.obrigacoes.every(o => o.citacao && o.prazo_texto && o.url?.includes('#page=') && o.proximo_prazo >= c.hoje
+    && (o.evid_tipo == null || (o.evid_texto && o.evid_url?.includes('#page=')))), 'Regulação · Reporte: an obligation has no quote, deadline, page or next deadline, or its evidence has no page');
   check(Math.abs(sum(r.proveitos.filter(x => x.setor === 'Eletricidade').map(x => x.atual)) - pub(r, 'REG_EE_REN_PP_2026')) <= 1,
     'Regulação: the electricity activities do not add up to the published 2026 total');
   for (const ano of [2024, 2025, 2026]) {

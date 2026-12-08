@@ -425,17 +425,28 @@ export type Telecom = ReportArea & {
   variacoes: { servico: string; var_pct: number; url: string }[];
 };
 export type Compras = ReportArea & {
-  paginas: Record<'despesa' | 'fornecedores', Page>;
+  paginas: Record<'despesa' | 'fornecedores' | 'contratos', Page>;
   /** The group's purchasing by year: volumes in M€ (the group and its purchasing department), processes and suppliers. */
   anos: { ano: number; volume: number; volume_dc: number; processos: number; processos_dc: number; qualificacoes: number; qualificados: number; url: string }[];
   niveis: { nivel: number; pct: number; perfil: string; url: string }[];
+  /** The export date: the contracts in force and ending soon are counted from it. */
+  hoje: string;
+  /** Contracts on BASE since 2024, original price in euros; the end is the celebration date plus the execution period (our calculation).
+   *  Without the object and the suppliers, which BASE links to: the portal names no technology vendors. */
+  contratos: { id: string; url: string; empresa: string; procedimento: string; tipo_contrato: string;
+    preco_eur: number; data_celebracao: string; prazo_dias: number; fim_calculado: string }[];
 };
 export type Regulacao = ReportArea & {
-  paginas: Record<'proveitos' | 'tarifas', Page>;
+  paginas: Record<'proveitos' | 'tarifas' | 'reporte', Page>;
   /** ERSE's allowed revenues of each REN activity, thousands of euros: electricity 2025 and 2026, gas years 2024-2025 and 2025-2026. */
   proveitos: { setor: 'Eletricidade' | 'Gás'; atividade: string; empresa: string; anterior: number; atual: number; periodo_anterior: string; periodo_atual: string; url: string }[];
   /** The change in each tariff, as ERSE publishes it (%): the tariffs of REN's infrastructures and the access tariffs by level. */
   tarifas: { setor: 'Eletricidade' | 'Gás'; tipo: 'Infraestrutura' | 'Acesso'; tarifa: string; var_pct: number; periodo: string; url: string }[];
+  /** The main recurring reporting obligations to ERSE (and DGEG), with the deadline as the law writes it, the next deadline (our
+   *  calculation) and the published evidence: entrega (a dated delivery or proposal), referencia (ERSE used it, or REN published it). */
+  obrigacoes: { ord: number; id: string; obrigacao: string; descricao: string; empresas: string; destinatario: string; prazo_texto: string; mes: number; dia: number;
+    periodicidade: string; base_legal: string; url: string; citacao: string; evid_tipo: 'entrega' | 'referencia' | null; evid_texto: string | null;
+    evid_data: string | null; evid_url: string | null; proximo_prazo: string }[];
 };
 export type GarantiasOrigem = ReportArea & {
   paginas: Record<'emissao' | 'transferencias' | 'cancelamentos', Page>;

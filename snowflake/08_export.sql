@@ -664,12 +664,18 @@ select 'telecom', object_construct_keep_null(
       from CORE.REN_EMP_CHECKS where AREA = 'telecom')
 )
 union all
--- Empresa · Compras e fornecedores: purchasing volumes, processes and suppliers of 2023 to 2025, from the Relatório Integrado 2025.
+-- Empresa · Compras e fornecedores: purchasing volumes, processes and suppliers of 2023 to 2025, from the Relatório Integrado 2025,
+-- and the contracts the REN companies published on BASE since 2024 (their end date is our calculation).
 select 'compras', object_construct_keep_null(
   'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'compras'),
   'anos', (select array_agg(object_construct_keep_null('ano', ANO, 'volume', VOLUME, 'volume_dc', VOLUME_DC, 'processos', PROCESSOS, 'processos_dc', PROCESSOS_DC,
       'qualificacoes', QUALIFICACOES, 'qualificados', QUALIFICADOS, 'url', URL)) within group (order by ANO) from CORE.REN_COM_ANOS),
   'niveis', (select array_agg(object_construct_keep_null('nivel', NIVEL, 'pct', PCT, 'perfil', PERFIL, 'url', URL)) within group (order by NIVEL) from CORE.REN_COM_NIVEIS),
+  'hoje', to_varchar(current_date(), 'YYYY-MM-DD'),
+  'contratos', (select array_agg(object_construct_keep_null('id', ID, 'url', URL, 'empresa', EMPRESA,
+      'procedimento', PROCEDIMENTO, 'tipo_contrato', TIPO_CONTRATO, 'preco_eur', PRECO_EUR, 'data_celebracao', to_varchar(DATA_CELEBRACAO, 'YYYY-MM-DD'),
+      'prazo_dias', PRAZO_DIAS, 'fim_calculado', to_varchar(dateadd(day, PRAZO_DIAS, DATA_CELEBRACAO), 'YYYY-MM-DD')))
+      within group (order by DATA_CELEBRACAO desc, ID) from CORE.REN_COM_CONTRATOS),
   'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
       from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'compras'),
   'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
@@ -678,13 +684,18 @@ select 'compras', object_construct_keep_null(
       from CORE.REN_EMP_CHECKS where AREA = 'compras')
 )
 union all
--- Empresa · Regulação: ERSE's allowed revenues and tariffs for REN's activities (electricity 2026, gas year 2025-2026).
+-- Empresa · Regulação: ERSE's allowed revenues and tariffs for REN's activities (electricity 2026, gas year 2025-2026), and the
+-- reporting obligations to ERSE with their next deadline (our calculation) and the published evidence.
 select 'regulacao', object_construct_keep_null(
   'meta', (select M from meta), 'paginas', (select PAGINAS from pages where AREA = 'regulacao'),
   'proveitos', (select array_agg(object_construct_keep_null('setor', SETOR, 'atividade', ATIVIDADE, 'empresa', EMPRESA, 'anterior', ANTERIOR, 'atual', ATUAL,
       'periodo_anterior', PERIODO_ANTERIOR, 'periodo_atual', PERIODO_ATUAL, 'url', URL)) within group (order by ORD) from CORE.REN_REG_PROVEITOS),
   'tarifas', (select array_agg(object_construct_keep_null('setor', SETOR, 'tipo', TIPO, 'tarifa', TARIFA, 'var_pct', VAR_PCT, 'periodo', PERIODO, 'url', URL)) within group (order by ORD)
       from CORE.REN_REG_TARIFAS),
+  'obrigacoes', (select array_agg(object_construct_keep_null('ord', ORD, 'id', ID, 'obrigacao', OBRIGACAO, 'descricao', DESCRICAO, 'empresas', EMPRESAS,
+      'destinatario', DESTINATARIO, 'prazo_texto', PRAZO_TEXTO, 'mes', MES, 'dia', DIA, 'periodicidade', PERIODICIDADE, 'base_legal', BASE_LEGAL, 'url', URL,
+      'citacao', CITACAO, 'evid_tipo', EVID_TIPO, 'evid_texto', EVID_TEXTO, 'evid_data', to_varchar(EVID_DATA, 'YYYY-MM-DD'), 'evid_url', EVID_URL,
+      'proximo_prazo', to_varchar(PROXIMO_PRAZO, 'YYYY-MM-DD'))) within group (order by MES, DIA, ORD) from REN_V_REG_OBRIGACOES),
   'factos_publicados', (select array_agg(object_construct_keep_null('id', ID, 'nome', NOME, 'valor', VALOR, 'unidade', UNIDADE, 'citacao', QUOTE, 'url', URL))
       from CORE.REN_EMP_PUBLISHED_FACTS where PAGINA = 'regulacao'),
   'fontes', (select array_agg(object_construct_keep_null('id', ID, 'titulo', TITLE, 'editor', PUBLISHER, 'publicado', PUBLISHED, 'url', URL)) from CORE.REN_EMP_SOURCES),
